@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<title>{{TITLE}} · Fourside</title>
+<meta name="description" content="{{DESC}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fourside">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESC}}">
+<meta property="og:url" content="{{URL}}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{TITLE}}">
+<meta name="twitter:description" content="{{DESC}}">
+<meta name="theme-color" content="#0F1522">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<link rel="stylesheet" href="/share.css">
+</head>
+<body>
+<div class="sh-page">
+  <header class="sh-top"><a class="sh-brand" href="/">FOURSIDE</a><a class="sh-login" href="/login">Log in</a></header>
+  <main class="sh-main">
+    <p class="sh-from" id="from"></p>
+    <article class="sh-card" id="card" aria-live="polite"></article>
+    <section class="sh-join">
+      <h2>Build your own club</h2>
+      <p>Fourside is free 4-a-side football management. Pick your four, set your tactics and play managers from across Africa.</p>
+      <a class="sh-go" id="join" href="/signup">Join Fourside free</a>
+      <p class="sh-small">Already have a club? <a href="/login">Log in</a></p>
+    </section>
+  </main>
+  <footer class="sh-foot"><a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></footer>
+</div>
+<script id="share-data" type="application/json">{{DATA}}</script>
+<script src="/share.js"></script>
+</body>
+</html>

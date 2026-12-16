@@ -1,0 +1,54 @@
+<sc-if value="{{isKitEdit}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px">
+<div><button type="button" onClick="{{goIdentity}}" style="min-height: 36px; padding: 0; border: 0; background: transparent; color: #A7B0C2; font: inherit; font-size: 14px; cursor: pointer">Back to identity</button><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 26px">Kits</h2><p style="margin: 4px 0 0; color: #A7B0C2; font-size: 14px">Your players wear these on the pitch, and your fans wear them in the stands.</p></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn small" onClick="{{kitRandom}}">Surprise me</button><button type="button" class="btn small" onClick="{{kitUndo}}">Undo changes</button><button type="button" class="btn solid small" onClick="{{kitSave}}">{{kitSaveText}}</button></div>
+</div>
+<sc-if value="{{designFreeNote}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-size: 13px; color: #A7B0C2">On Free: colours, the first 4 shapes and 4 patterns. Everything else needs Club or above. <button type="button" onClick="{{goPlans}}" style="padding: 0; border: 0; background: transparent; color: #E2CB95; font: inherit; cursor: pointer; text-decoration: underline">See plans</button> (one free try first).</p></sc-if>
+<sc-if value="{{kitMsg}}" hint-placeholder-val="{{ false }}"><div style="padding: 12px 18px; border-radius: 12px; border: 1px solid rgba(241,230,207,.35); background: rgba(241,230,207,.06); color: #F1E6CF; font-size: 14px">{{kitMsg}}</div></sc-if>
+<div style="display: flex; align-items: center; gap: 6px; padding: 4px; border: 1px solid rgba(255,255,255,.1); border-radius: 999px; align-self: flex-start"><sc-for list="{{kitSlots}}" as="k" hint-placeholder-count="3"><button type="button" class="{{k.cls}}" onClick="{{k.pick}}">{{k.name}}</button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div style="flex: 1 1 300px; max-width: 420px; display: flex; flex-direction: column; gap: 20px">
+<div class="card" style="display: flex; flex-direction: column; align-items: center; gap: 14px">
+<dc-import name="Kit" cfg="{{kitDraft}}" badge="{{savedBadge}}" size="{{ 250 }}" uid="kbig" hint-size="250px,263px"></dc-import>
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 18px">{{kitSlotName}}</div>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<p class="lbl">On the pitch</p>
+<div style="display: flex; justify-content: center; gap: 18px; padding: 18px 0; border-radius: 12px; background: #2C4A3A">
+<sc-for list="{{kitTokens}}" as="t" hint-placeholder-count="3"><span style="display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="width: 44px; height: 44px; border-radius: 50%; background: {{t.bg}}; border: 2px solid {{t.trim}}; color: {{t.trim}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,.7)">{{t.n}}</span><span style="font-size: 11px; color: #EDEFF3">{{t.name}}</span></span></sc-for>
+</div>
+<p style="margin: 0; font-size: 12px; color: #7D879A">Clash with the other team's colours? The away kit is worn instead, automatically.</p>
+</div>
+</div>
+<div style="flex: 999 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<div class="card" style="display: flex; flex-direction: column; gap: 12px">
+<p class="lbl">Start from a design</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px"><sc-for list="{{kitPresets}}" as="p" hint-placeholder-count="6"><button type="button" class="pick" onClick="{{p.pick}}" style="align-items: center; padding: 10px 12px; gap: 4px"><dc-import name="Kit" cfg="{{p.cfg}}" size="{{ 56 }}" uid="{{p.uid}}" hint-size="56px,59px"></dc-import><span style="font-size: 12px; color: #A7B0C2">{{p.name}}</span></button></sc-for></div>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<p class="lbl">Colours</p>
+<sc-for list="{{kitColourRows}}" as="r" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><span style="width: 70px; font-size: 13px; color: #A7B0C2">{{r.name}}</span><div style="display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 300px"><sc-for list="{{r.swatches}}" as="w" hint-placeholder-count="12"><button type="button" aria-label="{{w.label}}" title="{{w.label}}" onClick="{{w.pick}}" style="width: 30px; height: 30px; border-radius: 50%; background: {{w.c}}; border: 2px solid {{w.ring}}; cursor: pointer; padding: 0"></button></sc-for></div><label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #A7B0C2">Any colour<input type="color" value="{{r.value}}" onChange="{{r.custom}}" style="width: 34px; height: 30px; padding: 0; border: 1px solid rgba(255,255,255,.2); border-radius: 6px; background: transparent; cursor: pointer"></label></div>
+</sc-for>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 12px">
+<p class="lbl">Pattern</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px">
+<sc-for list="{{kitPatternOpts}}" as="o" hint-placeholder-count="11"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}" style="align-items: center; padding: 10px 6px"><span style="width: 34px; height: 34px; border-radius: 50%; background: {{o.bg}}; border: 2px solid {{o.trim}}"></span><span style="font-size: 12px">{{o.name}}</span></button></sc-for>
+</div>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<p class="lbl">Shape and details</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="width: 90px; font-size: 13px; color: #A7B0C2">Collar</span><sc-for list="{{collarOpts}}" as="o" hint-placeholder-count="4"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="width: 90px; font-size: 13px; color: #A7B0C2">Sleeves</span><sc-for list="{{sleeveOpts}}" as="o" hint-placeholder-count="2"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="width: 90px; font-size: 13px; color: #A7B0C2">Sleeve colour</span><sc-for list="{{sleeveColOpts}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="width: 90px; font-size: 13px; color: #A7B0C2">Cuffs</span><button type="button" class="{{cuffCls}}" onClick="{{toggleCuffs}}">{{cuffText}}</button><span style="width: 20px"></span><span style="font-size: 13px; color: #A7B0C2">Badge on chest</span><button type="button" class="{{kBadgeCls}}" onClick="{{toggleKBadge}}">{{kBadgeText}}</button></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="width: 90px; font-size: 13px; color: #A7B0C2">Sponsor</span><button type="button" class="{{spCls}}" onClick="{{toggleSp}}">{{spText}}</button><input type="text" aria-label="Sponsor text" value="{{kitSponsor}}" onChange="{{setSponsor}}" maxlength="12" style="width: 160px; font: inherit; font-size: 15px; text-transform: uppercase; color: #EDEFF3; background: rgba(15,21,34,.8); border: 1px solid rgba(255,255,255,.16); border-radius: 10px; padding: 8px 12px"></div>
+</div>
+<div class="card" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px"><span style="font-size: 14px; color: #A7B0C2">First kit design is free, then 200 MW per change (same as the bot).</span><button type="button" class="btn solid small" onClick="{{kitSave}}">{{kitSaveText}}</button></div>
+</div>
+</div>
+</div>
+</sc-if>
+

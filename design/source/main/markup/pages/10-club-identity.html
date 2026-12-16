@@ -1,0 +1,32 @@
+<sc-if value="{{isIdentity}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 26px">Identity and honours</h2><p style="margin: 4px 0 0; color: #A7B0C2; font-size: 14px">Your kit, badge and chant, and everything your club has won.</p></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px">
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><p class="lbl">Kits</p><button type="button" class="btn small" onClick="{{openKits}}">Edit kits</button></div>
+<div style="display: flex; gap: 18px; justify-content: space-around; flex-wrap: wrap">
+<sc-for list="{{kitShow}}" as="k" hint-placeholder-count="3"><button type="button" onClick="{{k.open}}" style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: #A7B0C2; font: inherit; font-size: 13px; cursor: pointer"><dc-import name="Kit" cfg="{{k.cfg}}" badge="{{savedBadge}}" size="{{ 110 }}" uid="{{k.uid}}" hint-size="110px,116px"></dc-import>{{k.name}}</button></sc-for>
+</div>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<p class="lbl">Badge and chant</p>
+<div style="display: flex; gap: 16px; align-items: center"><dc-import name="Badge" cfg="{{savedBadge}}" size="{{ 52 }}" uid="ident" hint-size="52px,70px"></dc-import><div style="flex: 1"><div style="font-size: 14px">{{badgeSummary}}</div><div style="font-size: 12px; color: #A7B0C2">Shape, colour and up to 4 letters</div></div><button type="button" class="btn small" onClick="{{openEdit}}">Edit badge</button></div>
+<div style="border-top: 1px solid rgba(255,255,255,.06); padding-top: 14px"><div style="font-size: 12px; color: #A7B0C2; margin-bottom: 6px">Club chant, plays at big moments</div><p style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; color: #F1E6CF">{{chantText}}</p></div>
+<sc-if value="{{chantEditing}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; gap: 8px; animation: pagein .3s ease both"><input type="text" maxlength="80" aria-label="Club chant" value="{{chantDraft}}" onInput="{{setChantDraft}}" placeholder="Up to 80 letters" style="flex: 1 1 220px; min-width: 0; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241,230,207,.25); background: rgba(15,21,34,.6); color: #EDEFF3; font: inherit; font-size: 14px"><button type="button" class="btn solid small" onClick="{{saveChant}}">Save chant</button></div></sc-if>
+<button type="button" class="btn small" style="align-self: flex-start" onClick="{{idChant}}">Change chant</button>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px">
+<div class="card" style="display: flex; flex-direction: column; gap: 8px"><p class="lbl">Trophy cabinet</p><sc-for list="{{trophies}}" as="t" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; font-size: 14px; min-height: 36px; align-items: center; border-top: 1px solid rgba(255,255,255,.06)"><span>{{t.name}}</span><span style="color: #A7B0C2">{{t.when}}</span></div></sc-for></div>
+<div class="card" style="display: flex; flex-direction: column; gap: 10px"><p class="lbl">Achievements</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 28px">{{achDone}} <span style="font-size: 16px; color: #A7B0C2">{{achTotal}}</span></div><div class="bar"><i style="width: {{achPct}}%"></i></div><div style="font-size: 13px; color: #A7B0C2">{{achNext}}</div><button type="button" class="btn small" style="align-self: flex-start" onClick="{{toggleAch}}">See all</button></div>
+<div class="card" style="display: flex; flex-direction: column; gap: 8px"><p class="lbl">Hall of Fame</p><sc-for list="{{hofRows}}" as="h" hint-placeholder-count="1"><div style="font-size: 14px; min-height: 36px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid rgba(255,255,255,.06)"><span>{{h.name}}</span><span style="color: #A7B0C2; white-space: nowrap">{{h.right}}</span></div></sc-for><div style="font-size: 13px; color: #A7B0C2">{{hofNote}}</div></div>
+</div>
+<sc-if value="{{achOpen}}" hint-placeholder-val="{{ false }}"><div class="card" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 4px 24px; animation: pagein .3s ease both"><sc-for list="{{achList}}" as="a" hint-placeholder-count="6"><div style="display: flex; justify-content: space-between; gap: 12px; min-height: 48px; align-items: center; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px"><span><span style="display: block">{{a.name}}</span><span style="font-size: 12px; color: #7D879A">{{a.about}}</span></span><span style="font-size: 12px; color: {{a.color}}; white-space: nowrap">{{a.right}}</span></div></sc-for></div></sc-if>
+<div class="card" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 4px"><div style="font-size: 14px">Your squads · {{sqCount}}</div><div style="font-size: 12px; color: #A7B0C2">{{sqNote}}</div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{sqList}}" as="q" hint-placeholder-count="2"><button type="button" class="{{q.cls}}" onClick="{{q.pick}}">{{q.name}}</button></sc-for><button type="button" class="btn small" onClick="{{sqBuy}}">Buy squad slot · 2,500 MW</button><button type="button" class="btn small" style="border-color: rgba(232,185,166,.45); color: #E8B9A6" onClick="{{idRetire}}">Retire club</button></div>
+<sc-if value="{{sqMsg}}" hint-placeholder-val="{{ false }}"><p style="flex-basis: 100%; margin: 0; font-size: 13px; color: #F1E6CF; animation: pagein .3s ease both">{{sqMsg}}</p></sc-if>
+</div>
+</div>
+</sc-if>
+

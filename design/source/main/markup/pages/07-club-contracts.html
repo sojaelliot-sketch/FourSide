@@ -1,0 +1,23 @@
+<sc-if value="{{isContracts}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 26px">Contracts and morale</h2><p style="margin: 4px 0 0; color: #A7B0C2; font-size: 14px">Happy players play better. Keep promises, renew in time, answer offers.</p></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 20px">
+<div class="card"><p class="lbl">Wage bill</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 28px">{{ctWages}}</div><div style="font-size: 13px; color: #A7B0C2">{{ctWagesSub}}</div></div>
+<div class="card"><p class="lbl">Final season</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 28px">{{ctFinalN}}</div><div style="font-size: 13px; color: #A7B0C2">{{ctFinalNames}}</div></div>
+<div class="card"><p class="lbl">Open offer</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 28px">{{ctOffer}}</div><div style="font-size: 13px; color: #A7B0C2">{{ctOfferSub}}</div></div>
+</div>
+<sc-if value="{{ctRenewOpen}}" hint-placeholder-val="{{ false }}"><div class="card" style="display: flex; flex-direction: column; gap: 12px; animation: pagein .3s ease both"><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><div><p class="lbl">Renew contract</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 20px">{{ctRenewName}}</div><div style="font-size: 13px; color: #A7B0C2">Morale {{ctRenewMood}} · a new deal lifts his mood</div></div><button type="button" class="btn small" onClick="{{ctRenewClose}}">Close</button></div><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ctRenewOpts}}" as="o" hint-placeholder-count="3"><button type="button" class="btn small" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></div></sc-if>
+<div class="card" style="padding: 8px 0">
+<div style="overflow-x: auto"><div style="min-width: 680px">
+<div style="display: grid; grid-template-columns: minmax(160px, 2fr) 90px 80px 110px minmax(200px, 2fr); gap: 12px; padding: 10px 18px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #A7B0C2"><span>Player</span><span>Seasons</span><span>Wage</span><span>Morale</span><span>Actions</span></div>
+<sc-for list="{{contractRows}}" as="c" hint-placeholder-count="8">
+<div style="display: grid; grid-template-columns: minmax(160px, 2fr) 90px 80px 110px minmax(200px, 2fr); gap: 12px; align-items: center; padding: 8px 18px; min-height: 52px; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px">
+<span>{{c.name}}</span><span style="color: {{c.seasonColor}}">{{c.seasons}}</span><span>{{c.wage}}</span><span style="color: {{c.moodColor}}">{{c.mood}}</span>
+<span style="display: flex; gap: 8px"><button type="button" class="btn small" onClick="{{c.renew}}">Renew</button><button type="button" class="btn small" onClick="{{c.talk}}">Talk</button></span>
+</div>
+</sc-for>
+</div></div>
+</div>
+</div>
+</sc-if>
+

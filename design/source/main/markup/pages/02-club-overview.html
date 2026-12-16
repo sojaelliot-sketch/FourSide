@@ -1,0 +1,59 @@
+<sc-if value="{{isOverview}}" hint-placeholder-val="{{ true }}">
+<div class="sect">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px">
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px"><p class="lbl">Division match · today</p><span style="font-size: 12px; color: #A7B0C2">Once a day</span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px">{{ovOpp}}</div><div style="color: #A7B0C2; font-size: 14px">{{ovDivSub}}</div></div>
+<div style="text-align: right"><div style="font-family: 'Space Grotesk', sans-serif; font-size: 28px; color: #F1E6CF">{{ovWin}}</div><div style="color: #A7B0C2; font-size: 12px">win chance</div></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="{{ovDivCls}}" onClick="{{setupLeague}}">{{ovDivBtn}}</button><button type="button" class="btn small" onClick="{{ovPreview}}">Preview</button><button type="button" class="btn small" onClick="{{ovStudy}}">Study opponent</button></div>
+<div style="border-top: 1px solid rgba(255,255,255,.08); padding-top: 12px; display: flex; justify-content: space-between; font-size: 14px; color: #A7B0C2"><span>{{ovCupText}}</span><button type="button" onClick="{{goComps}}" style="border: 0; background: none; color: #F1E6CF; font: inherit; font-size: 14px; cursor: pointer; padding: 0">{{ovCupWhen}}</button></div>
+</div>
+
+<div class="card" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><p class="lbl">Today</p><span style="font-size: 13px; color: #A7B0C2">{{todayDone}} of 6 done</span></div>
+<sc-for list="{{today}}" as="t" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 12px; min-height: 40px">
+<span style="width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #F1E6CF; background: {{t.dot}}; flex: none"></span>
+<div style="flex: 1; min-width: 0"><div style="font-size: 14px">{{t.label}}</div><div style="font-size: 12px; color: #A7B0C2">{{t.sub}}</div></div>
+<sc-if value="{{t.open}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn small" onClick="{{t.go}}">{{t.cta}}</button></sc-if>
+<sc-if value="{{t.done}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #7D879A">Done</span></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px">
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><p class="lbl">Starting four</p><span style="font-size: 13px; color: #A7B0C2">{{formationName}}</span></div>
+<div style="position: relative; height: 300px; border-radius: 12px; border: 1px solid rgba(241,230,207,.2); background: rgba(15,21,34,.6)">
+<div style="position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid rgba(241,230,207,.15)"></div>
+<div style="position: absolute; left: 50%; top: 50%; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%; border: 1px solid rgba(241,230,207,.15)"></div>
+<sc-for list="{{dots}}" as="d" hint-placeholder-count="4">
+<div style="position: absolute; left: {{d.x}}%; top: {{d.y}}%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; transition: left .4s ease, top .4s ease">
+<span style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 50%; background: {{d.bg}}; border: 2px solid {{d.ink}}; color: {{d.ink}}; text-shadow: 0 1px 2px rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">{{d.ovr}}</span>
+<span style="font-size: 12px; color: #EDEFF3; white-space: nowrap">{{d.short}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 13px; color: #A7B0C2"><span>{{ovChem}}</span><span>{{ovCaptain}}</span></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div class="card" style="display: flex; flex-direction: column; gap: 12px">
+<p class="lbl">Form</p>
+<div style="display: flex; gap: 8px"><sc-for list="{{form}}" as="f" hint-placeholder-count="5"><span style="width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; background: {{f.bg}}; color: {{f.fg}}">{{f.r}}</span></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 18px; font-size: 14px; color: #A7B0C2"><span><strong class="count" style="--num: {{ovW}}; color: #EDEFF3; font-weight: 500"></strong> won</span><span><strong class="count" style="--num: {{ovD}}; color: #EDEFF3; font-weight: 500"></strong> drawn</span><span><strong class="count" style="--num: {{ovL}}; color: #EDEFF3; font-weight: 500"></strong> lost</span><span>{{ovStreak}}</span></div>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 10px">
+<p class="lbl">Needs you</p>
+<sc-for list="{{alerts}}" as="a" hint-placeholder-count="4">
+<button type="button" onClick="{{a.go}}" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 0; border: 0; border-top: 1px solid rgba(255,255,255,.06); background: transparent; color: #EDEFF3; font: inherit; font-size: 14px; text-align: left; cursor: pointer"><span>{{a.text}}</span><span style="color: #F1E6CF; font-size: 13px; white-space: nowrap">{{a.cta}}</span></button>
+</sc-for>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+

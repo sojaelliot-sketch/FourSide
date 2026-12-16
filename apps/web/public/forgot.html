@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<title>Forgot password · Fourside</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<link rel="stylesheet" href="/auth.css">
+</head>
+<body data-page="forgot">
+<div class="page">
+<a class="brand" href="/">FOURSIDE</a>
+<form class="card" novalidate>
+<h1>Forgot password</h1>
+<p class="lead">Enter your email and we'll send you a link to set a new password.</p>
+<label>Email
+<input name="email" type="email" required autocomplete="email" inputmode="email" autofocus>
+</label>
+<p class="error" role="alert"></p>
+<p class="done" role="status" hidden></p>
+<button type="submit" class="go">Send reset link</button>
+<p class="switch">Remembered it? <a class="link" href="/login">Log in</a></p>
+</form>
+</div>
+<script src="/simple.js"></script>
+</body>
+</html>

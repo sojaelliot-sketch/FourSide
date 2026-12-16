@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<title>FOURSIDE</title>
+<meta name="description" content="Fourside, 4-a-side football management.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#0F1522}
+[hidden]{display:none !important}
+.v-btn{border:1px solid rgba(255,255,255,0.7);color:#FFFFFF;background:transparent;transition:background .9s ease,color .9s ease,border-color .9s ease}
+.v-btn:hover,.v-btn:active{background:#F1E6CF;color:#141A26;border-color:#F1E6CF;transition:background .25s ease,color .25s ease,border-color .25s ease}
+.v-btn:focus-visible{outline:2px solid #FFFFFF;outline-offset:4px}
+.v-p{animation-duration:14s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}
+@keyframes ball{0%{transform:translate(560px,380px)}16%{transform:translate(780px,560px)}33%{transform:translate(980px,400px)}50%{transform:translate(830px,320px)}66%{transform:translate(1000px,470px)}83%{transform:translate(620px,520px)}100%{transform:translate(560px,380px)}}
+@keyframes a1{0%,100%{transform:translate(560px,380px)}50%{transform:translate(600px,440px)}83%{transform:translate(620px,520px)}}
+@keyframes a2{0%,100%{transform:translate(770px,580px)}16%{transform:translate(780px,560px)}50%{transform:translate(830px,320px)}}
+@keyframes a3{0%,100%{transform:translate(940px,430px)}33%{transform:translate(980px,400px)}66%{transform:translate(1000px,470px)}}
+@keyframes ak{0%,100%{transform:translate(290px,480px)}50%{transform:translate(305px,450px)}}
+@keyframes b1{0%,100%{transform:translate(880px,470px)}33%{transform:translate(930px,440px)}66%{transform:translate(960px,500px)}}
+@keyframes b2{0%,100%{transform:translate(700px,470px)}16%{transform:translate(740px,530px)}83%{transform:translate(650px,500px)}}
+@keyframes b3{0%,100%{transform:translate(860px,380px)}50%{transform:translate(800px,350px)}}
+@keyframes bk{0%,100%{transform:translate(1150px,480px)}33%{transform:translate(1145px,440px)}66%{transform:translate(1140px,490px)}}
+@keyframes fade{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.v-p{animation:none}}
+
+/* custom scrollbars: thin, navy track, cream thumb */
+html{scrollbar-color:#3A4660 #0F1522;scrollbar-width:thin}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#0F1522}
+::-webkit-scrollbar-thumb{background:#3A4660;border-radius:999px;border:2px solid #0F1522}
+::-webkit-scrollbar-thumb:hover{background:#F1E6CF}
+</style>
+</head>
+<body>
+<div style="position: relative; height: 100vh; min-height: 620px; overflow: hidden; background: #0F1522; color: #EDEFF3; font-family: Inter, system-ui, sans-serif">
+
+<svg aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.42; filter: blur(0.6px)">
+<g fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="2">
+<rect x="220" y="180" width="1000" height="600" rx="4"/>
+<line x1="720" y1="180" x2="720" y2="780"/>
+<circle cx="720" cy="480" r="80"/>
+<rect x="220" y="370" width="110" height="220"/>
+<rect x="1110" y="370" width="110" height="220"/>
+</g>
+<g class="v-p" style="animation-name: ak"><circle r="15" fill="#D08A62"/></g>
+<g class="v-p" style="animation-name: a1"><circle r="15" fill="#D08A62"/></g>
+<g class="v-p" style="animation-name: a2"><circle r="15" fill="#D08A62"/></g>
+<g class="v-p" style="animation-name: a3"><circle r="15" fill="#D08A62"/></g>
+<g class="v-p" style="animation-name: bk"><circle r="15" fill="#7FA6CC"/></g>
+<g class="v-p" style="animation-name: b1"><circle r="15" fill="#7FA6CC"/></g>
+<g class="v-p" style="animation-name: b2"><circle r="15" fill="#7FA6CC"/></g>
+<g class="v-p" style="animation-name: b3"><circle r="15" fill="#7FA6CC"/></g>
+<g class="v-p" style="animation-name: ball"><circle r="6" fill="#FFFFFF"/></g>
+</svg>
+
+<div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse 60% 55% at 50% 52%, rgba(15,21,34,0) 0%, rgba(15,21,34,0.5) 62%, #0F1522 100%)"></div>
+
+<header style="position: relative; display: flex; justify-content: center; padding: 56px 24px 0">
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 30px; letter-spacing: 0.42em; padding-left: 0.42em">FOURSIDE</span>
+</header>
+
+<main style="position: absolute; left: 0; right: 0; bottom: 11vh; display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 0 24px; text-align: center; animation: fade 1.2s ease-out both">
+<p style="margin: 0; font-size: 14px; letter-spacing: 0.24em; text-transform: uppercase; color: #A7B0C2">Four players. One plan.</p>
+<div id="signed-out" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px">
+<a href="/signup" class="v-btn" style="display: inline-block; min-width: 180px; padding: 15px 32px; border-radius: 999px; text-decoration: none; font-size: 16px; font-weight: 500; letter-spacing: 0.06em">Sign up</a>
+<a href="/login" class="v-btn" style="display: inline-block; min-width: 180px; padding: 15px 32px; border-radius: 999px; text-decoration: none; font-size: 16px; font-weight: 500; letter-spacing: 0.06em">Log in</a>
+</div>
+
+</main>
+<nav aria-label="Legal" style="position: absolute; left: 0; right: 0; bottom: 18px; display: flex; justify-content: center; gap: 18px; font-size: 12px"><a href="/terms" style="color: #7D879A">Terms</a><a href="/privacy" style="color: #7D879A">Privacy</a></nav>
+</div>
+
+<script src="/app.js" defer></script>
+</body>
+</html>

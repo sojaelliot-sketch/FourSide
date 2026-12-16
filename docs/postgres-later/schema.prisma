@@ -1,0 +1,961 @@
+// Fourside database: every table the game saves.
+//
+// Read this file top to bottom as a list of "things Fourside remembers".
+// Each `model` is one table. Lines starting with // explain it in plain words.
+//
+// Database: PostgreSQL 16. Tool: Prisma 7.
+// After changing this file, run `npm run db:migrate -w @volta/db` to update the database.
+//
+// Money note: coin amounts use BigInt, because the richest bot club already
+// holds about 101 billion coins, more than a normal number column can hold.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 1. SIGN-IN: who a person is on the website
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// A person who can sign in. Kept apart from their club (the game save).
+model Account {
+  id           String    @id @default(uuid()) @db.Uuid
+  /// Always stored lower-case so "Ada@x.com" and "ada@x.com" are the same person.
+  email        String?   @unique
+  /// Scrambled password (scrypt, same method as the bot, so bot passwords keep working).
+  passwordHash String?   @map("password_hash")
+  passwordSalt String?   @map("password_salt")
+  displayName  String?   @map("display_name")
+  /// active | suspended | deleted
+  status       String    @default("active")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz
+
+  sessions      Session[]
+  whatsapp      WhatsappLink?
+  linkCodes     LinkCode[]
+  club          Club?
+  purchases     Purchase[]
+  subscriptions Subscription[]
+
+  @@map("accounts")
+}
+
+/// One signed-in browser or phone. Replaces the bot's .web_sessions.json file.
+/// Only a scrambled copy of the token is stored, so a leaked database can't log anyone in.
+model Session {
+  id         String    @id @default(uuid()) @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  accountId  String    @map("account_id") @db.Uuid
+  userAgent  String?   @map("user_agent")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@map("sessions")
+}
+
+/// Which WhatsApp number (as the bot sees it) belongs to which account.
+/// One WhatsApp ID to one account, and one account to one WhatsApp ID.
+model WhatsappLink {
+  /// The bot's id for the person, e.g. "134643298873543@s.whatsapp.net" (usually a hidden
+  /// WhatsApp "linked ID", not a phone number).
+  whatsappId String   @id @map("whatsapp_id")
+  accountId  String   @unique @map("account_id") @db.Uuid
+  linkedAt   DateTime @default(now()) @map("linked_at") @db.Timestamptz
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("whatsapp_links")
+}
+
+/// Short-lived codes that prove someone owns a WhatsApp number.
+///   web_to_bot: the website shows "LINK 4821", the player sends "!link 4821" to the bot.
+///   bot_to_web: the bot's !site one-tap link, opened on the website.
+model LinkCode {
+  id         String    @id @default(uuid()) @db.Uuid
+  /// Stored scrambled for bot_to_web links (they log people in); plain for short web_to_bot codes.
+  code       String    @unique
+  kind       String
+  accountId  String?   @map("account_id") @db.Uuid
+  whatsappId String?   @map("whatsapp_id")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  usedAt     DateTime? @map("used_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  account Account? @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@map("link_codes")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 2. CLUB: the game save (the bot's "user" record)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// A manager's club. Bot clubs arrive with no account and wait to be linked.
+model Club {
+  id            String    @id @default(uuid()) @db.Uuid
+  accountId     String?   @unique @map("account_id") @db.Uuid
+  /// Kept so the bot can find its club and so unlinked bot clubs can be claimed.
+  whatsappId    String?   @unique @map("whatsapp_id")
+  name          String
+  previousName  String?   @map("previous_name")
+  /// player | moderator | officer (bot staff roles)
+  role          String    @default("player")
+  registered    Boolean   @default(false)
+
+  // Money. Change only through the coin ledger (src/coins.js), never directly.
+  coins         BigInt    @default(0)
+
+  // Competitive record
+  mmr           Int       @default(1000)
+  rank          String    @default("Bronze")
+  wins          Int       @default(0)
+  draws         Int       @default(0)
+  losses        Int       @default(0)
+  goalsFor      Int       @default(0) @map("goals_for")
+  winStreak     Int       @default(0) @map("win_streak")
+  bestStreak    Int       @default(0) @map("best_streak")
+  lossStreak    Int       @default(0) @map("loss_streak")
+  pvpPlayed     Int       @default(0) @map("pvp_played")
+  bounty        Int       @default(0)
+  bestLevel     Int       @default(0) @map("best_level")
+
+  // Look and home ground
+  /// Stadium key from the bot's stadium tiers; null = the default Sunday Pitch.
+  stadium        String?
+  fanEnergy      Int       @default(100) @map("fan_energy")
+  upkeepLastPaid DateTime? @map("upkeep_last_paid") @db.Timestamptz
+  /// { home: {...colours}, away: {...} }
+  kit            Json?
+  /// { shape, color, text }
+  crest          Json?
+  chant          String?
+
+  // Match preferences
+  formation     String?
+  tactic        String?
+  pkEnabled     Boolean   @default(false) @map("pk_enabled")
+  academyLevel  Int       @default(0) @map("academy_level")
+
+  // Moderation
+  warnings      Int       @default(0)
+  bannedUntil   DateTime? @map("banned_until") @db.Timestamptz
+  cooldownUntil DateTime? @map("cooldown_until") @db.Timestamptz
+
+  // Referrals
+  refCode       String?   @unique @map("ref_code")
+  referredById  String?   @map("referred_by_id") @db.Uuid
+
+  /// Rarely used bot fields with no column of their own yet, kept so nothing is lost.
+  extra         Json      @default("{}")
+
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  lastActiveAt  DateTime? @map("last_active_at") @db.Timestamptz
+  retiredAt     DateTime? @map("retired_at") @db.Timestamptz
+
+  account      Account?          @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  referredBy   Club?             @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals    Club[]            @relation("Referrals")
+  daily        ClubDaily?
+  ledger       CoinLedger[]
+  players      Player[]          @relation("Owner")
+  formerPlayers Player[]         @relation("FormerOwner")
+  squadSlots   SquadSlot[]
+  savedSquads  SavedSquad[]
+  homeMatches  Match[]           @relation("Home")
+  awayMatches  Match[]           @relation("Away")
+  listings     MarketListing[]   @relation("Seller")
+  purchasesOnMarket MarketListing[] @relation("Buyer")
+  marketAlerts MarketAlert[]
+  offers       TransferOffer[]
+  tradesSent   Trade[]           @relation("TradeFrom")
+  tradesGot    Trade[]           @relation("TradeTo")
+  loansGiven   Loan[]            @relation("Lender")
+  loansTaken   Loan[]            @relation("Borrower")
+  leagueEntries LeagueEntry[]
+  competitionEntries CompetitionEntry[]
+  competitionsWon Competition[]
+  trophies     Trophy[]
+  awards       Award[]
+  badges       ClubBadge[]
+  rivalriesA   Rivalry[]         @relation("RivalA")
+  rivalriesB   Rivalry[]         @relation("RivalB")
+  predictions  Prediction[]
+  newsPosts    NewsPost[]
+  moderation   ModerationAction[]
+  reportsMade  Report[]          @relation("Reporter")
+  reportsAbout Report[]          @relation("Reported")
+  redemptions  Redemption[]
+
+  @@index([referredById])
+  @@index([mmr])
+  @@map("clubs")
+}
+
+/// Day-to-day timers and progress: daily reward, missions, work, salary, spins.
+model ClubDaily {
+  clubId          String    @id @map("club_id") @db.Uuid
+  lastDaily       DateTime? @map("last_daily") @db.Timestamptz
+  dailyStreak     Int       @default(0) @map("daily_streak")
+  streakShield    Boolean   @default(false) @map("streak_shield")
+  /// Today's missions: { day, list, bonusPaid, ... }
+  missions        Json?
+  missionStreak   Int       @default(0) @map("mission_streak")
+  missionsCleared Int       @default(0) @map("missions_cleared")
+  /// Other "last time you did X" timers: work, salary, spin, hustle, interest,
+  /// surgery, AI pay, agent find, tips, onboarding, reminders. One JSON object,
+  /// so a new timer never needs a database change.
+  timers          Json      @default("{}")
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@map("club_daily")
+}
+
+/// Every coin that comes in or goes out, with the reason. The club's balance is
+/// always the last row's balance_after. Rows are never edited or deleted.
+model CoinLedger {
+  id           BigInt   @id @default(autoincrement())
+  clubId       String   @map("club_id") @db.Uuid
+  /// Positive = coins in, negative = coins out.
+  delta        BigInt
+  balanceAfter BigInt   @map("balance_after")
+  /// Short reason code, e.g. match_win, daily, transfer_buy, loan_repay, purchase, opening_balance.
+  reason       String
+  /// What caused it, e.g. ("match", match id) or ("listing", listing id).
+  refType      String?  @map("ref_type")
+  refId        String?  @map("ref_id")
+  note         String?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@index([clubId, createdAt])
+  @@map("coin_ledger")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 3. SQUAD: player cards and line-ups
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// One player card. Ids are kept from the bot so old matches and listings still point at the right player.
+model Player {
+  id            String    @id
+  clubId        String?   @map("club_id") @db.Uuid
+  formerClubId  String?   @map("former_club_id") @db.Uuid
+  name          String
+  nickname      String?
+  nationality   String?
+  age           Int
+  nextBirthday  DateTime? @map("next_birthday") @db.Timestamptz
+  retireAge     Int?      @map("retire_age")
+  /// goalkeeper | outfield
+  role          String
+  position      String?
+  playstyle     String?
+  /// Common | Rare | Elite | Legendary
+  rarity        String
+  potential     String
+  level         Int       @default(1)
+  xp            Int       @default(0)
+  xpTotal       Int       @default(0) @map("xp_total")
+  ovr           Int?
+  /// pace, skill, shooting, stamina, composure (outfield) or reflex, positioning, anticipation, strength (keeper)
+  stats         Json
+  condition     Int       @default(100)
+  form          String    @default("Average")
+  formPoints    Int       @default(0) @map("form_points")
+  morale        Int?
+  chemistry     Int       @default(0)
+  isAI          Boolean   @default(false) @map("is_ai")
+  isCaptain     Boolean   @default(false) @map("is_captain")
+  marketPrice   Int       @default(0) @map("market_price")
+  valueGrowth   Float?    @map("value_growth")
+
+  // Career numbers
+  matchesPlayed Int       @default(0) @map("matches_played")
+  goals         Int       @default(0)
+  assists       Int       @default(0)
+  saves         Int       @default(0)
+  manOfTheMatch Int       @default(0) @map("man_of_the_match")
+  yellowCards   Int       @default(0) @map("yellow_cards")
+  yellowsTowardBan Int    @default(0) @map("yellows_toward_ban")
+  ballonDors    Int       @default(0) @map("ballon_dors")
+
+  // Contract, injuries, insurance
+  contractSeasons Int?      @map("contract_seasons")
+  contractWage    Int?      @map("contract_wage")
+  contractSince   DateTime? @map("contract_since") @db.Timestamptz
+  injuredUntil    DateTime? @map("injured_until") @db.Timestamptz
+  insuredUntil    DateTime? @map("insured_until") @db.Timestamptz
+  transferRequest Json?     @map("transfer_request")
+
+  /// Academy progress, awards list, training counters and other rare fields.
+  extra         Json      @default("{}")
+  lastPlayedAt  DateTime? @map("last_played_at") @db.Timestamptz
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  club        Club?           @relation("Owner", fields: [clubId], references: [id], onDelete: SetNull)
+  formerClub  Club?           @relation("FormerOwner", fields: [formerClubId], references: [id], onDelete: SetNull)
+  squadSlot   SquadSlot?
+  listings    MarketListing[]
+  offers      TransferOffer[]
+  awards      Award[]
+
+  @@index([clubId])
+  @@index([formerClubId])
+  @@map("players")
+}
+
+/// Where a player sits in their club: starting, bench, reserves or youth (academy).
+/// Fourside is 4-a-side, so a club has up to 4 starting rows (keeper + 3 outfield).
+model SquadSlot {
+  playerId String @id @map("player_id")
+  clubId   String @map("club_id") @db.Uuid
+  /// starting | bench | reserve | youth
+  slot     String
+  /// Order inside the slot (0 = first).
+  position Int    @default(0)
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  club   Club   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@index([clubId, slot])
+  @@map("squad_slots")
+}
+
+/// Extra saved line-ups a manager can switch to.
+model SavedSquad {
+  id        String   @id @default(uuid()) @db.Uuid
+  clubId    String   @map("club_id") @db.Uuid
+  name      String
+  /// { startingXI: [ids], bench: [ids], reserves: [ids] }
+  lineup    Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@index([clubId])
+  @@map("saved_squads")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 4. MATCHES
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Match {
+  id          String    @id
+  /// ai | pvp | league | cup | tournament | friendly
+  kind        String    @default("ai")
+  playedAt    DateTime  @map("played_at") @db.Timestamptz
+  homeClubId  String?   @map("home_club_id") @db.Uuid
+  awayClubId  String?   @map("away_club_id") @db.Uuid
+  /// Names are saved too: AI opponents have no club row.
+  homeName    String    @map("home_name")
+  awayName    String    @map("away_name")
+  homeScore   Int       @map("home_score")
+  awayScore   Int       @map("away_score")
+  /// Penalty shootout result, if any.
+  pens        Json?
+  /// home | away | draw
+  result      String
+  difficulty  String?
+  auto        Boolean   @default(false)
+  mvpPlayerId String?   @map("mvp_player_id")
+  mvpName     String?   @map("mvp_name")
+  formations  Json?
+  competitionId String? @map("competition_id")
+  fixtureId   String?   @unique @map("fixture_id") @db.Uuid
+
+  homeClub    Club?        @relation("Home", fields: [homeClubId], references: [id], onDelete: SetNull)
+  awayClub    Club?        @relation("Away", fields: [awayClubId], references: [id], onDelete: SetNull)
+  competition Competition? @relation(fields: [competitionId], references: [id], onDelete: SetNull)
+  fixture     Fixture?     @relation(fields: [fixtureId], references: [id], onDelete: SetNull)
+  goals       MatchGoal[]
+  replay      MatchReplay?
+
+  @@index([homeClubId, playedAt])
+  @@index([awayClubId, playedAt])
+  @@index([competitionId])
+  @@index([playedAt])
+  @@map("matches")
+}
+
+model MatchGoal {
+  id         BigInt  @id @default(autoincrement())
+  matchId    String  @map("match_id")
+  minute     Int
+  /// home | away
+  side       String
+  playerName String  @map("player_name")
+  playerId   String? @map("player_id")
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@index([matchId])
+  @@index([playerId])
+  @@map("match_goals")
+}
+
+/// The full play-by-play, so the top-down viewer can replay a match. Kept in its own
+/// table because it is big and only loaded when someone presses replay.
+model MatchReplay {
+  matchId   String   @id @map("match_id")
+  data      Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@map("match_replays")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 5. MARKET AND TRANSFERS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model MarketListing {
+  id           String    @id
+  playerId     String    @map("player_id")
+  /// user (a manager) | house (the game) | club (AI clubs)
+  kind         String    @default("user")
+  sellerClubId String?   @map("seller_club_id") @db.Uuid
+  sellerName   String    @map("seller_name")
+  price        Int
+  /// active | sold | removed | expired
+  status       String    @default("active")
+  flash        Boolean   @default(false)
+  wonderkid    Boolean   @default(false)
+  listedAt     DateTime  @default(now()) @map("listed_at") @db.Timestamptz
+  expiresAt    DateTime? @map("expires_at") @db.Timestamptz
+  rotateAt     DateTime? @map("rotate_at") @db.Timestamptz
+  buyerClubId  String?   @map("buyer_club_id") @db.Uuid
+  soldAt       DateTime? @map("sold_at") @db.Timestamptz
+  soldPrice    Int?      @map("sold_price")
+  closedAt     DateTime? @map("closed_at") @db.Timestamptz
+
+  player     Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  sellerClub Club?  @relation("Seller", fields: [sellerClubId], references: [id], onDelete: SetNull)
+  buyerClub  Club?  @relation("Buyer", fields: [buyerClubId], references: [id], onDelete: SetNull)
+
+  @@index([status, kind, price])
+  @@index([playerId])
+  @@index([sellerClubId])
+  @@index([buyerClubId])
+  @@map("market_listings")
+}
+
+/// "Tell me when a Legendary keeper under 2,000 coins is listed."
+model MarketAlert {
+  id        String   @id @default(uuid()) @db.Uuid
+  clubId    String   @map("club_id") @db.Uuid
+  rarity    String?
+  role      String?
+  maxPrice  Int?     @map("max_price")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@index([clubId])
+  @@map("market_alerts")
+}
+
+/// A bid from an AI club for one of a manager's players.
+model TransferOffer {
+  id        String    @id @default(uuid()) @db.Uuid
+  clubId    String    @map("club_id") @db.Uuid
+  playerId  String    @map("player_id")
+  fromName  String    @map("from_name")
+  price     Int
+  /// open | accepted | declined | expired
+  status    String    @default("open")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  closedAt  DateTime? @map("closed_at") @db.Timestamptz
+
+  club   Club   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([clubId, status])
+  @@index([playerId])
+  @@map("transfer_offers")
+}
+
+/// Manager-to-manager player swap.
+model Trade {
+  id              String    @id @default(uuid()) @db.Uuid
+  fromClubId      String    @map("from_club_id") @db.Uuid
+  toClubId        String    @map("to_club_id") @db.Uuid
+  offeredPlayerId String?   @map("offered_player_id")
+  wantedPlayerId  String?   @map("wanted_player_id")
+  coins           BigInt    @default(0)
+  /// pending | accepted | declined | cancelled | expired
+  status          String    @default("pending")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  closedAt        DateTime? @map("closed_at") @db.Timestamptz
+
+  fromClub Club @relation("TradeFrom", fields: [fromClubId], references: [id], onDelete: Cascade)
+  toClub   Club @relation("TradeTo", fields: [toClubId], references: [id], onDelete: Cascade)
+
+  @@index([fromClubId])
+  @@index([toClubId, status])
+  @@map("trades")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 6. LOANS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Loan {
+  id             String    @id
+  /// money (coins between managers) | bank
+  kind           String    @default("money")
+  lenderClubId   String?   @map("lender_club_id") @db.Uuid
+  borrowerClubId String    @map("borrower_club_id") @db.Uuid
+  amount         BigInt
+  rate           Float
+  interest       BigInt
+  totalOwed      BigInt    @map("total_owed")
+  paidAmount     BigInt    @default(0) @map("paid_amount")
+  days           Int
+  /// offered | active | repaid | overdue | declined | expired | cancelled
+  status         String
+  initiatedBy    String    @map("initiated_by")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  offerExpiresAt DateTime? @map("offer_expires_at") @db.Timestamptz
+  acceptedAt     DateTime? @map("accepted_at") @db.Timestamptz
+  dueAt          DateTime? @map("due_at") @db.Timestamptz
+  overdueAt      DateTime? @map("overdue_at") @db.Timestamptz
+  closedAt       DateTime? @map("closed_at") @db.Timestamptz
+  reminded       Boolean   @default(false)
+
+  lender   Club?         @relation("Lender", fields: [lenderClubId], references: [id], onDelete: SetNull)
+  borrower Club          @relation("Borrower", fields: [borrowerClubId], references: [id], onDelete: Cascade)
+  payments LoanPayment[]
+
+  @@index([lenderClubId])
+  @@index([borrowerClubId, status])
+  @@map("loans")
+}
+
+model LoanPayment {
+  id     BigInt   @id @default(autoincrement())
+  loanId String   @map("loan_id")
+  amount BigInt
+  paidAt DateTime @default(now()) @map("paid_at") @db.Timestamptz
+
+  loan Loan @relation(fields: [loanId], references: [id], onDelete: Cascade)
+
+  @@index([loanId])
+  @@map("loan_payments")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 7. LEAGUE: seasons, 4 divisions, tables and fixtures
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Season {
+  id         String    @id @default(uuid()) @db.Uuid
+  number     Int       @unique
+  /// active | finished
+  status     String    @default("active")
+  matchday   Int       @default(0)
+  matchdays  Int
+  startedAt  DateTime  @map("started_at") @db.Timestamptz
+  endsAt     DateTime? @map("ends_at") @db.Timestamptz
+  matchdayEndsAt DateTime? @map("matchday_ends_at") @db.Timestamptz
+  paused     Boolean   @default(false)
+
+  divisions Division[]
+  trophies  Trophy[]
+
+  @@map("seasons")
+}
+
+model Division {
+  id       String @id @default(uuid()) @db.Uuid
+  seasonId String @map("season_id") @db.Uuid
+  /// 1 = top division
+  tier     Int
+
+  season   Season        @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  entries  LeagueEntry[]
+  fixtures Fixture[]
+
+  @@unique([seasonId, tier])
+  @@map("divisions")
+}
+
+/// One row of a league table. AI clubs have a name but no club row.
+model LeagueEntry {
+  id           String    @id @default(uuid()) @db.Uuid
+  divisionId   String    @map("division_id") @db.Uuid
+  clubId       String?   @map("club_id") @db.Uuid
+  name         String
+  isAI         Boolean   @default(false) @map("is_ai")
+  played       Int       @default(0)
+  wins         Int       @default(0)
+  draws        Int       @default(0)
+  losses       Int       @default(0)
+  goalsFor     Int       @default(0) @map("goals_for")
+  goalsAgainst Int       @default(0) @map("goals_against")
+  points       Int       @default(0)
+  /// Last results, newest last, e.g. ["W","D","W"].
+  form         String[]  @default([])
+  promotedAt   DateTime? @map("promoted_at") @db.Timestamptz
+  relegatedAt  DateTime? @map("relegated_at") @db.Timestamptz
+
+  division Division  @relation(fields: [divisionId], references: [id], onDelete: Cascade)
+  club     Club?     @relation(fields: [clubId], references: [id], onDelete: SetNull)
+  home     Fixture[] @relation("FixtureHome")
+  away     Fixture[] @relation("FixtureAway")
+
+  @@unique([divisionId, clubId])
+  @@index([clubId])
+  @@index([divisionId, points])
+  @@map("league_entries")
+}
+
+model Fixture {
+  id          String    @id @default(uuid()) @db.Uuid
+  divisionId  String    @map("division_id") @db.Uuid
+  matchday    Int
+  homeEntryId String    @map("home_entry_id") @db.Uuid
+  awayEntryId String    @map("away_entry_id") @db.Uuid
+  played      Boolean   @default(false)
+  homeGoals   Int?      @map("home_goals")
+  awayGoals   Int?      @map("away_goals")
+  auto        Boolean   @default(false)
+  playedAt    DateTime? @map("played_at") @db.Timestamptz
+
+  division Division    @relation(fields: [divisionId], references: [id], onDelete: Cascade)
+  home     LeagueEntry @relation("FixtureHome", fields: [homeEntryId], references: [id], onDelete: Cascade)
+  away     LeagueEntry @relation("FixtureAway", fields: [awayEntryId], references: [id], onDelete: Cascade)
+  match    Match?
+
+  @@index([divisionId, matchday])
+  @@index([homeEntryId])
+  @@index([awayEntryId])
+  @@map("fixtures")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 8. CUPS AND TOURNAMENTS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Competition {
+  id           String    @id
+  /// cup | tournament | knockout
+  kind         String
+  name         String
+  emoji        String?
+  description  String?
+  tier         Int?
+  prize        BigInt    @default(0)
+  entryFee     BigInt    @default(0) @map("entry_fee")
+  minEntrants  Int?      @map("min_entrants")
+  maxEntrants  Int?      @map("max_entrants")
+  minOvr       Int?      @map("min_ovr")
+  /// Entry rules like { minWins, minTrophies, minMMR }.
+  requirements Json?
+  /// registration | running | finished | cancelled
+  status       String    @default("registration")
+  /// The knockout tree, round by round.
+  bracket      Json?
+  winnerClubId String?   @map("winner_club_id") @db.Uuid
+  oneOff       Boolean   @default(false) @map("one_off")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  startedAt    DateTime? @map("started_at") @db.Timestamptz
+  endedAt      DateTime? @map("ended_at") @db.Timestamptz
+
+  winner   Club?              @relation(fields: [winnerClubId], references: [id], onDelete: SetNull)
+  entries  CompetitionEntry[]
+  matches  Match[]
+  trophies Trophy[]
+
+  @@index([status])
+  @@index([winnerClubId])
+  @@map("competitions")
+}
+
+model CompetitionEntry {
+  competitionId String    @map("competition_id")
+  clubId        String    @map("club_id") @db.Uuid
+  seed          Int?
+  joinedAt      DateTime  @default(now()) @map("joined_at") @db.Timestamptz
+  eliminatedAt  DateTime? @map("eliminated_at") @db.Timestamptz
+
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  club        Club        @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@id([competitionId, clubId])
+  @@index([clubId])
+  @@map("competition_entries")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 9. HONOURS: trophies, awards, badges
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Trophy {
+  id            String   @id @default(uuid()) @db.Uuid
+  clubId        String   @map("club_id") @db.Uuid
+  /// league | cup | tournament
+  kind          String
+  label         String
+  seasonId      String?  @map("season_id") @db.Uuid
+  competitionId String?  @map("competition_id")
+  wonAt         DateTime @default(now()) @map("won_at") @db.Timestamptz
+
+  club        Club         @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  season      Season?      @relation(fields: [seasonId], references: [id], onDelete: SetNull)
+  competition Competition? @relation(fields: [competitionId], references: [id], onDelete: SetNull)
+
+  @@index([clubId])
+  @@index([seasonId])
+  @@index([competitionId])
+  @@map("trophies")
+}
+
+/// Ballon d'Or, weekly awards, golden boot and so on.
+model Award {
+  id        String   @id @default(uuid()) @db.Uuid
+  kind      String
+  /// e.g. "2026-W47" or "season-3"
+  period    String
+  clubId    String?  @map("club_id") @db.Uuid
+  playerId  String?  @map("player_id")
+  data      Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  club   Club?   @relation(fields: [clubId], references: [id], onDelete: SetNull)
+  player Player? @relation(fields: [playerId], references: [id], onDelete: SetNull)
+
+  @@unique([kind, period, playerId])
+  @@index([clubId])
+  @@index([playerId])
+  @@map("awards")
+}
+
+model ClubBadge {
+  clubId   String   @map("club_id") @db.Uuid
+  badgeKey String   @map("badge_key")
+  earnedAt DateTime @default(now()) @map("earned_at") @db.Timestamptz
+  /// false until the manager has seen the "new badge" message.
+  seen     Boolean  @default(true)
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@id([clubId, badgeKey])
+  @@map("club_badges")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 10. SOCIAL
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Rivalry {
+  id        String   @id @default(uuid()) @db.Uuid
+  clubAId   String   @map("club_a_id") @db.Uuid
+  clubBId   String   @map("club_b_id") @db.Uuid
+  title     String?
+  matches   Int      @default(0)
+  winsA     Int      @default(0) @map("wins_a")
+  winsB     Int      @default(0) @map("wins_b")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  clubA Club @relation("RivalA", fields: [clubAId], references: [id], onDelete: Cascade)
+  clubB Club @relation("RivalB", fields: [clubBId], references: [id], onDelete: Cascade)
+
+  @@unique([clubAId, clubBId])
+  @@index([clubBId])
+  @@map("rivalries")
+}
+
+model Prediction {
+  id        String    @id @default(uuid()) @db.Uuid
+  clubId    String    @map("club_id") @db.Uuid
+  /// What was predicted on, e.g. a fixture id or "cup-final-12".
+  target    String
+  pick      String
+  points    Int?
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  settledAt DateTime? @map("settled_at") @db.Timestamptz
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, target])
+  @@index([target])
+  @@map("predictions")
+}
+
+/// The news feed: match reports, transfer rumours, press conferences.
+model NewsPost {
+  id        String   @id @default(uuid()) @db.Uuid
+  clubId    String?  @map("club_id") @db.Uuid
+  kind      String
+  title     String?
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  club Club? @relation(fields: [clubId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([clubId])
+  @@map("news_posts")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 11. MODERATION
+// ─────────────────────────────────────────────────────────────────────────────
+
+model ModerationAction {
+  id         String    @id @default(uuid()) @db.Uuid
+  clubId     String    @map("club_id") @db.Uuid
+  /// warn | ban | unban | cooldown | note
+  action     String
+  reason     String?
+  until      DateTime? @map("until") @db.Timestamptz
+  byName     String?   @map("by_name")
+  byClubId   String?   @map("by_club_id") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@index([clubId, createdAt])
+  @@map("moderation_actions")
+}
+
+model Report {
+  id             String    @id @default(uuid()) @db.Uuid
+  reporterClubId String?   @map("reporter_club_id") @db.Uuid
+  targetClubId   String?   @map("target_club_id") @db.Uuid
+  text           String
+  /// open | resolved | dismissed
+  status         String    @default("open")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz
+
+  reporter Club? @relation("Reporter", fields: [reporterClubId], references: [id], onDelete: SetNull)
+  target   Club? @relation("Reported", fields: [targetClubId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([reporterClubId])
+  @@index([targetClubId])
+  @@map("reports")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 12. PROMO CODES
+// ─────────────────────────────────────────────────────────────────────────────
+
+model RedeemCode {
+  id            String    @id
+  code          String    @unique
+  amount        BigInt
+  maxUses       Int       @map("max_uses")
+  active        Boolean   @default(true)
+  expiresAt     DateTime? @map("expires_at") @db.Timestamptz
+  createdByName String?   @map("created_by_name")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  redemptions Redemption[]
+
+  @@map("redeem_codes")
+}
+
+model Redemption {
+  codeId     String   @map("code_id")
+  clubId     String   @map("club_id") @db.Uuid
+  redeemedAt DateTime @default(now()) @map("redeemed_at") @db.Timestamptz
+
+  code RedeemCode @relation(fields: [codeId], references: [id], onDelete: Cascade)
+  club Club       @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@id([codeId, clubId])
+  @@index([clubId])
+  @@map("redemptions")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 13. PAYMENTS (built later, with Paystack)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// A one-off purchase (coins pack, cosmetic). Amounts in kobo (100 kobo = 1 naira).
+model Purchase {
+  id          String    @id @default(uuid()) @db.Uuid
+  accountId   String    @map("account_id") @db.Uuid
+  product     String
+  amountKobo  Int       @map("amount_kobo")
+  currency    String    @default("NGN")
+  /// pending | paid | failed | refunded
+  status      String    @default("pending")
+  /// Paystack's reference, so a payment is never counted twice.
+  providerRef String    @unique @map("provider_ref")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  paidAt      DateTime? @map("paid_at") @db.Timestamptz
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([accountId])
+  @@map("purchases")
+}
+
+/// The Fourside Pass (monthly).
+model Subscription {
+  id           String    @id @default(uuid()) @db.Uuid
+  accountId    String    @map("account_id") @db.Uuid
+  plan         String
+  /// active | cancelled | expired | past_due
+  status       String
+  providerCode String?   @unique @map("provider_code")
+  startedAt    DateTime  @default(now()) @map("started_at") @db.Timestamptz
+  renewsAt     DateTime? @map("renews_at") @db.Timestamptz
+  endedAt      DateTime? @map("ended_at") @db.Timestamptz
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([accountId])
+  @@map("subscriptions")
+}
+
+/// Every message Paystack sends us, saved as received, so nothing is lost or handled twice.
+model PaymentEvent {
+  id          BigInt    @id @default(autoincrement())
+  provider    String    @default("paystack")
+  eventId     String    @map("event_id")
+  type        String
+  payload     Json
+  receivedAt  DateTime  @default(now()) @map("received_at") @db.Timestamptz
+  processedAt DateTime? @map("processed_at") @db.Timestamptz
+
+  @@unique([provider, eventId])
+  @@map("payment_events")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 14. GAME SETTINGS: one named setting per row (like the bot's "counters")
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Transfer window state, economy cap, live events, award schedules and other
+/// one-off systems. New ones need no database change.
+model GameState {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("game_state")
+}

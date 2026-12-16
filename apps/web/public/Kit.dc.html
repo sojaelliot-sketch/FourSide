@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Club kit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&amp;family=Space+Grotesk:wght@700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: {{w}}px; height: {{h}}px">
+<svg role="img" aria-label="{{label}}" width="100%" height="100%" viewBox="0 0 200 210">
+<defs><clipPath id="{{clipId}}"><path d="{{bodyD}}"></path></clipPath></defs>
+<path d="{{shirtD}}" fill="{{sleeveCol}}" stroke="rgba(0,0,0,.35)" stroke-width="1.5" stroke-linejoin="round"></path>
+<path d="{{bodyD}}" fill="{{c1}}"></path>
+<g clip-path="{{clipUrl}}"><path d="{{patD}}" fill="{{c2}}"></path></g>
+<path d="{{cuffD}}" fill="none" stroke="{{trim}}" stroke-width="5" stroke-linecap="round" opacity="{{cuffOp}}"></path>
+<path d="{{collarD}}" fill="{{collarFill}}" stroke="{{trim}}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"></path>
+<text x="100" y="122" text-anchor="middle" font-family="Oswald, sans-serif" font-weight="600" font-size="{{spSize}}" letter-spacing="1.5" fill="{{trim}}" stroke="{{c1}}" stroke-width="0.8" paint-order="stroke" opacity="{{spOp}}">{{sponsor}}</text>
+<path d="{{shirtD}}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1"></path>
+</svg>
+<div style="position: absolute; left: {{bx}}%; top: {{by}}%; opacity: {{badgeOp}}"><dc-import name="Badge" cfg="{{badge}}" size="{{bs}}" uid="{{bUid}}" hint-size="20px,27px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"cfg":{"editor":null},"badge":{"editor":null},"size":{"editor":"int","default":220,"min":40,"max":400},"uid":{"editor":null},"$preview":{"width":220,"height":231}}'>
+const BODY = 'M62 20 C68 34 82 42 100 42 C118 42 132 34 138 20 L156 28 V196 H44 V28 Z';
+const SHIRT = { short: 'M62 20 L30 32 L6 72 L30 88 L44 72 V196 H156 V72 L170 88 L194 72 L170 32 L138 20 C132 34 118 42 100 42 C82 42 68 34 62 20 Z', long: 'M62 20 L30 32 L6 128 L28 134 L44 80 V196 H156 V80 L172 134 L194 128 L170 32 L138 20 C132 34 118 42 100 42 C82 42 68 34 62 20 Z' };
+const CUFF = { short: 'M8 75 L29 89 M192 75 L171 89', long: 'M8 130 L27 135 M192 130 L173 135' };
+const COLLAR = {
+  crew: ['M62 20 C68 34 82 42 100 42 C118 42 132 34 138 20', 'none'],
+  vneck: ['M64 20 L100 58 L136 20', 'none'],
+  polo: ['M62 20 L82 16 L100 40 L118 16 L138 20 M100 40 V66', 'none'],
+  wrap: ['M62 20 C70 40 84 48 100 48 C116 48 130 40 138 20 L124 18 C118 30 110 36 100 36 C90 36 82 30 76 18 Z', 'TRIM'],
+};
+const X0 = 44, X1 = 156, Y0 = 16, Y1 = 196;
+function bands(vertical, w, step) { let d = ''; if (vertical) for (let x = X0 + step / 2 - w / 2; x < X1; x += step) d += `M${x} ${Y0} h${w} V${Y1} h${-w} Z `; else for (let y = Y0 + 20; y < Y1; y += step) d += `M${X0 - 40} ${y} H${X1 + 40} v${w} H${X0 - 40} Z `; return d; }
+function check() { let d = ''; for (let y = Y0, j = 0; y < Y1; y += 16, j++) for (let x = X0 + (j % 2) * 16; x < X1; x += 32) d += `M${x} ${y} h16 v16 h-16 Z `; return d; }
+const PAT = {
+  plain: '', stripes: bands(true, 14, 28), pinstripes: bands(true, 3, 12), hoops: bands(false, 16, 32),
+  halves: `M100 ${Y0} H${X1} V${Y1} H100 Z`, sash: 'M40 16 H78 L160 150 V196 H128 L40 52 Z',
+  chevrons: 'M40 60 L100 96 L160 60 V80 L100 116 L40 80 Z M40 120 L100 156 L160 120 V140 L100 176 L40 140 Z',
+  check: check(), split: `M100 ${Y0} H${X1} V106 H100 Z M${X0} 106 H100 V${Y1} H${X0} Z`,
+  band: 'M40 88 H160 V124 H40 Z', panels: `M${X0} ${Y0} h18 V${Y1} h-18 Z M${X1 - 18} ${Y0} h18 V${Y1} h-18 Z`,
+};
+const DEFAULT = { c1: '#1E2738', c2: '#2F4B8A', trim: '#F1E6CF', pattern: 'plain', collar: 'crew', sleeves: 'short', sleeve: 'c1', cuffs: true, sponsor: 'FOURSIDE', sponsorOn: true, badgeOn: true };
+
+class Component extends DCLogic {
+  renderVals() {
+    const c = { ...DEFAULT, ...(this.props.cfg || {}) };
+    const size = this.props.size ?? 220, uid = this.props.uid || 'kit';
+    const col = COLLAR[c.collar] || COLLAR.crew;
+    const sp = String(c.sponsor || '').toUpperCase().slice(0, 12);
+    return {
+      w: size, h: Math.round(size * 1.05), label: 'Shirt', clipId: 'kc-' + uid, clipUrl: `url(#kc-${uid})`,
+      shirtD: SHIRT[c.sleeves] || SHIRT.short, bodyD: BODY, patD: PAT[c.pattern] || '',
+      c1: c.c1, c2: c.c2, trim: c.trim, sleeveCol: c[c.sleeve] || c.c1,
+      cuffD: CUFF[c.sleeves] || CUFF.short, cuffOp: c.cuffs ? 1 : 0,
+      collarD: col[0], collarFill: col[1] === 'TRIM' ? c.trim : 'none',
+      sponsor: sp, spOp: c.sponsorOn && sp ? 1 : 0, spSize: sp.length > 8 ? 15 : 20,
+      badge: this.props.badge || null, badgeOp: c.badgeOn && this.props.badge && size >= 90 ? 1 : 0,
+      bs: Math.round(size * 0.1), bx: 61, by: 27, bUid: 'kb-' + uid,
+    };
+  }
+}
+</script>
+</body>
+</html>

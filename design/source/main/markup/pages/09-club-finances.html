@@ -1,0 +1,47 @@
+<sc-if value="{{isMoney}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px">
+<div><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 26px">Finances</h2><p style="margin: 4px 0 0; color: #A7B0C2; font-size: 14px">Every coin in and out, ways to earn, and your loans.</p></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn small" onClick="{{fnSend}}">Send coins</button><button type="button" class="btn small" onClick="{{fnGift}}">Gift a player</button><button type="button" class="btn small" onClick="{{fnRedeem}}">Redeem a code</button></div>
+</div>
+<sc-if value="{{fnPanelOpen}}" hint-placeholder-val="{{ false }}"><div class="card" style="display: flex; flex-direction: column; gap: 12px; animation: pagein .3s ease both">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px"><div><p class="lbl">{{fnPanelTitle}}</p><div style="font-size: 13px; color: #A7B0C2; margin-top: 4px">{{fnPanelText}}</div></div><button type="button" class="btn small" onClick="{{fnClose}}">Close</button></div>
+<sc-if value="{{fnHasFriend}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><span style="font-size: 13px; color: #A7B0C2; width: 70px">Friend</span><sc-for list="{{fnFriendOpts}}" as="o" hint-placeholder-count="2"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for><sc-if value="{{fnNoFriends}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #E2CB95">No friends yet. Add some in Lounge, Friends.</span></sc-if></div></sc-if>
+<sc-if value="{{fnHasPlayer}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><span style="font-size: 13px; color: #A7B0C2; width: 70px">Player</span><sc-for list="{{fnPlayerOpts}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<sc-if value="{{fnHasAmount}}" hint-placeholder-val="{{ false }}"><input type="number" inputmode="numeric" min="1" placeholder="Amount (MW)" aria-label="Amount" value="{{fnAmount}}" onInput="{{fnSetAmount}}" style="width: 150px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241,230,207,.25); background: rgba(15,21,34,.6); color: #EDEFF3; font: inherit; font-size: 14px"></sc-if>
+<sc-if value="{{fnHasCode}}" hint-placeholder-val="{{ false }}"><input type="text" placeholder="Your code" aria-label="Code" value="{{fnCode}}" onInput="{{fnSetCode}}" style="width: 200px; text-transform: uppercase; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241,230,207,.25); background: rgba(15,21,34,.6); color: #EDEFF3; font: inherit; font-size: 14px"></sc-if>
+<sc-if value="{{fnHasTerms}}" hint-placeholder-val="{{ false }}"><label style="display: flex; gap: 6px; align-items: center; font-size: 13px; color: #A7B0C2">Interest % <input type="number" min="0" max="20" aria-label="Interest percent" value="{{fnPct}}" onInput="{{fnSetPct}}" style="width: 70px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241,230,207,.25); background: rgba(15,21,34,.6); color: #EDEFF3; font: inherit; font-size: 14px"></label><label style="display: flex; gap: 6px; align-items: center; font-size: 13px; color: #A7B0C2">Days <input type="number" min="1" max="14" aria-label="Days" value="{{fnDays}}" onInput="{{fnSetDays}}" style="width: 70px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241,230,207,.25); background: rgba(15,21,34,.6); color: #EDEFF3; font: inherit; font-size: 14px"></label></sc-if>
+<button type="button" class="btn solid small" onClick="{{fnSubmit}}">{{fnPanelBtn}}</button>
+</div>
+</div></sc-if>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 20px">
+<div class="card"><p class="lbl">Balance</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 28px">{{balanceText}} MW</div><div style="font-size: 13px; color: #A7B0C2">{{fnWeek}}</div></div>
+<div class="card" style="display: flex; flex-direction: column; gap: 2px"><p class="lbl">Savings interest</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 28px">{{fnSaveBig}}</div><div style="font-size: 13px; color: #A7B0C2">{{fnSaveSub}}</div><div style="display: flex; gap: 8px; margin-top: 8px"><button type="button" class="btn small" onClick="{{fnSave}}">Save</button><button type="button" class="btn small" onClick="{{fnTake}}">Take out</button></div></div>
+<div class="card"><p class="lbl">You owe</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 28px">{{fnOweBig}}</div><div style="font-size: 13px; color: #A7B0C2">{{fnOweSub}}</div></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px">
+<div class="card" style="display: flex; flex-direction: column; gap: 4px">
+<p class="lbl" style="margin-bottom: 8px">Ways to earn</p>
+<sc-for list="{{earn}}" as="e" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 12px; min-height: 52px; border-top: 1px solid rgba(255,255,255,.06)"><div style="flex: 1"><div style="font-size: 14px">{{e.name}}</div><div style="font-size: 12px; color: #A7B0C2">{{e.sub}}</div></div><button type="button" class="btn small" onClick="{{e.go}}">{{e.cta}}</button></div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div class="card" style="display: flex; flex-direction: column; gap: 4px">
+<p class="lbl" style="margin-bottom: 8px">Recent movement</p>
+<sc-for list="{{ledger}}" as="l" hint-placeholder-count="6">
+<div style="display: flex; justify-content: space-between; gap: 12px; min-height: 40px; align-items: center; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px"><span><span style="display: block">{{l.what}}</span><span style="font-size: 12px; color: #7D879A">{{l.when}}</span></span><span style="color: {{l.color}}; white-space: nowrap">{{l.amt}}</span></div>
+</sc-for>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 12px">
+<p class="lbl">Loans</p>
+<div style="font-size: 14px; color: #A7B0C2">Borrow from the Fourside Bank, or lend to a friend and set your own interest.</div>
+<sc-for list="{{loanRows}}" as="l" hint-placeholder-count="0"><div style="display: flex; align-items: center; gap: 10px; min-height: 40px; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px"><span style="flex: 1">{{l.text}}</span><sc-if value="{{l.has}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn small" onClick="{{l.go}}">{{l.cta}}</button></sc-if><sc-if value="{{l.no}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn small" onClick="{{l.decline}}">No thanks</button></sc-if></div></sc-for>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn solid small" onClick="{{fnRepay}}">{{fnRepayText}}</button><button type="button" class="btn small" onClick="{{fnBorrow}}">Borrow</button><button type="button" class="btn small" onClick="{{fnLend}}">Lend</button></div>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+

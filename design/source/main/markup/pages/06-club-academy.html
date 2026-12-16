@@ -1,0 +1,22 @@
+<sc-if value="{{isAcademy}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px">
+<div><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 26px">Youth academy</h2><p style="margin: 4px 0 0; color: #A7B0C2; font-size: 14px">{{acIntro}}</p></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn small" onClick="{{acScout}}">{{acScoutText}}</button><button type="button" class="btn solid small" onClick="{{acUpgrade}}">{{acUpText}}</button></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px">
+<sc-for list="{{prospects}}" as="y" hint-placeholder-count="3">
+<div class="card" style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between"><span class="chip">{{y.pos}} · age {{y.age}}</span><span style="font-size: 12px; color: {{y.tagColor}}">{{y.tag}}</span></div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 20px">{{y.name}}</div>
+<div style="display: flex; justify-content: space-between; font-size: 13px; color: #A7B0C2"><span>Now {{y.ovr}}</span><span>Potential {{y.pot}}</span></div>
+<div class="bar"><i style="width: {{y.grow}}%"></i></div>
+<div style="display: flex; gap: 8px"><button type="button" class="btn small" onClick="{{y.promote}}">Promote</button><button type="button" class="btn small" onClick="{{y.release}}">Release</button></div>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{acNone}}" hint-placeholder-val="{{ false }}"><div class="card" style="font-size: 14px; color: #A7B0C2">No prospects yet. Scout one to start your academy.</div></sc-if>
+<div class="card" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; font-size: 14px; color: #A7B0C2"><span>Academy level <strong style="color: #EDEFF3; font-weight: 500">{{acLevel}}</strong></span><span>{{acSlotsLbl}} <strong style="color: #EDEFF3; font-weight: 500">{{acSlots}}</strong></span><span>Agent's free scouting report <strong style="color: #EDEFF3; font-weight: 500">{{acAgent}}</strong></span></div>
+</div>
+</sc-if>
+

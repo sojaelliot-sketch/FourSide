@@ -1,0 +1,26 @@
+{
+  "output": "MatchView.dc.html",
+  "parts": [
+    "markup/00-document-head.html",
+    "styles/match.css",
+    "markup/01-match-screen.html",
+    "engine/00-script-open.js",
+    "engine/01-constants-and-teams.js",
+    "engine/02-match-state.js",
+    "engine/03-steering.js",
+    "engine/04-actions-pass-shoot.js",
+    "engine/05-brain-decisions.js",
+    "engine/06-step.js",
+    "engine/07-set-pieces.js",
+    "engine/08-contest-saves-tackles.js",
+    "engine/09-goals-clock-ai-manager.js",
+    "engine/10-substitutions.js",
+    "engine/11-penalty-shootout.js",
+    "engine/12-renderer-setup.js",
+    "engine/13-sound.js",
+    "engine/14-commentary-strip.js",
+    "engine/15-celebrations.js",
+    "engine/16-stadium-and-drawing.js",
+    "component/match-component.js"
+  ]
+}

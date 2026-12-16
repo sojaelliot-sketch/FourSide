@@ -1,0 +1,31 @@
+<sc-if value="{{spinOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; z-index: 26; display: flex; align-items: flex-start; justify-content: center; padding: 50px 20px 20px; overflow-y: auto; animation: fadein .25s ease both">
+<button type="button" aria-label="Close" onClick="{{closeSpin}}" style="position: fixed; inset: 0; border: 0; background: rgba(8,11,18,.8); backdrop-filter: blur(4px); cursor: default"></button>
+<div role="dialog" aria-label="Daily spin" class="card" style="position: relative; width: min(780px, 100%); padding: 28px; display: flex; flex-direction: column; gap: 20px; background: #141A26; animation: sheetin .35s cubic-bezier(.2,.7,.2,1) both">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px"><div><p class="lbl">Free every day</p><h2 style="margin: 4px 0 0; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 26px">Daily spin</h2><p style="margin: 4px 0 0; font-size: 14px; color: #A7B0C2">One free spin a day. Coins land in your balance straight away.</p></div><button type="button" class="btn small" onClick="{{closeSpin}}">Close</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 28px; align-items: center">
+<div style="flex: 1 1 300px; display: flex; flex-direction: column; align-items: center; gap: 18px">
+<div style="position: relative; width: min(320px, 78vw); aspect-ratio: 1">
+<div style="position: absolute; inset: -14px; border-radius: 50%; background: radial-gradient(circle, rgba(241,230,207,.10), rgba(241,230,207,0) 70%)"></div>
+<div style="position: absolute; inset: 0; transform: {{wheelTf}}; transition: transform 4.7s cubic-bezier(.12,.72,.08,1)">
+<svg viewBox="-110 -110 220 220" style="width: 100%; height: 100%; display: block">
+<circle r="109" fill="#0F1522" stroke="#F1E6CF" stroke-width="1.5"></circle>
+<sc-for list="{{wheelSlices}}" as="o" hint-placeholder-count="8"><path d="{{o.d}}" fill="{{o.fill}}" stroke="#0F1522" stroke-width="1.2"></path><text transform="{{o.t1}}" text-anchor="middle" dominant-baseline="middle" fill="{{o.ink}}" style="font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 600">{{o.big}}</text><text transform="{{o.t2}}" text-anchor="middle" dominant-baseline="middle" fill="{{o.sub}}" style="font-size: 7.5px; letter-spacing: .14em; text-transform: uppercase">{{o.small}}</text></sc-for>
+<sc-for list="{{rimDots}}" as="d" hint-placeholder-count="24"><circle cx="{{d.cx}}" cy="{{d.cy}}" r="1.8" fill="#F1E6CF" opacity="{{d.o}}"></circle></sc-for>
+<circle r="24" fill="#141A26" stroke="#F1E6CF" stroke-width="1.5"></circle>
+<text text-anchor="middle" dominant-baseline="middle" y="1" fill="#F1E6CF" style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">V</text>
+</svg>
+</div>
+<svg viewBox="0 0 30 34" style="position: absolute; left: 50%; top: -14px; width: 28px; transform: translateX(-50%); filter: drop-shadow(0 3px 6px rgba(0,0,0,.5))"><path d="M15 32 L3 6 Q15 -2 27 6 Z" fill="#F1E6CF"></path><circle cx="15" cy="9" r="3" fill="#141A26"></circle></svg>
+</div>
+<button type="button" class="{{spinBtnCls}}" onClick="{{doSpin}}" style="min-width: 220px">{{spinBtn}}</button>
+</div>
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{spinHasWon}}" hint-placeholder-val="{{ false }}"><div style="padding: 18px; border-radius: 14px; border: 1px solid rgba(241,230,207,.35); background: rgba(241,230,207,.06); animation: sheetin .45s cubic-bezier(.2,.7,.2,1) both"><div class="lbl" style="font-size: 11px">You won</div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; color: {{spinWonColor}}">{{spinWonLabel}}</div><div style="font-size: 13px; color: #A7B0C2">{{spinWonNote}} Your next free spin is tomorrow.</div></div></sc-if>
+<p class="lbl" style="font-size: 11px">Chances</p>
+<sc-for list="{{spinOdds}}" as="o" hint-placeholder-count="8"><div style="display: grid; grid-template-columns: 1fr 90px 40px; align-items: center; gap: 10px; font-size: 13px"><span>{{o.name}}</span><span style="height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden"><span style="display: block; height: 100%; width: {{o.bar}}; background: {{o.col}}"></span></span><span style="text-align: right; color: #A7B0C2">{{o.pct}}</span></div></sc-for>
+</div>
+</div>
+</div>
+</div>
+</sc-if>

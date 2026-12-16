@@ -1,0 +1,59 @@
+/* Sign up and Log in pages. Same palette as the front page: deep navy and cream.
+   The pitch plays quietly in the background; the form sits on top. */
+:root{--bg:#0F1522;--panel:rgba(20,26,38,0.9);--line:rgba(255,255,255,0.1);--ink:#EDEFF3;--muted:#A7B0C2;--quiet:#7D879A;--cream:#F1E6CF;--bad:#F0B3A0}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none !important}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+
+/* background pitch: faded, fixed, behind everything */
+.bg{position:fixed;inset:0;width:100%;height:100%;opacity:0.4;filter:blur(0.7px);pointer-events:none}
+.shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 55% 60% at 50% 50%,rgba(15,21,34,0.55) 0%,rgba(15,21,34,0.75) 60%,#0F1522 100%)}
+
+.page{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:48px 20px 40px}
+.brand{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:24px;letter-spacing:0.42em;padding-left:0.42em;color:var(--ink);text-decoration:none}
+.card{width:min(400px,100%);margin:auto 0;display:flex;flex-direction:column;gap:18px;padding:36px 32px 30px;border:1px solid var(--line);border-radius:20px;background:var(--panel);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:rise .7s ease-out both}
+.card h1{margin:0;font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:28px;line-height:1.15}
+.card .lead{margin:-10px 0 6px;color:var(--muted);font-size:15px}
+.card label{display:flex;flex-direction:column;gap:7px;font-size:13px;color:var(--muted)}
+.card input{font:inherit;font-size:16px;color:var(--ink);background:rgba(15,21,34,0.8);border:1px solid rgba(255,255,255,0.16);border-radius:10px;padding:12px 14px;outline:none;transition:border-color .2s ease}
+.card input:focus{border-color:var(--cream);box-shadow:0 0 0 3px rgba(241,230,207,0.15)}
+.pw{position:relative;display:flex}
+.pw input{flex:1;padding-right:64px}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
+.pw button:hover{color:var(--ink)}
+.hint{font-size:12px;color:var(--quiet)}
+.error{margin:0;font-size:14px;color:var(--bad)}
+.error:empty{display:none}
+.go{margin-top:4px;padding:14px;border:0;border-radius:10px;background:var(--cream);color:#141A26;font:inherit;font-size:16px;font-weight:500;cursor:pointer;transition:opacity .2s ease}
+.go:hover{opacity:0.92}
+.go:disabled{cursor:wait;opacity:0.7}
+.go:focus-visible,.link:focus-visible,.pw button:focus-visible,.brand:focus-visible{outline:2px solid #FFFFFF;outline-offset:3px}
+.switch{margin:4px 0 0;padding-top:18px;border-top:1px solid var(--line);text-align:center;font-size:14px;color:var(--muted)}
+.link{color:var(--cream);text-underline-offset:3px}
+.foot{margin:24px 0 0;font-size:12px;color:var(--quiet);text-align:center}
+.leave{position:fixed;inset:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .4s ease;z-index:5}
+.leave.on{opacity:1}
+
+/* the scene's players arriving (sign up background) */
+.arrive{transform-box:fill-box;transform-origin:center;animation:arrive .7s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes arrive{0%{opacity:0;transform:translateY(-34px) scale(.4)}100%{opacity:1;transform:none}}
+.halo{transform-box:fill-box;transform-origin:center;animation:halo 1.3s ease-out both}
+@keyframes halo{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+@keyframes rise{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+.done{margin:0;font-size:14px;color:#9FD3A8}
+.doc{width:min(680px,100%);gap:10px}
+.doc h2{margin:12px 0 0;font:500 17px 'Space Grotesk',sans-serif;color:var(--cream)}
+.doc p{margin:0;color:var(--muted);font-size:15px;line-height:1.6}
+.legal{margin:0;font-size:12px;color:var(--quiet);text-align:center}
+.legal a{color:var(--muted)}
+@media (max-width:480px){.page{padding-top:36px}.card{padding:28px 22px 24px}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+
+/* custom scrollbars: thin, navy track, cream thumb */
+html{scrollbar-color:#3A4660 #0F1522;scrollbar-width:thin}
+*{scrollbar-color:#3A4660 transparent;scrollbar-width:thin}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#0F1522}
+::-webkit-scrollbar-thumb{background:#3A4660;border-radius:999px;border:2px solid #0F1522}
+::-webkit-scrollbar-thumb:hover{background:#F1E6CF}
+::-webkit-scrollbar-corner{background:#0F1522}

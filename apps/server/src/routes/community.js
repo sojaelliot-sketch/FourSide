@@ -1,0 +1,41 @@
+// Community (group 7): News, Lounge chat, managers and profiles, leaderboards, groups, gifts,
+// invite codes. Ids go in the query string for GETs (the router matches exact paths).
+module.exports = ({ community: C }) => {
+  const post = (fn, max = 60, key = 'community') => ({ limit: { key, max, windowMs: 60_000 }, handler: ({ account, body, idemKey }) => fn(account, body || {}, idemKey) });
+  const get = (fn) => ({ handler: ({ account, url }) => fn(account, Object.fromEntries(url.searchParams)) });
+  return {
+    'GET /api/news': get(C.news),
+    'POST /api/news': post(C.post, 10, 'news-post'),
+    'POST /api/news/hype': post(C.hype, 60, 'news-hype'),
+    'POST /api/news/vote': post(C.vote),
+    'GET /api/news/replies': get(C.replies),
+    'POST /api/news/reply': post(C.reply, 20, 'news-reply'),
+    'POST /api/news/delete': post(C.removePost),
+    'POST /api/events/drop': post(C.claimDrop, 10, 'events'),
+    'POST /api/events/quiz': post(C.answerQuiz, 10, 'events'),
+    'GET /api/lounge/rooms': get(C.rooms),
+    'GET /api/lounge/chat': get(C.chatRead),
+    'POST /api/lounge/chat': post(C.chatSend, 30, 'chat'),
+    'GET /api/managers': get(C.managers),
+    'GET /api/profile': get(C.profile),
+    'GET /api/leaderboard': get(C.board),
+    'GET /api/groups': get(C.groups),
+    'POST /api/groups': post(C.groupCreate, 5, 'group-create'),
+    'POST /api/groups/join': post(C.groupJoin),
+    'POST /api/groups/invite': post(C.groupInvite, 30),
+    'POST /api/groups/leave': post(C.groupLeave),
+    'POST /api/groups/kick': post(C.groupKick),
+    'POST /api/groups/owner': post(C.groupTransfer),
+    'POST /api/groups/edit': post(C.groupEdit),
+    'POST /api/groups/deposit': post(C.groupDeposit, 20, 'group-bank'),
+    'POST /api/groups/share': post(C.groupShare, 10, 'group-bank'),
+    'POST /api/groups/battle': post(C.battleChallenge, 10, 'battles'),
+    'POST /api/groups/battle/answer': post(C.battleAnswer, 20, 'battles'),
+    'POST /api/groups/league': post(C.leagueEnter),
+    'POST /api/groups/cup': post(C.cupEnter),
+    'GET /api/gifts': get(C.giftsView),
+    'POST /api/gifts/coins': post(C.sendCoins, 10, 'gifts'),
+    'POST /api/gifts/player': post(C.giftPlayer, 10, 'gifts'),
+    'GET /api/invites': get(C.invites),
+  };
+};

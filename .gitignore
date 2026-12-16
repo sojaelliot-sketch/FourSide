@@ -1,0 +1,42 @@
+# ── Fourside web: what must never go to GitHub ──
+# Secrets: keys for Paystack, Resend, the WhatsApp bot. Only .env.example (no real values) is kept.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# The live game data: accounts, clubs, payments, chat. It stays on the server, never in git.
+# (data/.gitkeep keeps the empty folder so a fresh clone starts an empty game.)
+data/*
+!/data/.gitkeep
+data-old/
+
+# WhatsApp bot sessions and logs, if the bot is ever kept next to this folder
+sessions/
+auth_info*/
+logs/
+*.log
+npm-debug.log*
+
+# Installed packages and build output (npm install makes these again)
+node_modules/
+dist/
+build/
+coverage/
+
+# Databases from later (Postgres dumps, SQLite)
+*.sqlite
+*.sqlite3
+*.dump
+
+# Editors and computers
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# Rights-cleared audio only: unpublished MP3 files stay off public repositories.
+apps/web/public/music/*.mp3

@@ -1,0 +1,69 @@
+<sc-if value="{{isStadium}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px">
+<div><p class="lbl">Stadium · {{stTierName}}</p><h2 style="margin: 2px 0 0; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 30px">{{stadiumName}}</h2><p style="margin: 4px 0 0; color: #A7B0C2; font-size: 14px">Bigger grounds train faster, recover faster and pay more at home. Upkeep is weekly: miss it and the bonuses pause.</p></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn small" onClick="{{toggleRename}}">Rename</button><button type="button" class="btn solid small" onClick="{{openViewer}}">View stadium</button></div>
+</div>
+<sc-if value="{{stMsg}}" hint-placeholder-val="{{ false }}"><div style="padding: 12px 18px; border-radius: 12px; border: 1px solid rgba(241,230,207,.35); background: rgba(241,230,207,.06); color: #F1E6CF; font-size: 14px">{{stMsg}}</div></sc-if>
+<sc-if value="{{renaming}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px">
+<label style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #A7B0C2">Stadium name<input type="text" value="{{stDraft}}" onChange="{{setStDraft}}" maxlength="30" style="font: inherit; font-size: 16px; color: #EDEFF3; background: rgba(15,21,34,.8); border: 1px solid rgba(255,255,255,.16); border-radius: 10px; padding: 11px 14px"></label>
+<div style="display: flex; gap: 8px"><button type="button" class="btn small" onClick="{{toggleRename}}">Cancel</button><button type="button" class="btn solid small" onClick="{{saveStName}}">{{stSaveText}}</button></div>
+<span style="flex-basis: 100%; font-size: 12px; color: #7D879A">3 to 30 characters. It shows on match screens and your profile.</span>
+</div>
+</sc-if>
+
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="font-size: 13px; color: #A7B0C2; margin-right: 4px">Matchday crowd, in kit colours</span><sc-for list="{{oppOpts}}" as="o" hint-placeholder-count="4"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+<button type="button" onClick="{{openViewer}}" aria-label="Open the stadium view" style="padding: 0; border: 1px solid rgba(255,255,255,.08); border-radius: 16px; background: rgba(20,26,38,.86); cursor: zoom-in; display: block; width: 100%; overflow: hidden">
+<dc-import name="StadiumView" cfg="{{myStadium}}" uid="hero" hint-size="100%,420px"></dc-import>
+</button>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 20px">
+<div class="card"><p class="lbl">Capacity</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 28px">{{stCap}}</div><div style="font-size: 13px; color: #A7B0C2">seats</div></div>
+<div class="card"><p class="lbl">Fan energy</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 28px">{{fanEnergy}}%</div><div class="bar" style="margin-top: 8px"><i style="width: {{fanEnergy}}%"></i></div></div>
+<div class="card"><p class="lbl">Upkeep</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 28px">{{stUpkeep}} MW</div><div style="font-size: 13px; color: #A7B0C2">a week, next due Sunday</div></div>
+<div class="card"><p class="lbl">Roof</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 28px">{{stRoof}}</div><div style="font-size: 13px; color: #A7B0C2">{{stRoofNote}}</div></div>
+</div>
+
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px"><div><p class="lbl">Decorations</p><div style="font-size: 13px; color: #A7B0C2">Bought once, yours for every stadium you build.</div></div><span style="font-size: 13px; color: #A7B0C2">{{decoOwned}}</span></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 10px">
+<sc-for list="{{decos}}" as="d" hint-placeholder-count="8"><button type="button" class="{{d.cls}}" onClick="{{d.pick}}"><span style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 500">{{d.name}}</span><span style="font-size: 12px; color: {{d.tagColor}}; white-space: nowrap">{{d.tag}}</span></span><span style="font-size: 13px; color: #A7B0C2">{{d.about}}</span></button></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 6px"><span style="width: 90px; font-size: 13px; color: #A7B0C2">Pitch mowing</span><sc-for list="{{pitchOpts}}" as="o" hint-placeholder-count="4"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="width: 90px; font-size: 13px; color: #A7B0C2">Seats</span><sc-for list="{{seatOpts}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+</div>
+
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px"><div><p class="lbl">Ultras</p><div style="font-size: 13px; color: #A7B0C2">Your loudest fans, in your colours, with their own display.</div></div><span style="font-size: 13px; color: #F1E6CF">{{ultrasName}}</span></div>
+<sc-if value="{{noUltras}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; color: #A7B0C2"><span>Buy the ultras section to set up your home end.</span><button type="button" class="btn solid small" onClick="{{buyUltras}}">Buy · 1,500 MW</button></div></sc-if>
+<sc-if value="{{hasUltras}}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px 30px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #A7B0C2">Group name<input type="text" value="{{ultrasName}}" onChange="{{setUltrasName}}" maxlength="24" style="font: inherit; font-size: 16px; color: #EDEFF3; background: rgba(15,21,34,.8); border: 1px solid rgba(255,255,255,.16); border-radius: 10px; padding: 11px 14px"></label>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #A7B0C2">Size of the end</span><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{uSizeOpts}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #A7B0C2">Display</span><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{uTifoOpts}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #A7B0C2">Colours</span>
+<sc-for list="{{uColourRows}}" as="r" hint-placeholder-count="2"><div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap"><span style="width: 52px; font-size: 12px; color: #7D879A">{{r.name}}</span><sc-for list="{{r.sw}}" as="w" hint-placeholder-count="8"><button type="button" aria-label="{{w.label}}" onClick="{{w.pick}}" style="width: 26px; height: 26px; padding: 0; border-radius: 50%; background: {{w.c}}; border: 2px solid {{w.ring}}; cursor: pointer"></button></sc-for></div></sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p class="lbl">All stadiums</p>
+<sc-for list="{{tiers}}" as="t" hint-placeholder-count="5">
+<div class="card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 26px; padding: 16px 22px; border-color: {{t.border}}; opacity: {{t.op}}">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 13px; color: #A7B0C2">Tier {{t.tier}}</span>
+<span style="flex: 1 1 180px"><span style="display: block; font-family: 'Space Grotesk', sans-serif; font-size: 18px">{{t.name}}</span><span style="font-size: 12px; color: {{t.noteColor}}">{{t.note}}</span></span>
+<span style="font-size: 13px"><span style="display: block; color: #A7B0C2; font-size: 11px">Capacity</span>{{t.cap}}</span>
+<span style="font-size: 13px"><span style="display: block; color: #A7B0C2; font-size: 11px">Training</span>×{{t.train}}</span>
+<span style="font-size: 13px"><span style="display: block; color: #A7B0C2; font-size: 11px">Home coins</span>+{{t.coins}}%</span>
+<span style="font-size: 13px"><span style="display: block; color: #A7B0C2; font-size: 11px">Upkeep</span>{{t.upkeep}} / wk</span>
+<div style="display: flex; gap: 8px"><button type="button" class="btn small" onClick="{{t.view}}">View</button><sc-if value="{{t.canBuy}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn small solid" onClick="{{t.build}}">Build · {{t.cost}}</button></sc-if></div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+

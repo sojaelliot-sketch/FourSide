@@ -1,0 +1,12 @@
+{
+  "name": "@volta/match-sim",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fourside's 4-a-side match engine (headless: runs in Node for the server, draws on a canvas in the browser)",
+  "main": "src/engine.js",
+  "scripts": {
+    "build": "node build.js",
+    "check": "node build.js --check",
+    "test": "node --test test/*.test.js"
+  }
+}

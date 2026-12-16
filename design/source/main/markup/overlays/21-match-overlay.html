@@ -1,0 +1,8 @@
+<sc-if value="{{matchOn}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-label="Match" style="position: fixed; inset: 0; z-index: 40; overflow-y: auto; background: #0F1522; animation: fadein .3s ease both">
+<div style="max-width: 1180px; margin: 0 auto; padding: 14px 18px 30px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 18px"><span class="lbl" style="margin: 0">{{matchKind}}</span><button type="button" class="btn small" onClick="{{leaveMatch}}">{{leaveText}}</button></div>
+<dc-import name="MatchView" cfg="{{matchCfg}}" uid="{{matchUid}}" hint-size="100%,960px"></dc-import>
+</div>
+</div>
+</sc-if>

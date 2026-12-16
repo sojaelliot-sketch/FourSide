@@ -1,0 +1,148 @@
+<sc-if value="{{isTransfers}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px">
+<div><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 26px">Transfers</h2><p style="margin: 4px 0 0; color: #A7B0C2; font-size: 14px">{{tfWindowLine}}</p></div>
+<div style="display: flex; align-items: center; gap: 6px; padding: 4px; border: 1px solid rgba(255,255,255,.1); border-radius: 999px; flex-wrap: wrap"><sc-for list="{{tfTabs}}" as="t" hint-placeholder-count="4"><button type="button" class="{{t.cls}}" onClick="{{t.pick}}">{{t.name}}</button></sc-for></div>
+</div>
+<sc-if value="{{tfMsg}}" hint-placeholder-val="{{ false }}"><div style="padding: 12px 18px; border-radius: 12px; border: 1px solid rgba(241,230,207,.35); background: rgba(241,230,207,.06); color: #F1E6CF; font-size: 14px; animation: pagein .3s ease both">{{tfMsg}}</div></sc-if>
+
+<sc-if value="{{tfShop}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px; animation: pagein .35s ease both">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px"><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{shopCats}}" as="c" hint-placeholder-count="6"><button type="button" class="{{c.cls}}" onClick="{{c.pick}}">{{c.name}}</button></sc-for></div><span style="font-size: 13px; color: #E2CB95">{{shopDisc}}</span></div>
+<sc-if value="{{shopMsg}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14px; color: #F1E6CF">{{shopMsg}}</p></sc-if>
+<sc-if value="{{shopStyle}}" hint-placeholder-val="{{ false }}">
+<p class="lbl" style="margin-top: 4px">Match balls</p>
+<div class="stag" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px"><sc-for list="{{styleBalls}}" as="b" hint-placeholder-count="6"><div class="{{b.cardCls}}" style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start"><div style="display: flex; justify-content: space-between; width: 100%"><span class="ball-swatch" style="background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, {{b.c}} 45%, rgba(0,0,0,.35) 100%)"></span><span style="font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: {{b.rc}}">{{b.rar}}</span></div><span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px">{{b.name}}</span><div style="display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 8px"><span style="font-size: 13px; color: #E2CB95">{{b.price}}</span><button type="button" class="{{b.ctaCls}}" onClick="{{b.go}}">{{b.cta}}</button></div></div></sc-for></div>
+<p class="lbl" style="margin-top: 8px">Goal celebrations</p>
+<div class="stag" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px"><sc-for list="{{styleCels}}" as="b" hint-placeholder-count="6"><div class="{{b.cardCls}}" style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px">{{b.name}}</span><span style="font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: {{b.rc}}">{{b.rar}}</span></div><span style="font-size: 13px; color: #A7B0C2; flex: 1">{{b.about}}</span><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 13px; color: #E2CB95">{{b.price}}</span><button type="button" class="{{b.ctaCls}}" onClick="{{b.go}}">{{b.cta}}</button></div></div></sc-for></div>
+</sc-if>
+<sc-if value="{{shopNotStyle}}" hint-placeholder-val="{{ true }}">
+<div class="stag" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 14px">
+<sc-for list="{{shopItems}}" as="it" hint-placeholder-count="6">
+<div class="card" style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 18px">{{it.name}}</span><span style="font-size: 11px; color: #A7B0C2">{{it.botTag}}</span></div>
+<p style="margin: 0; font-size: 13px; color: #A7B0C2; flex: 1">{{it.about}}</p>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px"><span style="font-size: 15px; color: #E2CB95">{{it.price}}<sc-if value="{{it.hasWas}}" hint-placeholder-val="{{ false }}"> <s style="font-size: 12px; color: #A7B0C2">{{it.was}}</s></sc-if></span><button type="button" class="btn small" onClick="{{it.buy}}">{{it.cta}}</button></div>
+<sc-if value="{{it.picking}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.08); animation: pagein .25s ease both"><sc-for list="{{it.players}}" as="pl" hint-placeholder-count="5"><button type="button" class="btn small" onClick="{{pl.use}}">{{pl.name}}</button></sc-for></div></sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<p style="margin: 0; font-size: 13px; color: #A7B0C2">{{invLine}}</p>
+</div>
+</sc-if>
+<sc-if value="{{tfMarket}}" hint-placeholder-val="{{ true }}">
+<div class="sect">
+<sc-if value="{{agentOpen}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; background: linear-gradient(120deg, rgba(241,230,207,.07), rgba(20,26,38,.86) 55%)">
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 4px"><p class="lbl">Your agent's pick today</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 21px">{{agentName}} <span style="color: {{agentRc}}; font-size: 14px">{{agentRar}}</span></div><div style="font-size: 13px; color: #A7B0C2">{{agentLine}}</div></div>
+<div style="display: flex; gap: 8px; align-items: center"><button type="button" class="btn small" onClick="{{agentPass}}">Pass</button><button type="button" class="btn small solid" onClick="{{agentSign}}">{{agentSignText}}</button></div>
+</div>
+</sc-if>
+<sc-if value="{{agentDoneText}}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; color: #A7B0C2">{{agentDoneText}}</div></sc-if>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<input type="text" aria-label="Search players" value="{{mkQuery}}" onChange="{{setMkQuery}}" placeholder="Search any player in Fourside" style="max-width: 420px; font: inherit; font-size: 15px; color: #EDEFF3; background: rgba(15,21,34,.8); border: 1px solid rgba(255,255,255,.16); border-radius: 999px; padding: 11px 18px">
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><sc-for list="{{mkPos}}" as="o" hint-placeholder-count="5"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for><span style="width: 10px"></span><sc-for list="{{mkRar}}" as="o" hint-placeholder-count="5"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><sc-for list="{{mkMax}}" as="o" hint-placeholder-count="4"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for><span style="font-size: 13px; color: #A7B0C2; margin-left: 10px">Sort</span><sc-for list="{{mkSort}}" as="o" hint-placeholder-count="4"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div class="card" style="flex: 999 1 560px; min-width: 0; padding: 8px 0">
+<div style="display: flex; justify-content: space-between; padding: 10px 18px"><span class="lbl">On the market</span><span style="font-size: 12px; color: #A7B0C2">{{mkCount}}</span></div>
+<div style="overflow-x: auto"><div style="min-width: 640px">
+<sc-for list="{{mkRows}}" as="x" hint-placeholder-count="8"><div style="display: grid; grid-template-columns: 30px minmax(170px, 2fr) 50px 44px minmax(120px, 1.3fr) 110px 60px 70px; gap: 12px; align-items: center; min-height: 62px; padding: 6px 18px; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px">
+<button type="button" aria-label="Watch" onClick="{{x.toggleWatch}}" style="border: 0; background: none; color: {{x.starC}}; font-size: 18px; cursor: pointer; padding: 0">{{x.star}}</button>
+<span style="min-width: 0"><span style="display: block">{{x.name}}</span><span style="font-size: 12px; color: {{x.rc}}">{{x.rarity}}</span><span style="font-size: 12px; color: #7D879A"> · age {{x.age}}</span></span>
+<span style="color: #A7B0C2">{{x.pos}}</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px">{{x.ovr}}</span>
+<span style="font-size: 12px; color: #A7B0C2; min-width: 0">{{x.sellerName}}<span style="display: block; color: #7D879A">{{x.left}} left</span></span>
+<span><span style="display: block; font-family: 'Space Grotesk', sans-serif">{{x.priceT}} MW</span><span style="font-size: 12px; color: {{x.dealC}}">{{x.deal}}</span></span>
+<span></span>
+<button type="button" class="btn small" onClick="{{x.open}}">Buy</button>
+</div></sc-for>
+<sc-if value="{{mkEmpty}}" hint-placeholder-val="{{ false }}"><div style="padding: 24px 18px; color: #A7B0C2; font-size: 14px; border-top: 1px solid rgba(255,255,255,.06)">No one listed matches. Try fewer filters.</div></sc-if>
+</div></div>
+</div>
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 20px">
+<sc-if value="{{mkHasOwned}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="display: flex; flex-direction: column; gap: 8px">
+<p class="lbl">Not for sale</p>
+<sc-for list="{{mkOwned}}" as="o" hint-placeholder-count="2"><div style="display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px"><span style="flex: 1; min-width: 0">{{o.name}} <span style="color: {{o.rc}}; font-size: 12px">{{o.rarity}} {{o.ovr}}</span><span style="display: block; font-size: 12px; color: #7D879A">Owned by {{o.owner}}</span></span><button type="button" class="btn small" onClick="{{o.offer}}">Make an offer</button></div></sc-for>
+</div>
+</sc-if>
+<div class="card" style="display: flex; flex-direction: column; gap: 8px">
+<p class="lbl">Your watchlist</p>
+<sc-for list="{{watchRows}}" as="w" hint-placeholder-count="1"><button type="button" onClick="{{w.open}}" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 50px; border: 0; border-top: 1px solid rgba(255,255,255,.06); background: none; color: #EDEFF3; font: inherit; font-size: 14px; text-align: left; cursor: pointer; padding: 0"><span>{{w.name}}<span style="display: block; font-size: 12px; color: #7D879A">{{w.pos}} {{w.ovr}} · {{w.left}} left</span></span><span style="font-family: 'Space Grotesk', sans-serif">{{w.price}}</span></button></sc-for>
+<span style="font-size: 12px; color: #7D879A">Tap the star on a listing. You get an alert when his price drops or time runs low.</span>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{tfPacks}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 18px">
+<sc-for list="{{packs}}" as="k" hint-placeholder-count="3">
+<div class="card" style="display: flex; flex-direction: column; gap: 16px">
+<div style="position: relative; height: 150px; border-radius: 14px; background: {{k.tone}}; border: 1px solid rgba(241,230,207,.18); overflow: hidden; display: flex; align-items: center; justify-content: center">
+<span style="position: absolute; width: 74px; height: 104px; border-radius: 10px; border: 1px solid rgba(241,230,207,.3); background: rgba(15,21,34,.5); transform: rotate(-12deg) translateX(-34px)"></span>
+<span style="position: absolute; width: 74px; height: 104px; border-radius: 10px; border: 1px solid rgba(241,230,207,.3); background: rgba(15,21,34,.5); transform: rotate(12deg) translateX(34px)"></span>
+<span style="position: relative; width: 78px; height: 108px; border-radius: 10px; border: 1px solid rgba(241,230,207,.6); background: #141A26; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: 26px; color: #F1E6CF">V</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px">{{k.name}}</span><span style="font-size: 13px; color: #A7B0C2">{{k.count}}</span></div>
+<span style="font-size: 13px; color: #A7B0C2; margin-top: -8px">{{k.note}}</span>
+<div style="display: flex; flex-direction: column; gap: 6px"><sc-for list="{{k.odds}}" as="o" hint-placeholder-count="4"><div style="display: grid; grid-template-columns: 82px 1fr 38px; align-items: center; gap: 10px; font-size: 12px"><span style="color: {{o.c}}">{{o.r}}</span><span style="height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden"><span style="display: block; height: 100%; width: {{o.bar}}; background: {{o.c}}"></span></span><span style="text-align: right; color: #A7B0C2">{{o.w}}</span></div></sc-for></div>
+<button type="button" class="btn solid" onClick="{{k.open}}">{{k.cta}}</button>
+</div>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 13px; color: #7D879A">Odds are the bot's own. Free packs from the daily spin open here too.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{tfSell}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div style="flex: 1 1 300px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 10px">
+<sc-for list="{{sellPlayers}}" as="p" hint-placeholder-count="8"><button type="button" class="{{p.cls}}" onClick="{{p.pick}}"><span style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 500">{{p.name}}</span><span style="font-size: 11px; color: #E2CB95">{{p.tag}}</span></span><span style="font-size: 12px; color: #A7B0C2">{{p.pos}} · <span style="color: {{p.rc}}">{{p.rarity}} {{p.ovr}}</span> · {{p.value}} MW</span></button></sc-for>
+</div>
+<div style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 20px">
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<div><p class="lbl">Sell</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px">{{sp.name}}</div><div style="font-size: 13px; color: #A7B0C2">{{sp.pos}} · <span style="color: {{sp.rc}}">{{sp.rarity}} {{sp.ovr}}</span> · worth {{sp.valueT}} MW</div></div>
+<sc-if value="{{sp.isStarter}}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; color: #E2CB95">He's in your starting four. Selling him leaves a gap in your team.</div></sc-if>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #A7B0C2">List on the market for 24 hours</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{sellRatios}}" as="o" hint-placeholder-count="7"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px">{{listPriceT}} MW</span><span style="font-size: 12px; color: #7D879A">{{sellFeeLine}}</span></div>
+<sc-if value="{{sellCanList}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn solid" onClick="{{doList}}">List him</button></sc-if>
+<sc-if value="{{sp.listed}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #A7B0C2">He's already listed. Unlist him below to change the price.</span></sc-if>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.08)"><span style="font-size: 13px; color: #A7B0C2">Or sell to the house now for {{sp.qs}} MW (35% of value)</span><button type="button" class="btn small" onClick="{{doQs}}">Quick-sell</button></div>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><p class="lbl">Your listings</p><span style="font-size: 12px; color: #A7B0C2">{{listCount}}</span></div>
+<sc-for list="{{myListings}}" as="l" hint-placeholder-count="1"><div style="display: flex; align-items: center; gap: 10px; min-height: 54px; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px"><span style="flex: 1; min-width: 0">{{l.name}}<span style="display: block; font-size: 12px; color: #7D879A">{{l.pos}} {{l.ovr}} · {{l.left}} · {{l.views}}</span></span><span style="font-family: 'Space Grotesk', sans-serif">{{l.price}}</span><button type="button" class="btn small" onClick="{{l.unlist}}">Unlist</button></div></sc-for>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{tfDeadline}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div class="card" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 28px; background: linear-gradient(120deg, rgba(226,203,149,.10), rgba(20,26,38,.86) 60%)">
+<div><p class="lbl">Deadline day</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 30px">{{dlTitle}}</div><div style="font-size: 14px; color: #A7B0C2">{{dlAbout}}</div></div>
+<div style="display: flex; gap: 14px"><sc-for list="{{dlClock}}" as="c" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; align-items: center; min-width: 64px; padding: 10px 6px; border-radius: 12px; border: 1px solid rgba(241,230,207,.2)"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 28px; color: #F1E6CF">{{c.v}}</span><span style="font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #A7B0C2">{{c.k}}</span></div></sc-for></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div class="card" style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 6px">
+<p class="lbl">Rumours</p>
+<sc-for list="{{rumours}}" as="r" hint-placeholder-count="4"><div style="min-height: 50px; display: flex; align-items: center; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px; color: #A7B0C2"><span><strong style="color: #EDEFF3; font-weight: 500">{{r.who}}</strong> {{r.text}}</span></div></sc-for>
+</div>
+<div class="card" style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 6px">
+<p class="lbl">Deals done</p>
+<sc-for list="{{dealsDone}}" as="d" hint-placeholder-count="5"><div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px"><span>{{d.p}}<span style="display: block; font-size: 12px; color: #7D879A">{{d.from}} → {{d.to}}</span></span><span style="font-family: 'Space Grotesk', sans-serif">{{d.price}} MW</span></div></sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+

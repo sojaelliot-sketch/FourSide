@@ -1,0 +1,32 @@
+<sc-if value="{{setupOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; z-index: 24; display: flex; align-items: flex-start; justify-content: center; padding: 50px 20px 20px; overflow-y: auto; animation: fadein .25s ease both">
+<button type="button" aria-label="Close" onClick="{{closeSetup}}" style="position: fixed; inset: 0; border: 0; background: rgba(8,11,18,.78); backdrop-filter: blur(4px); cursor: default"></button>
+<div role="dialog" aria-label="Match setup" class="card" style="position: relative; width: min(760px, 100%); padding: 26px; display: flex; flex-direction: column; gap: 18px; background: #141A26; animation: sheetin .35s cubic-bezier(.2,.7,.2,1) both">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px"><div><p class="lbl">{{suKind}}</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 24px">{{clubName}} vs {{suOpp}}</div><div style="font-size: 13px; color: #A7B0C2">{{suSub}}</div></div><button type="button" class="btn small" onClick="{{closeSetup}}">Close</button></div>
+<sc-if value="{{suReady}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 10px">
+<div style="position: relative; height: 250px; border-radius: 12px; background: #2C4A3A; border: 1px solid rgba(241,230,207,.2)">
+<div style="position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid rgba(241,230,207,.25)"></div>
+<sc-for list="{{dots}}" as="d" hint-placeholder-count="4"><div style="position: absolute; left: {{d.x}}%; top: {{d.y}}%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 3px"><span style="width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%; background: {{d.bg}}; border: 2px solid {{d.ink}}; color: {{d.ink}}; text-shadow: 0 1px 2px rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">{{d.ovr}}</span><span style="font-size: 11px; white-space: nowrap">{{d.short}}</span></div></sc-for>
+</div>
+<div style="font-size: 12px; color: #A7B0C2">{{formationName}} · wearing the {{suKit}} kit</div>
+</div>
+<div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #A7B0C2">Game plan</span><div style="display: flex; gap: 6px"><sc-for list="{{suPlans}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #A7B0C2">Approach</span><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{suApproach}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #A7B0C2">Pre-match words for their manager</span><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{suPress}}" as="o" hint-placeholder-count="4"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: #A7B0C2; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.08)"><span>Entry 10 MW · penalties on draws {{pkText}}</span><button type="button" class="btn small" onClick="{{goTactics}}">Edit tactics</button></div>
+<sc-if value="{{suHasMgr}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #9CCB9F"><span class="live-dot"></span>{{suOnText}}</span></sc-if>
+<sc-if value="{{suOff}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(226,203,149,.35); background: rgba(226,203,149,.06); animation: pagein .3s ease both"><span style="font-size: 14px"><span style="color: #E2CB95">●</span> {{suOffText}}</span><span style="font-size: 13px; color: #A7B0C2">Cup ties, tournaments and league games against real managers need both of you online. If they don't come on before the deadline, the match is simulated with your lineup and tactics.</span>
+<sc-if value="{{suSimHas}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #F1E6CF; animation: pagein .3s ease both">{{suSimRes}} <span style="color: #E2CB95">{{suSimReward}}</span></div><button type="button" class="btn solid small" onClick="{{suSimDone}}">Done</button></sc-if>
+<sc-if value="{{suNoSim}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn solid small" onClick="{{suSim}}">Simulate now</button><button type="button" class="btn small" onClick="{{suPing}}">Remind them and wait</button></div></sc-if></div></sc-if>
+<div style="display: flex; gap: 8px"><button type="button" class="btn small" onClick="{{suPreview}}" style="flex: 1">Preview</button><button type="button" class="btn small" onClick="{{suStudy}}" style="flex: 1">Study opponent · {{studyLeft}}</button></div>
+<sc-if value="{{suLive}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn solid" onClick="{{kickOff}}">Kick off</button></sc-if>
+</div>
+</div>
+</sc-if>
+
+</div>
+</div>
+</sc-if>

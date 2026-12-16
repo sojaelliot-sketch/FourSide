@@ -1,0 +1,215 @@
+<sc-if value="{{isLounge}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px">
+<div><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 26px">Manager lounge</h2><p style="margin: 4px 0 0; color: #A7B0C2; font-size: 14px">Auctions, offers for your players, and other managers to talk to, challenge and trade with.</p></div>
+<div style="display: flex; align-items: center; gap: 6px; padding: 4px; border: 1px solid rgba(255,255,255,.1); border-radius: 999px; flex-wrap: wrap"><sc-for list="{{lgTabs}}" as="t" hint-placeholder-count="4"><button type="button" class="{{t.cls}}" onClick="{{t.pick}}">{{t.name}}</button></sc-for></div>
+</div>
+<sc-if value="{{lgMsg}}" hint-placeholder-val="{{ false }}"><div style="padding: 12px 18px; border-radius: 12px; border: 1px solid rgba(241,230,207,.35); background: rgba(241,230,207,.06); color: #F1E6CF; font-size: 14px">{{lgMsg}}</div></sc-if>
+
+<sc-if value="{{lgAuctions}}" hint-placeholder-val="{{ true }}">
+<div class="sect">
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 16px">
+<sc-for list="{{auctions}}" as="a" hint-placeholder-count="4">
+<div class="card" style="display: flex; flex-direction: column; gap: 12px; border-color: {{a.border}}">
+<div style="display: flex; justify-content: space-between; gap: 10px"><span class="chip" style="color: {{a.stColor}}; border-color: {{a.stColor}}">{{a.stText}}</span><span style="font-size: 12px; color: #A7B0C2">{{a.seller}}</span></div>
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 48px; height: 48px; flex: none; border-radius: 50%; border: 2px solid {{a.rc}}; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: 18px">{{a.ovr}}</span><div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 19px">{{a.player}}</div><div style="font-size: 12px; color: #A7B0C2">{{a.rarity}} · {{a.pos}} · {{a.style}}</div></div></div>
+<sc-if value="{{a.gathering}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; font-size: 13px"><span>{{a.joined}} of {{a.need}} managers in</span><span style="color: #A7B0C2">Starts at {{a.need}}</span></div><div class="bar"><i style="width: {{a.pct}}%; transition: width .4s ease"></i></div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: #A7B0C2"><span>Opening bid {{a.start}} MW</span><button type="button" class="btn small" onClick="{{a.join}}">{{a.joinText}}</button></div></div>
+</sc-if>
+<sc-if value="{{a.live}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px"><div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; color: #F1E6CF">{{a.bid}} MW</span><span style="font-size: 13px; color: #A7B0C2">{{a.ends}}</span></div><div style="font-size: 13px; color: {{a.leadColor}}">{{a.leadText}}</div>
+<div style="display: flex; gap: 8px"><button type="button" class="btn small" onClick="{{a.bid50}}">Bid +50</button><button type="button" class="btn small" onClick="{{a.bid200}}">Bid +200</button></div></div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<p class="lbl">Auction one of your players</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{aucPlayers}}" as="p" hint-placeholder-count="8"><button type="button" class="{{p.cls}}" onClick="{{p.pick}}">{{p.name}} · {{p.ovr}}</button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="width: 150px; font-size: 13px; color: #A7B0C2">Managers needed to start</span><sc-for list="{{aucNeedOpts}}" as="o" hint-placeholder-count="4"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="width: 150px; font-size: 13px; color: #A7B0C2">Bidding lasts</span><sc-for list="{{aucLenOpts}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><span style="font-size: 13px; color: #A7B0C2">Opening bid {{aucStart}} MW, from the player's value. The auction waits until enough managers join.</span><button type="button" class="btn solid small" onClick="{{startAuction}}">Start auction</button></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{lgOffers}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<p class="lbl">Offers for your players</p>
+<sc-for list="{{offers}}" as="o" hint-placeholder-count="3">
+<div class="card" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #A7B0C2">{{o.from}}</span><span style="font-size: 16px">{{o.text}}</span></div>
+<sc-if value="{{o.open}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn small" onClick="{{o.compare}}">{{o.cmpText}}</button><button type="button" class="btn small" onClick="{{o.decline}}">Decline</button><button type="button" class="btn small" onClick="{{o.counter}}">Counter +20%</button><button type="button" class="btn solid small" onClick="{{o.accept}}">Accept</button></div></sc-if>
+<sc-if value="{{o.closed}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: {{o.resColor}}">{{o.result}}</span></sc-if>
+</div>
+<sc-if value="{{o.showCmp}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: 1fr 110px 1fr; gap: 8px 12px; align-items: center; font-size: 13px; border-top: 1px solid rgba(255,255,255,.06); padding-top: 12px">
+<span style="text-align: right; font-weight: 500">{{o.cmp.aName}} · {{o.cmp.aOvr}}</span><span style="text-align: center; color: #7D879A; font-size: 11px">YOURS · THEIRS</span><span style="font-weight: 500">{{o.cmp.bName}} · {{o.cmp.bOvr}}</span>
+<sc-for list="{{o.cmp.rows}}" as="r" hint-placeholder-count="5"><span class="bar" style="direction: rtl"><i style="width: {{r.a}}%; background: {{r.aCol}}"></i></span><span style="text-align: center; color: #A7B0C2">{{r.a}} {{r.k}} {{r.b}}</span><span class="bar"><i style="width: {{r.b}}%; background: {{r.bCol}}"></i></span></sc-for>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<p class="lbl">Make an offer for someone else's player</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="width: 110px; font-size: 13px; color: #A7B0C2">Manager</span><sc-for list="{{ofMgrOpts}}" as="o" hint-placeholder-count="6"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="width: 110px; font-size: 13px; color: #A7B0C2">Their player</span><sc-for list="{{ofTheirOpts}}" as="o" hint-placeholder-count="2"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="width: 110px; font-size: 13px; color: #A7B0C2">You give</span><input type="text" inputmode="numeric" aria-label="Coins to offer" value="{{ofCoins}}" onChange="{{setOfCoins}}" style="width: 110px; font: inherit; font-size: 15px; color: #EDEFF3; background: rgba(15,21,34,.8); border: 1px solid rgba(255,255,255,.16); border-radius: 10px; padding: 8px 12px"><span style="font-size: 13px; color: #A7B0C2">MW, plus</span><sc-for list="{{ofMineOpts}}" as="o" hint-placeholder-count="5"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+<div style="display: flex; justify-content: flex-end"><button type="button" class="btn solid small" onClick="{{sendOffer}}">Send offer</button></div>
+<sc-if value="{{hasSent}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,.06); padding-top: 12px"><span class="lbl" style="font-size: 11px">Sent</span><sc-for list="{{sentOffers}}" as="x" hint-placeholder-count="1"><div style="display: flex; justify-content: space-between; gap: 10px; font-size: 14px"><span>{{x.text}}</span><span style="color: #A7B0C2">{{x.state}}</span></div></sc-for></div></sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{lgChat}}" hint-placeholder-val="{{ false }}">
+<div class="sect" style="flex-direction: row; flex-wrap: wrap; align-items: flex-start">
+<div class="card" style="flex: 1 1 200px; max-width: 240px; display: flex; flex-direction: column; gap: 6px; padding: 14px">
+<p class="lbl" style="padding: 4px 8px">Rooms</p>
+<sc-for list="{{rooms}}" as="r" hint-placeholder-count="4"><button type="button" class="{{r.cls}}" onClick="{{r.pick}}" style="justify-content: space-between"><span>{{r.name}}</span><span style="font-size: 12px; opacity: .75">{{r.online}}</span></button></sc-for>
+</div>
+<div class="card" style="flex: 999 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 12px; min-height: 420px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 18px">{{roomName}}</span><span style="font-size: 12px; color: #A7B0C2">{{roomOnline}} online</span></div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 10px; border-top: 1px solid rgba(255,255,255,.06); padding-top: 12px">
+<sc-for list="{{chatMsgs}}" as="m" hint-placeholder-count="5"><div style="display: flex; flex-direction: column; align-items: {{m.align}}; gap: 2px; animation: pagein .3s ease both"><span style="font-size: 11px; color: #7D879A">{{m.who}}</span><span style="max-width: 80%; padding: 8px 12px; border-radius: 12px; font-size: 14px; background: {{m.bg}}; color: {{m.fg}}">{{m.text}}</span></div></sc-for>
+</div>
+<div style="display: flex; gap: 8px"><input type="text" aria-label="Message" value="{{chatDraft}}" onChange="{{setChatDraft}}" onKeyDown="{{chatKey}}" maxlength="200" placeholder="Say something to the room" style="flex: 1; min-width: 0; font: inherit; font-size: 15px; color: #EDEFF3; background: rgba(15,21,34,.8); border: 1px solid rgba(255,255,255,.16); border-radius: 999px; padding: 10px 16px"><button type="button" class="btn solid small" onClick="{{sendChat}}">Send</button></div>
+</div>
+<div class="card" style="flex: 1 1 220px; max-width: 280px; display: flex; flex-direction: column; gap: 6px; padding: 14px">
+<p class="lbl" style="padding: 4px 8px">In this room</p>
+<sc-for list="{{roomPeople}}" as="p" hint-placeholder-count="5"><button type="button" class="nav" onClick="{{p.open}}" style="gap: 10px"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{p.dot}}; flex: none"></span><span style="display: flex; flex-direction: column; line-height: 1.3"><span style="font-size: 14px">{{p.name}}</span><span style="font-size: 11px; color: #7D879A">{{p.club}}</span></span></button></sc-for>
+<p style="margin: 6px 8px 0; font-size: 12px; color: #7D879A">Tap a manager to see their status, compare players or challenge them.</p>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{lgGroups}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<sc-if value="{{grpMsg}}" hint-placeholder-val="{{ false }}"><div style="padding: 12px 18px; border-radius: 12px; border: 1px solid rgba(241,230,207,.35); background: rgba(241,230,207,.06); color: #F1E6CF; font-size: 14px; animation: pagein .3s ease both">{{grpMsg}}</div></sc-if>
+<sc-if value="{{grpNone}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div class="card" style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 16px">
+<div><p class="lbl">Start a group · {{gdCostT}}</p><div style="font-size: 14px; color: #A7B0C2; margin-top: 4px">Your own crew of up to 10 managers. Battle other groups, enter group competitions and win prizes for your group bank.</div></div>
+<div style="display: flex; gap: 18px; align-items: center"><dc-import name="Badge" cfg="{{gdBadge}}" size="{{ 72 }}" uid="gd-badge" hint-size="72px,96px"></dc-import>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 8px"><input type="text" aria-label="Group name" value="{{gdName}}" onChange="{{setGdName}}" placeholder="Group name" style="font: inherit; font-size: 15px; color: #EDEFF3; background: rgba(15,21,34,.8); border: 1px solid rgba(255,255,255,.16); border-radius: 12px; padding: 11px 14px"><input type="text" aria-label="Group tag" value="{{gdTag}}" onChange="{{setGdTag}}" placeholder="Tag, 2 to 4 letters" style="max-width: 200px; font: inherit; font-size: 15px; color: #EDEFF3; background: rgba(15,21,34,.8); border: 1px solid rgba(255,255,255,.16); border-radius: 12px; padding: 11px 14px"></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #A7B0C2">Colour</span><div style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{gdColours}}" as="c" hint-placeholder-count="12"><button type="button" aria-label="{{c.n}}" onClick="{{c.pick}}" style="width: 30px; height: 30px; border-radius: 50%; background: {{c.c}}; border: 2px solid {{c.ring}}; outline: 1px solid rgba(255,255,255,.15); cursor: pointer"></button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #A7B0C2">Emblem</span><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{gdEmblems}}" as="o" hint-placeholder-count="8"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #A7B0C2">Who can join</span><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{gdPrivacy}}" as="o" hint-placeholder-count="2"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></div>
+<sc-if value="{{gdCanPay}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn solid" onClick="{{createGroup}}">Create group · {{gdCostT}}</button></sc-if>
+<sc-if value="{{gdShort}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px"><button type="button" class="btn" onClick="{{openBuy}}">You need {{gdNeed}} MW more · top up</button><sc-if value="{{gdDemoOn}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{gdTopDemo}}" style="border: 0; background: none; color: #7D879A; font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer">Prototype only: add 2,000 MW to try it</button></sc-if></div></sc-if>
+</div>
+<div class="card" style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 4px">
+<p class="lbl">Or join a group</p>
+<sc-for list="{{browse}}" as="x" hint-placeholder-count="5"><div style="display: flex; align-items: center; gap: 12px; min-height: 58px; border-top: 1px solid rgba(255,255,255,.06); padding: 8px 0"><dc-import name="Badge" cfg="{{x.badge}}" size="{{ 36 }}" uid="{{x.uid}}" hint-size="36px,48px"></dc-import><div style="flex: 1; min-width: 0"><div style="font-size: 15px">{{x.name}} <span style="font-size: 12px; color: #7D879A">[{{x.tag}}]</span></div><div style="font-size: 12px; color: #A7B0C2">{{x.membersT}} · rating {{x.ratingT}} · led by {{x.leader}}</div><div style="font-size: 12px; color: #7D879A">{{x.about}}</div></div><button type="button" class="{{x.btnCls}}" onClick="{{x.act}}">{{x.btn}}</button></div></sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{grpHas}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 18px 26px; padding: 26px; background: linear-gradient(120deg, rgba(241,230,207,.07), rgba(20,26,38,.86) 55%)">
+<dc-import name="Badge" cfg="{{gBadge}}" size="{{ 72 }}" uid="g-badge" hint-size="72px,96px"></dc-import>
+<div style="flex: 1 1 260px"><p class="lbl">Your group · {{gRole}}</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 28px">{{gName}} <span style="font-size: 15px; color: #A7B0C2">[{{gTag}}]</span></div><div style="font-size: 13px; color: #A7B0C2">{{gCount}} · {{gLevel}} · {{gPrivacy}} · bank {{gBank}} MW</div></div>
+<div style="display: flex; gap: 6px; padding: 4px; border: 1px solid rgba(255,255,255,.1); border-radius: 999px; flex-wrap: wrap"><sc-for list="{{grpTabs}}" as="t" hint-placeholder-count="4"><button type="button" class="{{t.cls}}" onClick="{{t.pick}}">{{t.name}}</button></sc-for></div>
+</div>
+<sc-if value="{{gtMembers}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div class="card" style="flex: 999 1 420px; display: flex; flex-direction: column; gap: 4px">
+<p class="lbl">Members</p>
+<sc-for list="{{gMembers}}" as="m" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 12px; min-height: 58px; border-top: 1px solid rgba(255,255,255,.06)"><dc-import name="Badge" cfg="{{m.badge}}" size="{{ 30 }}" uid="{{m.uid}}" hint-size="30px,40px"></dc-import><span style="flex: 1; min-width: 0; font-size: 14px">{{m.name}}<span style="display: block; font-size: 12px; color: #7D879A"><span style="color: {{m.dot}}">●</span> {{m.status}} · {{m.club}}</span></span><span style="font-size: 12px; color: {{m.roleC}}">{{m.role}}</span><sc-if value="{{m.canXfer}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn small" onClick="{{m.xfer}}">Make owner</button></sc-if></div></sc-for>
+<sc-if value="{{gXferOn}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(226,203,149,.35); background: rgba(226,203,149,.06); animation: pagein .25s ease both"><span style="flex: 1 1 220px; font-size: 14px">Hand ownership to {{gXferName}}? They control the bank, battles and invites. You stay as a member.</span><button type="button" class="btn solid small" onClick="{{gXferYes}}">Transfer ownership</button><button type="button" class="btn small" onClick="{{gXferNo}}">Cancel</button></div></sc-if>
+<sc-if value="{{gHasOthers}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px"><span style="font-size: 13px; color: #A7B0C2">Your other groups:</span><sc-for list="{{gOthers}}" as="o" hint-placeholder-count="1"><button type="button" class="btn small" onClick="{{o.sw}}">{{o.name}} · {{o.tag}}</button></sc-for></div></sc-if>
+<div style="padding-top: 12px; display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn small" onClick="{{leaveGroup}}">Leave group</button><button type="button" class="btn small" onClick="{{gAnother}}">Own another group · Legend</button></div>
+</div>
+<div class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px">
+<p class="lbl">Invite friends</p>
+<sc-for list="{{gInvites}}" as="f" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 12px; min-height: 58px; border-top: 1px solid rgba(255,255,255,.06)"><dc-import name="Badge" cfg="{{f.badge}}" size="{{ 28 }}" uid="{{f.uid}}" hint-size="28px,38px"></dc-import><span style="flex: 1; min-width: 0; font-size: 14px">{{f.name}}<span style="display: block; font-size: 12px; color: #7D879A">{{f.club}}</span></span><button type="button" class="{{f.btnCls}}" onClick="{{f.act}}">{{f.btn}}</button></div></sc-for>
+<sc-if value="{{gNoInvites}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #A7B0C2">All your friends are in. Add more friends in the Friends tab.</span></sc-if>
+<span style="font-size: 12px; color: #7D879A; padding-top: 8px">Anyone can also find your group by its name or tag.</span>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{gtBattles}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div class="card" style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 14px">
+<div><p class="lbl">Challenge a group</p><div style="font-size: 13px; color: #A7B0C2; margin-top: 4px">Each member plays one match against a member of theirs. The group with the most wins takes the whole pot into its bank.</div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #A7B0C2">Opponent</span><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{gbOpps}}" as="o" hint-placeholder-count="5"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.1)"><dc-import name="Badge" cfg="{{gbOppBadge}}" size="{{ 40 }}" uid="gb-opp" hint-size="40px,54px"></dc-import><span style="font-size: 14px">{{gbOppName}}<span style="display: block; font-size: 12px; color: #7D879A">{{gbOppInfo}}</span></span></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #A7B0C2">Format</span><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{gbSizes}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #A7B0C2">Stake from each group bank</span><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{gbStakes}}" as="o" hint-placeholder-count="4"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; color: #A7B0C2">Winning group takes</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; color: #F1E6CF">{{gbPot}} MW</span></div>
+<sc-if value="{{gbEnough}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn solid" onClick="{{sendBattle}}">Send battle challenge</button></sc-if>
+<sc-if value="{{gbShort}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #E2CB95">{{gbNeedT}} Invite more in Members.</span></sc-if>
+</div>
+<div class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px">
+<p class="lbl">Battles</p>
+<sc-for list="{{gbSentRows}}" as="b" hint-placeholder-count="1"><div style="min-height: 54px; display: flex; flex-direction: column; justify-content: center; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px">{{b.txt}}<span style="font-size: 12px; color: #E2CB95">{{b.state}}</span><sc-if value="{{b.canAnswer}}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px; padding: 6px 0 10px"><button type="button" class="btn small solid" onClick="{{b.accept}}">Accept</button><button type="button" class="btn small" onClick="{{b.decline}}">{{b.declineText}}</button></div></sc-if></div></sc-for>
+<div style="min-height: 54px; display: flex; flex-direction: column; justify-content: center; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px">4 v 4 vs Lagos Legends · lost 1–3<span style="font-size: 12px; color: #7D879A">Last week</span></div>
+<div style="min-height: 54px; display: flex; flex-direction: column; justify-content: center; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px">3 v 3 vs Naija Ballers · won 3–0<span style="font-size: 12px; color: #7D879A">Last week</span></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{gtComps}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px">
+<sc-for list="{{gComps}}" as="c" hint-placeholder-count="3"><div class="card" style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 19px">{{c.n}}</span><span style="font-size: 12px; color: #E2CB95">{{c.when}}</span></div><span style="font-size: 13px; color: #A7B0C2; flex: 1">{{c.about}}</span><span style="font-size: 13px; color: #F1E6CF">{{c.prize}}</span></div></sc-for>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px"><p class="lbl">Group League · this week</p><sc-if value="{{gLeagueOut}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn small solid" onClick="{{joinGLeague}}">Enter the Group League</button></sc-if><sc-if value="{{gLeagueIn}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #9CCB9F">Entered</span></sc-if></div>
+<sc-for list="{{gLeague}}" as="r" hint-placeholder-count="5"><div style="display: grid; grid-template-columns: 30px 1fr 60px; align-items: center; min-height: 48px; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px; color: {{r.col}}"><span style="color: #7D879A">{{r.pos}}</span><span>{{r.n}} <span style="font-size: 12px; color: #7D879A">[{{r.tag}}]</span></span><span style="text-align: right; font-family: 'Space Grotesk', sans-serif">{{r.pts}} pts</span></div></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{gtBank}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="display: flex; flex-direction: column; gap: 12px; max-width: 640px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><p class="lbl">Group bank</p><span style="font-family: 'Space Grotesk', sans-serif; font-size: 28px; color: #F1E6CF">{{gBank}} MW</span></div>
+<span style="font-size: 13px; color: #A7B0C2">{{gBankNote}}</span>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="button" class="btn small" onClick="{{gDonate}}">Put in 500 MW</button><sc-if value="{{gIsLeader}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn small solid" onClick="{{gShare}}">Share out to members</button></sc-if></div>
+<div style="display: flex; flex-direction: column; padding-top: 6px"><sc-for list="{{gBankRows}}" as="r" hint-placeholder-count="4"><div style="display: flex; justify-content: space-between; min-height: 46px; align-items: center; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px"><span>{{r.x}}</span><span style="color: {{r.c}}; font-family: 'Space Grotesk', sans-serif">{{r.v}}</span></div></sc-for></div>
+</div>
+</sc-if>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{lgFriends}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<sc-if value="{{frMsg}}" hint-placeholder-val="{{ false }}"><div style="padding: 12px 18px; border-radius: 12px; border: 1px solid rgba(241,230,207,.35); background: rgba(241,230,207,.06); color: #F1E6CF; font-size: 14px; animation: pagein .3s ease both">{{frMsg}}</div></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px"><p class="lbl">Find a manager</p><span style="font-size: 13px; color: #A7B0C2">Your Fourside ID <strong style="color: #F1E6CF; font-weight: 500">{{myVid}}</strong> · share it so friends can find you</span></div>
+<input type="text" aria-label="Search managers" value="{{frQuery}}" onChange="{{setFrQuery}}" placeholder="Search by name, club or Fourside ID like #CFC-1511" style="font: inherit; font-size: 15px; color: #EDEFF3; background: rgba(15,21,34,.8); border: 1px solid rgba(255,255,255,.16); border-radius: 999px; padding: 11px 18px">
+<sc-if value="{{frNoQuery}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; color: #7D879A">Suggested: managers in your division</span></sc-if>
+<sc-if value="{{frNone}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #A7B0C2">No manager matches that. Check the spelling or ask them for their Fourside ID.</span></sc-if>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{frResults}}" as="m" hint-placeholder-count="4"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 60px; border-top: 1px solid rgba(255,255,255,.06); padding: 6px 0">
+<button type="button" onClick="{{m.open}}" style="display: flex; align-items: center; gap: 12px; flex: 1 1 220px; min-width: 0; border: 0; background: none; color: #EDEFF3; font: inherit; text-align: left; cursor: pointer; padding: 0"><dc-import name="Badge" cfg="{{m.badge}}" size="{{ 34 }}" uid="{{m.uid}}" hint-size="34px,46px"></dc-import><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 15px">{{m.name}} <span style="color: #A7B0C2">· {{m.club}}</span></span><span style="font-size: 12px; color: #7D879A"><span style="color: {{m.dot}}">●</span> {{m.status}} · {{m.div}} · {{m.vid}}</span></span></button>
+<button type="button" class="{{m.btnCls}}" onClick="{{m.act}}">{{m.btn}}</button>
+</div></sc-for>
+</div>
+</div>
+</div>
+<div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 20px">
+<sc-if value="{{frHasIncoming}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="display: flex; flex-direction: column; gap: 8px">
+<p class="lbl">Friend requests</p>
+<sc-for list="{{frIncoming}}" as="r" hint-placeholder-count="2"><div style="display: flex; align-items: center; gap: 10px; min-height: 54px; border-top: 1px solid rgba(255,255,255,.06)"><dc-import name="Badge" cfg="{{r.badge}}" size="{{ 28 }}" uid="{{r.uid}}" hint-size="28px,38px"></dc-import><span style="flex: 1; min-width: 0; font-size: 14px">{{r.name}}<span style="display: block; font-size: 12px; color: #7D879A">{{r.club}}</span></span><button type="button" class="btn small" onClick="{{r.decline}}">Ignore</button><button type="button" class="btn small solid" onClick="{{r.accept}}">Accept</button></div></sc-for>
+</div>
+</sc-if>
+<div class="card" style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><p class="lbl">Your friends</p><span style="font-size: 12px; color: #A7B0C2">{{frCount}}</span></div>
+<sc-for list="{{frList}}" as="f" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 10px; min-height: 56px; border-top: 1px solid rgba(255,255,255,.06)"><dc-import name="Badge" cfg="{{f.badge}}" size="{{ 28 }}" uid="{{f.uid}}" hint-size="28px,38px"></dc-import><button type="button" onClick="{{f.open}}" style="flex: 1; min-width: 0; border: 0; background: none; color: #EDEFF3; font: inherit; font-size: 14px; text-align: left; cursor: pointer; padding: 0">{{f.name}}<span style="display: block; font-size: 12px; color: #7D879A"><span style="color: {{f.dot}}">●</span> {{f.status}}</span></button><sc-if value="{{f.canPlay}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn small" onClick="{{f.challenge}}">Challenge</button></sc-if></div></sc-for>
+<span style="font-size: 12px; color: #7D879A; padding-top: 6px">Friends see when you're online and can challenge you straight from here.</span>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{lgManagers}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<input type="text" aria-label="Find a manager" value="{{mgrQuery}}" onChange="{{setMgrQuery}}" placeholder="Find a manager or club" style="max-width: 360px; font: inherit; font-size: 15px; color: #EDEFF3; background: rgba(15,21,34,.8); border: 1px solid rgba(255,255,255,.16); border-radius: 999px; padding: 11px 18px">
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px">
+<sc-for list="{{mgrList}}" as="m" hint-placeholder-count="6"><button type="button" class="pick" onClick="{{m.open}}" style="flex-direction: row; align-items: center; gap: 12px"><dc-import name="Badge" cfg="{{m.badge}}" size="{{ 34 }}" uid="{{m.uid}}" hint-size="34px,46px"></dc-import><span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0"><span style="font-weight: 500">{{m.name}}</span><span style="font-size: 12px; color: #A7B0C2">{{m.club}} · {{m.rating}}</span></span><span style="font-size: 12px; color: {{m.dot}}">{{m.status}}</span></button></sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+

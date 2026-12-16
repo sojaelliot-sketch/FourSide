@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stadium view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+@keyframes smoke{0%{transform:translate(0,0) scale(1);opacity:.55}50%{transform:translate(-6px,-10px) scale(1.25);opacity:.35}100%{transform:translate(0,0) scale(1);opacity:.55}}
+@keyframes glow{0%,100%{opacity:.85}50%{opacity:.65}}
+@media (prefers-reduced-motion: reduce){*{animation:none !important}}
+</style>
+</helmet>
+<div style="width: 100%; font-family: 'Space Grotesk', sans-serif">
+<svg role="img" aria-label="{{label}}" width="100%" viewBox="0 0 600 470" style="display: block; border-radius: 14px; background: {{bg}}; transition: background .5s ease">
+<defs>
+<radialGradient id="{{glowId}}"><stop offset="0" stop-color="#FFF6E3" stop-opacity=".55"></stop><stop offset="1" stop-color="#FFF6E3" stop-opacity="0"></stop></radialGradient>
+<clipPath id="{{pclipId}}"><rect x="160" y="150" width="280" height="180"></rect></clipPath>
+<filter id="{{blurId}}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"></feGaussianBlur></filter>
+</defs>
+<text x="300" y="26" text-anchor="middle" font-size="17" font-weight="700" letter-spacing="3" fill="#F1E6CF">{{nameUp}}</text>
+<text x="300" y="42" text-anchor="middle" font-size="11" letter-spacing="2" fill="#A7B0C2">{{capText}}</text>
+<path d="{{roofD}}" fill="rgba(241,230,207,.06)" stroke="rgba(241,230,207,.35)" stroke-width="2" fill-rule="evenodd" opacity="{{roofOp}}"></path>
+<path d="{{standsD}}" fill="{{seat}}" style="transition: fill .4s ease"></path>
+<path d="{{rowsD}}" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="1"></path>
+<path d="{{crowdA}}" fill="{{homeA}}" opacity=".9"></path>
+<path d="{{crowdB}}" fill="{{homeB}}" opacity=".9"></path>
+<path d="{{crowdC}}" fill="{{awayA}}" opacity=".95"></path>
+<path d="{{crowdD}}" fill="{{awayB}}" opacity=".95"></path>
+<path d="{{awayBoxD}}" fill="none" stroke="rgba(241,230,207,.35)" stroke-width="1" stroke-dasharray="3 3"></path>
+<path d="{{fenceD}}" fill="none" stroke="rgba(241,230,207,.4)" stroke-width="2" stroke-dasharray="4 4"></path>
+<rect x="160" y="150" width="280" height="180" fill="#2C4A3A"></rect>
+<path d="{{pitchPat}}" fill="#335640" fill-rule="evenodd" clip-path="{{pclipUrl}}"></path>
+<g fill="none" stroke="rgba(241,230,207,.55)" stroke-width="1.5"><rect x="166" y="156" width="268" height="168"></rect><line x1="300" y1="156" x2="300" y2="324"></line><circle cx="300" cy="240" r="24"></circle><rect x="166" y="210" width="26" height="60"></rect><rect x="408" y="210" width="26" height="60"></rect></g>
+<g opacity="{{ultrasOp}}"><rect x="{{uX}}" y="{{uY}}" width="{{uW}}" height="{{uH}}" fill="{{u1}}"></rect><path d="{{tifoD}}" fill="{{u2}}"></path><text x="{{uTx}}" y="{{uTy}}" text-anchor="middle" font-size="{{uTs}}" font-weight="700" fill="{{u2}}" transform="{{uTr}}" opacity="{{tifoTextOp}}" letter-spacing="2">{{tifoText}}</text></g>
+<g opacity="{{flareOp}}" filter="{{blurUrl}}"><circle cx="{{f1x}}" cy="{{f1y}}" r="14" fill="{{u1}}" style="animation: smoke 4s ease-in-out infinite; transform-box: fill-box; transform-origin: center"></circle><circle cx="{{f2x}}" cy="{{f2y}}" r="12" fill="{{u2}}" style="animation: smoke 5s ease-in-out infinite 1s; transform-box: fill-box; transform-origin: center"></circle><circle cx="{{f3x}}" cy="{{f3y}}" r="10" fill="#E8B9A6" style="animation: smoke 4.5s ease-in-out infinite .5s; transform-box: fill-box; transform-origin: center"></circle></g>
+<g opacity="{{bannerOp}}"><rect x="200" y="{{banY}}" width="200" height="11" rx="2" fill="#F1E6CF"></rect><text x="300" y="{{banTy}}" text-anchor="middle" font-size="8" font-weight="700" letter-spacing="2" fill="#141A26">{{clubUp}}</text></g>
+<path d="{{flagsA}}" fill="{{u1}}" opacity="{{flagOp}}"></path>
+<path d="{{flagsB}}" fill="#F1E6CF" opacity="{{flagOp}}"></path>
+<g opacity="{{screenOp}}"><rect x="{{scX}}" y="{{scY}}" width="74" height="34" rx="4" fill="#0B0F18" stroke="rgba(241,230,207,.5)"></rect><text x="{{scTx}}" y="{{scTy}}" text-anchor="middle" font-size="12" font-weight="700" fill="#F1E6CF">{{scoreText}}</text></g>
+<g opacity="{{statueOp}}"><circle cx="{{stX}}" cy="{{stY}}" r="11" fill="rgba(241,230,207,.15)" stroke="#C9A75A" stroke-width="1.5"></circle><circle cx="{{stX}}" cy="{{stY}}" r="4.5" fill="#C9A75A"></circle></g>
+<g opacity="{{lightsOp}}"><path d="{{towersD}}" fill="#F1E6CF"></path></g>
+<g opacity="{{glowOp}}"><g style="animation: glow 3s ease-in-out infinite"><circle cx="{{l1x}}" cy="{{l1y}}" r="110" fill="{{glowUrl}}"></circle><circle cx="{{l2x}}" cy="{{l1y}}" r="110" fill="{{glowUrl}}"></circle><circle cx="{{l1x}}" cy="{{l2y}}" r="110" fill="{{glowUrl}}"></circle><circle cx="{{l2x}}" cy="{{l2y}}" r="110" fill="{{glowUrl}}"></circle></g></g>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"cfg":{"editor":null},"uid":{"editor":null},"$preview":{"width":600,"height":470}}'>
+const PX = 160, PY = 150, PW = 280, PH = 180, G = 14;
+const DEPTH = [0, 34, 44, 60, 78];
+const CAP = ['500', '2,500', '10,000', '30,000', '60,000'];
+const rect = (x, y, w, h) => `M${x} ${y} h${w} v${h} h${-w} Z `;
+function sector(cx, cy, r1, r2, a0) {
+  const a1 = a0 + Math.PI / 2, p = (r, a) => `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;
+  return `M${p(r2, a0)} A${r2} ${r2} 0 0 1 ${p(r2, a1)} L${p(r1, a1)} A${r1} ${r1} 0 0 0 ${p(r1, a0)} Z `;
+}
+function rng(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+const dot = (x, y, r) => `M${(x - r).toFixed(1)} ${y.toFixed(1)} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0 `;
+const DEFAULT = { tier: 2, name: 'Harbour Park', club: 'Harbour Athletic', short: 'HAR', seat: '#2A3447', energy: 82, night: false, pitch: 'stripes', deco: {}, ultras: { c1: '#1E2738', c2: '#F1E6CF', size: 'medium', tifo: 'stripes' } };
+
+class Component extends DCLogic {
+  renderVals() {
+    const c = { ...DEFAULT, ...(this.props.cfg || {}) };
+    const dc = c.deco || {}, u = { ...DEFAULT.ultras, ...(c.ultras || {}) };
+    const t = Math.max(0, Math.min(4, c.tier)), D = DEPTH[t];
+    const uid = this.props.uid || 'sv';
+    // stands: [x, y, w, h, orientation]
+    const st = [];
+    if (t >= 1) { st.push([PX, PY - G - D, PW, D, 'h'], [PX, PY + PH + G, PW, D, 'h']); }
+    if (t >= 2) { st.push([PX - G - D, PY, D, PH, 'v'], [PX + PW + G, PY, D, PH, 'v']); }
+    let standsD = st.map((s) => rect(s[0], s[1], s[2], s[3])).join(''), rowsD = '';
+    st.forEach(([x, y, w, h, o]) => { const n = o === 'h' ? h : w; for (let k = 6; k < n; k += 6) rowsD += o === 'h' ? `M${x} ${y + k} h${w} ` : `M${x + k} ${y} v${h} `; });
+    const corners = [[PX, PY, Math.PI], [PX + PW, PY, -Math.PI / 2], [PX + PW, PY + PH, 0], [PX, PY + PH, Math.PI / 2]];
+    if (t === 3) corners.forEach(([cx, cy], i) => { const x = i === 0 || i === 3 ? cx - G - D : cx + G, y = i < 2 ? cy - G - D : cy + G; standsD += rect(x, y, D, D); });
+    if (t === 4) corners.forEach(([cx, cy, a]) => { standsD += sector(cx, cy, G, G + D, a); for (let k = 6; k < D; k += 6) { const r = G + k, p = (ang) => `${(cx + r * Math.cos(ang)).toFixed(1)} ${(cy + r * Math.sin(ang)).toFixed(1)}`; rowsD += `M${p(a)} A${r} ${r} 0 0 1 ${p(a + Math.PI / 2)} `; } });
+    // ultras area
+    const frac = { small: 0.4, medium: 0.65, large: 1 }[u.size] || 0.65;
+    let uX, uY, uW, uH, vertical;
+    if (t >= 2) { uW = D; uH = PH * frac; uX = PX - G - D; uY = PY + (PH - uH) / 2; vertical = true; }
+    else if (t === 1) { uW = PW * 0.45 * frac; uH = D; uX = PX; uY = PY + PH + G; vertical = false; }
+    else { uW = 120 * frac; uH = 18; uX = PX + 10; uY = PY + PH + 18; vertical = false; }
+    const hasU = !!dc.ultras;
+    // crowd
+    const r = rng(7 + t), dens = Math.max(0.15, (c.energy || 60) / 100) * 0.12;
+    let crowdA = '', crowdB = '', crowdC = '', crowdD = '';
+    const hasAway = !!(c.away && c.away.length);
+    let aw = null;
+    if (hasAway && t >= 2) aw = [PX + PW + G, PY + PH * 0.3, D, PH * 0.4];
+    else if (hasAway && t === 1) aw = [PX + PW * 0.7, PY - G - D, PW * 0.3, D];
+    const inA = (x, y) => aw && x >= aw[0] && x <= aw[0] + aw[2] && y >= aw[1] && y <= aw[1] + aw[3];
+    const inU = (x, y) => hasU && x >= uX && x <= uX + uW && y >= uY && y <= uY + uH;
+    st.forEach(([x, y, w, h]) => { const n = Math.round(w * h * dens / 10); for (let i = 0; i < n; i++) { const px = x + 3 + r() * (w - 6), py = y + 3 + r() * (h - 6); if (inU(px, py)) continue; if (inA(px, py)) { if (r() < 0.5) crowdC += dot(px, py, 1.7); else crowdD += dot(px, py, 1.7); continue; } if (r() < 0.5) crowdA += dot(px, py, 1.9); else crowdB += dot(px, py, 1.9); } });
+    if (t === 0) for (let i = 0; i < 26; i++) { const px = PX + 150 + r() * 120, py = PY + PH + 14 + r() * 14; crowdA += dot(px, py, 1.8); }
+    // tifo
+    let tifoD = '';
+    if (u.tifo === 'stripes') { if (vertical) for (let y = uY; y < uY + uH; y += 16) tifoD += rect(uX, y, uW, Math.min(8, uY + uH - y)); else for (let x = uX; x < uX + uW; x += 16) tifoD += rect(x, uY, Math.min(8, uX + uW - x), uH); }
+    if (u.tifo === 'checks') for (let y = uY, j = 0; y < uY + uH; y += 10, j++) for (let x = uX + (j % 2) * 10; x < uX + uW; x += 20) tifoD += rect(x, y, Math.min(10, uX + uW - x), Math.min(10, uY + uH - y));
+    const textMode = u.tifo === 'letters';
+    const cx = uX + uW / 2, cy = uY + uH / 2;
+    // flags along outer edges of long stands
+    let flagsA = '', flagsB = '';
+    if (t >= 1) { const yt = PY - G - D - 2, yb = PY + PH + G + D + 2; for (let x = PX + 6, i = 0; x < PX + PW; x += 22, i++) { const a = `M${x} ${yt} l10 -5 l-10 -5 Z M${x} ${yb} l10 5 l-10 5 Z `; if (i % 2) flagsA += a; else flagsB += a; } }
+    else { for (let x = PX + 10, i = 0; x < PX + PW; x += 30, i++) { const a = `M${x} ${PY - 10} l10 -5 l-10 -5 Z `; if (i % 2) flagsA += a; else flagsB += a; } }
+    // floodlights at outer corners
+    const o = G + D + 12, l1x = PX - o, l2x = PX + PW + o, l1y = PY - o, l2y = PY + PH + o;
+    const towersD = [[l1x, l1y], [l2x, l1y], [l1x, l2y], [l2x, l2y]].map(([x, y]) => rect(x - 6, y - 4, 12, 8)).join('');
+    // roof ring
+    const roofD = t >= 3 ? rect(PX - G - D - 4, PY - G - D - 4, PW + 2 * (G + D + 4), PH + 2 * (G + D + 4)) + rect(PX - G + 2, PY - G + 2, PW + 2 * G - 4, PH + 2 * G - 4) : '';
+    // pitch pattern
+    let pitchPat = '';
+    if (c.pitch === 'stripes') for (let x = PX; x < PX + PW; x += 40) pitchPat += rect(x, PY, 20, PH);
+    if (c.pitch === 'checks') for (let y = PY, j = 0; y < PY + PH; y += 30, j++) for (let x = PX + (j % 2) * 35; x < PX + PW; x += 70) pitchPat += rect(x, y, 35, 30);
+    if (c.pitch === 'diagonal') for (let k = -PH; k < PW; k += 40) pitchPat += `M${PX + k} ${PY + PH} L${PX + k + 20} ${PY + PH} L${PX + k + 20 + PH} ${PY} L${PX + k + PH} ${PY} Z `;
+    if (c.pitch === 'circles') for (let rr = 150; rr > 0; rr -= 30) pitchPat += `M${300 - rr} 240 a${rr} ${rr} 0 1 0 ${2 * rr} 0 a${rr} ${rr} 0 1 0 ${-2 * rr} 0 M${300 - rr + 15} 240 a${rr - 15} ${rr - 15} 0 1 1 ${2 * (rr - 15)} 0 a${rr - 15} ${rr - 15} 0 1 1 ${-2 * (rr - 15)} 0 `;
+    const banY = t >= 1 ? PY + PH + G + 2 : PY + PH + 2;
+    const fx = vertical ? cx + uW / 2 + 4 : cx;
+    return {
+      label: c.name + ' stadium view', pclipId: 'pc-' + uid, pclipUrl: `url(#pc-${uid})`, glowId: 'glow-' + uid, glowUrl: `url(#glow-${uid})`, blurId: 'blur-' + uid, blurUrl: `url(#blur-${uid})`,
+      bg: c.night ? '#0A0E16' : '#18202F', nameUp: String(c.name || '').toUpperCase(), capText: 'CAPACITY ' + CAP[t] + (t >= 3 ? ' · ROOFED' : ''),
+      clubUp: String(c.club || '').toUpperCase(), crowdC, crowdD, homeA: (c.home || [])[0] || '#F1E6CF', homeB: (c.home || [])[1] || '#A7B0C2', awayA: hasAway ? c.away[0] : '#000', awayB: hasAway ? c.away[1] : '#000', awayBoxD: aw ? rect(aw[0], aw[1], aw[2], aw[3]) : '', seat: c.seat, standsD, rowsD, crowdA, crowdB, roofD, roofOp: t >= 3 ? 1 : 0,
+      fenceD: t === 0 ? rect(PX - 8, PY - 8, PW + 16, PH + 16) : '', pitchPat,
+      ultrasOp: hasU ? 1 : 0, uX, uY, uW, uH, u1: u.c1, u2: u.c2, tifoD, tifoText: c.short, tifoTextOp: textMode ? 1 : 0,
+      uTx: cx, uTy: cy + 5, uTs: vertical ? Math.min(16, uW * 0.4) : Math.min(14, uH * 0.7), uTr: vertical ? `rotate(-90 ${cx} ${cy})` : '',
+      flareOp: hasU && dc.flares ? 1 : 0, f1x: fx, f1y: cy - 30, f2x: fx + 6, f2y: cy + 10, f3x: fx - 4, f3y: cy + 40,
+      bannerOp: dc.banners ? 1 : 0, banY, banTy: banY + 8,
+      flagsA, flagsB, flagOp: dc.flags ? 1 : 0,
+      screenOp: dc.screen ? 1 : 0, scX: 10, scY: 6, scTx: 47, scTy: 28, scoreText: (c.short || 'HOM') + ' 2-1',
+      statueOp: dc.statue ? 1 : 0, stX: PX - G - D - 28, stY: PY + PH + G + D + 22,
+      lightsOp: dc.lights ? 1 : 0, glowOp: dc.lights && c.night ? 1 : 0, towersD, l1x, l2x, l1y, l2y,
+    };
+  }
+}
+</script>
+</body>
+</html>

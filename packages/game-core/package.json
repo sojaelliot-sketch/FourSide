@@ -1,0 +1,12 @@
+{
+  "name": "@volta/game-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fourside's game rules and data: plans and perks, prices, rewards, squads, styles, daily streak, spin",
+  "main": "src/index.js",
+  "scripts": {
+    "extract": "node tools/extract-from-design.js",
+    "check": "node tools/extract-from-design.js --check",
+    "test": "node --test test/*.test.js"
+  }
+}

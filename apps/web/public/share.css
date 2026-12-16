@@ -1,0 +1,62 @@
+/* Public share page: a squad, a score or a goal clip, and a way in. Navy and cream, no neon. */
+:root{--bg:#0F1522;--panel:#161E2E;--line:rgba(241,230,207,.12);--ink:#EDEFF3;--muted:#A7B0C2;--quiet:#7D879A;--cream:#F1E6CF;--good:#9FD3A8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+a{color:var(--cream)}
+.sh-page{min-height:100vh;display:flex;flex-direction:column}
+.sh-top{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;max-width:760px;width:100%;margin:0 auto}
+.sh-brand{font:700 18px 'Space Grotesk',Inter,sans-serif;letter-spacing:.32em;text-decoration:none;color:var(--cream)}
+.sh-login{font-size:14px;color:var(--muted);text-decoration:none;border:1px solid var(--line);padding:6px 14px;border-radius:999px}
+.sh-main{flex:1;width:100%;max-width:760px;margin:0 auto;padding:4px 16px 32px}
+.sh-from{color:var(--muted);font-size:14px;margin:0 0 10px}
+.sh-card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;animation:rise .5s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sh-card{animation:none}}
+.sh-kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--quiet);margin:0 0 6px}
+.sh-title{font:700 26px/1.15 'Space Grotesk',Inter,sans-serif;margin:0 0 4px}
+.sh-sub{color:var(--muted);margin:0 0 16px;font-size:14px}
+/* score */
+.sh-score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin:8px 0 16px}
+.sh-team{font:500 17px 'Space Grotesk',Inter,sans-serif}
+.sh-team.r{text-align:right}
+.sh-nums{font:700 44px/1 'Space Grotesk',Inter,sans-serif;letter-spacing:.04em;color:var(--cream);white-space:nowrap}
+.sh-goals{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:14px;color:var(--muted);margin:0;padding:0;list-style:none}
+.sh-goals li.r{text-align:right;grid-column:2}.sh-goals li.l{grid-column:1}
+.sh-motm{margin:14px 0 0;font-size:14px;color:var(--muted)}
+/* squad */
+.sh-pitch{position:relative;border-radius:14px;background:repeating-linear-gradient(90deg,#2B4A3A 0 10%,#2F5040 10% 20%);aspect-ratio:16/10;margin:4px 0 14px;overflow:hidden}
+.sh-pitch::before{content:"";position:absolute;inset:6%;border:2px solid rgba(241,230,207,.35);border-radius:6px}
+.sh-pitch::after{content:"";position:absolute;left:50%;top:6%;bottom:6%;border-left:2px solid rgba(241,230,207,.35)}
+.sh-pl{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:1;width:32%;text-align:center}
+.sh-dot{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 15px 'Space Grotesk',Inter,sans-serif;color:#141A26;background:var(--cream);border:3px solid rgba(15,21,34,.5)}
+.sh-pl b{font-size:13px;font-weight:500;background:rgba(15,21,34,.75);padding:2px 8px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sh-pl small{font-size:11px;color:var(--cream);opacity:.85}
+.sh-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+.sh-stat{border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.sh-stat dt{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--quiet)}
+.sh-stat dd{margin:2px 0 0;font:700 20px 'Space Grotesk',Inter,sans-serif}
+.sh-bench{list-style:none;margin:0;padding:0;font-size:14px}
+.sh-bench li{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.sh-bench .grow{flex:1}.sh-tag{color:var(--quiet);width:36px}.sh-num{font-weight:500}
+/* goal */
+.sh-clip{position:relative;border-radius:14px;overflow:hidden;background:#21452C;margin:4px 0 12px}
+.sh-clip canvas{display:block;width:100%;height:auto}
+.sh-replay{position:absolute;right:10px;bottom:10px;background:rgba(15,21,34,.8);color:var(--cream);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:500 13px Inter,sans-serif;cursor:pointer}
+.sh-replay:focus-visible,.sh-go:focus-visible{outline:2px solid var(--cream);outline-offset:2px}
+/* join */
+.sh-join{margin-top:18px;padding:20px;border-radius:18px;border:1px solid var(--line);text-align:center}
+.sh-join h2{font:700 22px 'Space Grotesk',Inter,sans-serif;margin:0 0 6px}
+.sh-join p{color:var(--muted);margin:0 auto 14px;max-width:440px;font-size:15px}
+.sh-go{display:inline-block;background:var(--cream);color:#141A26;text-decoration:none;font-weight:500;padding:12px 26px;border-radius:999px}
+.sh-small{font-size:13px !important;margin:12px 0 0 !important}
+.sh-foot{text-align:center;padding:18px;color:var(--quiet);font-size:13px}.sh-foot a{color:var(--quiet)}
+@media(max-width:520px){.sh-pitch{aspect-ratio:1/1}.sh-pl{width:36%}.sh-nums{font-size:34px}.sh-title{font-size:22px}.sh-dot{width:36px;height:36px;font-size:13px}.sh-team{font-size:15px}.sh-card,.sh-join{padding:16px}}
+
+/* custom scrollbars: thin, navy track, cream thumb */
+html{scrollbar-color:#3A4660 #0F1522;scrollbar-width:thin}
+*{scrollbar-color:#3A4660 transparent;scrollbar-width:thin}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#0F1522}
+::-webkit-scrollbar-thumb{background:#3A4660;border-radius:999px;border:2px solid #0F1522}
+::-webkit-scrollbar-thumb:hover{background:#F1E6CF}
+::-webkit-scrollbar-corner{background:#0F1522}

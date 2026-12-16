@@ -1,0 +1,60 @@
+<sc-if value="{{isSquad}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px">
+<div><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 26px">Squad</h2><p style="margin: 4px 0 0; color: #A7B0C2; font-size: 14px">{{sqIntro}}</p></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn small" onClick="{{sqBest}}">Pick best four</button><button type="button" class="btn small" onClick="{{sqFix}}">Fix squad</button><button type="button" class="btn solid small" onClick="{{sqPack}}">Open a pack</button></div>
+</div>
+<div class="card" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px">Squads · {{sqCount}}</span><span style="font-size: 12px; color: #A7B0C2">{{sqNote}}</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{sqList}}" as="q" hint-placeholder-count="2"><button type="button" class="{{q.cls}}" onClick="{{q.pick}}">{{q.name}}</button></sc-for><button type="button" class="btn small" onClick="{{sqRenameOpen}}">Rename</button><button type="button" class="btn small" onClick="{{sqBuy}}">+ Squad slot · 2,500 MW</button></div>
+<sc-if value="{{sqRenaming}}" hint-placeholder-val="{{ false }}"><div style="flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; animation: pagein .3s ease both"><input type="text" value="{{sqNameDraft}}" onInput="{{sqNameInput}}" aria-label="Squad name" maxlength="24" style="flex: 1 1 200px; min-width: 0; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241,230,207,.25); background: rgba(15,21,34,.6); color: #EDEFF3; font: inherit; font-size: 14px"><button type="button" class="btn solid small" onClick="{{sqNameSave}}">Save name</button></div></sc-if>
+<sc-if value="{{sqMsg}}" hint-placeholder-val="{{ false }}"><p style="flex-basis: 100%; margin: 0; font-size: 13px; color: #F1E6CF; animation: pagein .3s ease both">{{sqMsg}}</p></sc-if>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div class="card" style="flex: 999 1 520px; min-width: 0; padding: 8px 0">
+<div style="overflow-x: auto">
+<div style="min-width: 760px">
+<div class="prow" style="cursor: default; border-top: 0; min-height: 40px; color: #A7B0C2; font-size: 12px; letter-spacing: .08em; text-transform: uppercase"><span>Player</span><span>Pos</span><span>Rarity</span><span>OVR</span><span>Lv</span><span>Fitness</span><span>Form</span><span>Status</span></div>
+<sc-for list="{{rows}}" as="p" hint-placeholder-count="8">
+<sc-if value="{{p.header}}" hint-placeholder-val="{{ false }}"><div style="padding: 14px 14px 6px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #7D879A; border-top: 1px solid rgba(255,255,255,.06)">{{p.header}}</div></sc-if>
+<button type="button" class="{{p.cls}}" onClick="{{p.pick}}">
+<span style="display: flex; flex-direction: column"><span style="font-weight: 500">{{p.name}}{{p.capTag}}</span><span style="font-size: 12px; color: #A7B0C2">{{p.style}} · age {{p.age}}</span></span>
+<span>{{p.pos}}</span>
+<span style="color: {{p.rc}}; font-size: 13px">{{p.rarity}}</span>
+<span class="ovr-ring" style="--p: {{p.ovr}}; --rc: {{p.rc}}"><svg aria-hidden="true" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" pathLength="100" class="rbg"></circle><circle cx="18" cy="18" r="15.5" pathLength="100" class="rfg"></circle></svg><span class="count" style="--num: {{p.ovr}}"></span></span>
+<span style="color: #A7B0C2">{{p.lv}}</span>
+<span style="display: flex; align-items: center; gap: 8px"><span class="bar" style="flex: 1"><i style="width: {{p.fit}}%"></i></span><span style="font-size: 12px; color: #A7B0C2; width: 28px">{{p.fit}}</span></span>
+<span style="font-size: 13px; color: #A7B0C2">{{p.form}}</span>
+<span style="font-size: 12px; color: {{p.statusColor}}">{{p.status}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; gap: 12px">
+<div><p class="lbl" style="color: {{sel.rc}}">{{sel.rarity}} · {{sel.pos}}</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; line-height: 1.2">{{sel.name}}</div><div style="font-size: 13px; color: #A7B0C2">{{sel.style}} · level {{sel.lv}} · age {{sel.age}}</div></div>
+<span class="ovr-ring big" style="--p: {{sel.ovr}}; --rc: {{sel.rc}}"><svg aria-hidden="true" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" pathLength="100" class="rbg"></circle><circle cx="18" cy="18" r="15.5" pathLength="100" class="rfg"></circle></svg><span class="count" style="--num: {{sel.ovr}}"></span></span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{sel.stats}}" as="s" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 104px 1fr 28px; align-items: center; gap: 10px; font-size: 13px"><span style="color: #A7B0C2">{{s.k}}</span><span class="bar"><i class="grow" style="width: {{s.v}}%"></i></span><span class="count" style="--num: {{s.v}}; text-align: right"></span></div>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.08); border-bottom: 1px solid rgba(255,255,255,.08); font-size: 13px">
+<div><div style="color: #A7B0C2; font-size: 12px">Value</div>{{sel.value}} MW</div>
+<div><div style="color: #A7B0C2; font-size: 12px">Morale</div>{{sel.mood}}</div>
+<div><div style="color: #A7B0C2; font-size: 12px">Contract</div>{{sel.seasonsText}}</div>
+</div>
+<sc-if value="{{sel.hasPS}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px"><p class="lbl">PlayStyles</p><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{sel.psList}}" as="x" hint-placeholder-count="2"><span class="chip" title="{{x.about}}">{{x.name}}</span></sc-for></div></div></sc-if>
+<sc-if value="{{sel.psNone}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 12px; color: #7D879A">No PlayStyles yet. Some players earn them as they level up.</p></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" class="btn solid small" onClick="{{sqTrain}}">Train</button><button type="button" class="btn small" onClick="{{sqBoost}}">Boost</button><button type="button" class="btn small" onClick="{{sqTalk}}">Talk</button><button type="button" class="btn small" onClick="{{sqCaptain}}">Make captain</button><button type="button" class="btn small" onClick="{{sqRename}}">Rename</button><button type="button" class="btn small" onClick="{{sqInsure}}">Insure</button><button type="button" class="btn small" onClick="{{sqBench}}">Move to bench</button><button type="button" class="btn small" onClick="{{sqSell}}">Sell or list</button><button type="button" class="btn small" onClick="{{sqRelease}}">{{sqReleaseText}}</button>
+<sc-if value="{{sqTalkOpen}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(241,230,207,.18); background: rgba(241,230,207,.04); animation: pagein .3s ease both"><span style="font-size: 13px; color: #A7B0C2">Team talk with {{sel.short}} · mood {{sel.mood}}</span><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{sqTalkOpts}}" as="o" hint-placeholder-count="4"><button type="button" class="btn small" onClick="{{o.pick}}">{{o.name}}</button></sc-for><button type="button" class="btn small" onClick="{{sqTalkClose}}">Close</button></div></div></sc-if>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+

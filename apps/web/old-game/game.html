@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F1522">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<title>Fourside</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&amp;family=Inter:wght@400;500;600&amp;family=Oswald:wght@500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<link rel="stylesheet" href="/widgets.css">
+<link rel="stylesheet" href="/game.css">
+<link rel="stylesheet" href="/tour.css">
+<link rel="stylesheet" href="/fs.css">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<svg class="ap-bg" aria-hidden="true" viewBox="0 0 1440 1500" preserveAspectRatio="xMidYMid slice">
+<rect x="120" y="140" width="1200" height="1220" rx="24" fill="none" stroke="#F1E6CF" stroke-width="2"/><line x1="120" y1="750" x2="1320" y2="750" stroke="#F1E6CF" stroke-width="2"/><circle cx="720" cy="750" r="130" fill="none" stroke="#F1E6CF" stroke-width="2"/>
+<g style="animation:drift 18s ease-in-out infinite"><circle cx="420" cy="420" r="16" fill="#F1E6CF"/><circle cx="980" cy="980" r="16" fill="#F1E6CF"/></g>
+<g style="animation:drift2 22s ease-in-out infinite"><circle cx="760" cy="560" r="16" fill="#EDEFF3"/><circle cx="540" cy="1080" r="16" fill="#F1E6CF"/><circle cx="1120" cy="380" r="16" fill="#EDEFF3"/></g>
+</svg>
+
+<header class="ap-top">
+  <div class="ap-top-in">
+    <a href="#/club/overview" class="ap-word" aria-label="Fourside, my club">FOURSIDE</a>
+    <nav class="topnav" aria-label="Main">
+      <a class="topnav-btn" data-nav="club" href="#/club/overview">My Club</a>
+      <a class="topnav-btn" data-nav="play" href="#/play">Play</a>
+      <a class="topnav-btn" data-nav="market" href="#/market">Transfers</a>
+      <a class="topnav-btn" data-nav="comps" href="#/comps">Competitions</a>
+      <a class="topnav-btn" data-nav="news" href="#/news">News</a>
+      <a class="topnav-btn" data-nav="lounge" href="#/lounge">Lounge</a>
+      <a class="topnav-btn" data-nav="board" href="#/board">Leaderboard</a>
+    </nav>
+    <div class="ap-right" id="ap-bar">
+      <span class="live-dot" title="Live connection"></span>
+      <a class="ap-plan" href="#/plans" title="Plans and prices"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 14 14"><path d="M7 1.5l1.7 3.5 3.8.5-2.8 2.6.7 3.8L7 10.1 3.6 11.9l.7-3.8L1.5 5.5l3.8-.5z" fill="none" stroke="#E2B65C" stroke-width="1.3" stroke-linejoin="round"/></svg><span id="ap-plan-name">Free</span></a>
+      <span class="ap-mw" title="Metaworks"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="none" stroke="#F1E6CF" stroke-width="1.5"/><path d="M5 10.5V5.5l3 3 3-3v5" fill="none" stroke="#F1E6CF" stroke-width="1.4" stroke-linejoin="round"/></svg><strong id="ap-coins">–</strong><span class="u">MW</span><button type="button" class="ap-plus" aria-label="Get Metaworks" title="Get Metaworks"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M6 1.5v9M1.5 6h9" stroke="#141A26" stroke-width="1.8" stroke-linecap="round"/></svg></button></span>
+      <button type="button" class="ap-fb" aria-label="Send feedback" title="Send feedback"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></button>
+      <button type="button" class="inbox-btn vw-bell" aria-label="Inbox" title="Inbox"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M2.5 10.5l2-6.5h9l2 6.5v4h-13z" fill="none" stroke="#F1E6CF" stroke-width="1.4" stroke-linejoin="round"/><path d="M2.5 10.5h4l1 2h3l1-2h4" fill="none" stroke="#F1E6CF" stroke-width="1.4" stroke-linejoin="round"/></svg><span class="inbox-badge" hidden>0</span></button>
+    </div>
+  </div>
+</header>
+
+<main class="ap-main" id="view">
+  <section class="ap-hero" id="ap-hero" hidden aria-label="Your club">
+    <button type="button" class="ap-crest" id="ap-crest" aria-label="Edit name and badge"></button>
+    <div class="ap-hero-txt">
+      <p class="lbl">My Club</p>
+      <h1 id="ap-club"><span class="sk sk-line" style="display:inline-block;width:9ch;height:32px"></span></h1>
+      <div class="ap-chips" id="ap-chips"></div>
+    </div>
+    <div class="ap-hero-btns">
+      <a class="btn" href="#/club/identity">Edit name and badge</a>
+      <a class="btn gold" href="#/play">Play next match</a>
+    </div>
+  </section>
+  <div class="ap-cols">
+    <aside class="clubside" id="clubside" hidden aria-label="My Club">
+      <div class="clubgrp"><p class="lbl">Club</p><a class="nav" data-sec="overview" href="#/club/overview">Overview</a><a class="nav" data-sec="squad" href="#/club/squad">Squad</a><a class="nav" data-sec="tactics" href="#/club/tactics">Tactics</a></div>
+      <div class="clubgrp"><p class="lbl">Develop</p><a class="nav" data-sec="training" href="#/club/training">Training and medical</a><a class="nav" data-sec="academy" href="#/club/academy">Youth academy</a><a class="nav" data-sec="contracts" href="#/club/contracts">Contracts and morale</a></div>
+      <div class="clubgrp"><p class="lbl">Club life</p><a class="nav" data-sec="stadium" href="#/club/stadium">Stadium</a><a class="nav" data-sec="finances" href="#/club/finances">Finances</a><a class="nav" data-sec="identity" href="#/club/identity">Identity and honours</a></div>
+    </aside>
+    <div class="ap-content">
+      <header class="ap-pagehead" id="ap-pagehead"><h1 id="view-title"></h1></header>
+      <div id="view-body" tabindex="-1"></div>
+    </div>
+  </div>
+</main>
+
+<nav class="ap-tabs" aria-label="Main">
+  <a class="ap-tab" data-tab-nav="club" href="#/club/overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/></svg><span>My Club</span></a>
+  <a class="ap-tab" data-tab-nav="play" href="#/play"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg><span>Play</span></a>
+  <a class="ap-tab" data-tab-nav="market" href="#/market"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1.5 11h-13z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg><span>Transfers</span></a>
+  <a class="ap-tab" data-tab-nav="comps" href="#/comps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 01-10 0z"/><path d="M7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 13v4M8 20h8"/></svg><span>Compete</span></a>
+  <button type="button" class="ap-tab" data-tab-nav="more" id="ap-more-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg><span>More</span></button>
+</nav>
+<div class="ap-more" id="ap-more" hidden>
+  <div class="ap-more-in" role="dialog" aria-label="More">
+    <div class="ap-more-grid">
+      <a href="#/news"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h11v14H6a1 1 0 01-1-1z"/><path d="M16 9h3v9a1 1 0 01-1 1h-2M8 9h5M8 12h5M8 15h3"/></svg> News</a><a href="#/lounge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12v8H9l-4 3v-3H4z"/><path d="M16 10h4v7h-1v3l-3-3h-4v-3"/></svg> Lounge</a><a href="#/board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg> Leaderboard</a>
+      <a href="#/friends"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.4"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M15 15c2.6 0 4.3 1.3 5 4"/></svg> Friends</a><a href="#/groups"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M6 20c.7-3.4 3-5 6-5s5.3 1.6 6 5"/><circle cx="5" cy="10" r="2"/><circle cx="19" cy="10" r="2"/></svg> Groups</a><a href="#/plans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg> Plans</a>
+      <a href="#/settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg> Settings</a><button type="button" id="invite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7h16v-7M12 3v12M8 7l4-4 4 4"/></svg> Invite friends</button><button type="button" id="tour-again"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .6-1.5 1.2-1.5 2.5M12 17h.01"/></svg> Take the tour</button>
+      <button type="button" id="fb-more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg> Feedback</button><a href="/owner" id="owner-link" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10l8-6 8 6v10z"/><path d="M10 20v-6h4v6"/></svg> Owner area</a><button type="button" id="logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg> Log out</button>
+    </div>
+  </div>
+</div>
+
+<script src="/live.js" defer></script>
+<script src="/widgets.js" defer></script>
+<script src="/music.js" defer></script>
+<script src="/tour.js" defer></script>
+<script src="/fs.js" defer></script>
+<script src="/motion.js" defer></script>
+<script src="/pages/play.js" defer></script>
+<script src="/pages/art.js" defer></script>
+<script src="/pages/club.js" defer></script>
+<script src="/pages/market.js" defer></script>
+<script src="/pages/comps.js" defer></script>
+<script src="/pages/social.js" defer></script>
+<script src="/pages/account.js" defer></script>
+<script src="/shell.js" defer></script>
+<script src="/game.js" defer></script>
+</body>
+</html>

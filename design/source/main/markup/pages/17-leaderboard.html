@@ -1,0 +1,24 @@
+<sc-if value="{{isLeaders}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px">
+<div><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 26px">Leaderboard</h2><p style="margin: 4px 0 0; color: #A7B0C2; font-size: 14px">The best managers and players in Fourside. Tap anyone to see their profile and history.</p></div>
+<div style="display: flex; align-items: center; gap: 6px; padding: 4px; border: 1px solid rgba(255,255,255,.1); border-radius: 999px"><sc-for list="{{lbTabs}}" as="t" hint-placeholder-count="2"><button type="button" class="{{t.cls}}" onClick="{{t.pick}}">{{t.name}}</button></sc-for></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><span style="font-size: 13px; color: #A7B0C2; margin-right: 4px">Rank by</span><sc-for list="{{lbSorts}}" as="o" hint-placeholder-count="4"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+<div class="card" style="padding: 8px 0">
+<div style="overflow-x: auto"><div style="min-width: 640px">
+<div style="display: grid; grid-template-columns: 50px 44px minmax(180px, 2fr) repeat(3, minmax(80px, 1fr)) 110px; gap: 12px; padding: 10px 18px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #A7B0C2"><span>#</span><span></span><span>{{lbColName}}</span><span>{{lbCol1}}</span><span>{{lbCol2}}</span><span>{{lbCol3}}</span><span></span></div>
+<sc-for list="{{lbRows}}" as="r" hint-placeholder-count="10">
+<button type="button" onClick="{{r.open}}" class="{{r.cls}}" style="display: grid; grid-template-columns: 50px 44px minmax(180px, 2fr) repeat(3, minmax(80px, 1fr)) 110px; gap: 12px; align-items: center; width: 100%; min-height: 58px; padding: 8px 18px; border: 0; border-top: 1px solid rgba(255,255,255,.06); color: #EDEFF3; font: inherit; font-size: 14px; text-align: left; cursor: pointer">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; color: {{r.rankColor}}">{{r.rank}}</span>
+<dc-import name="Badge" cfg="{{r.badge}}" size="{{ 28 }}" uid="{{r.uid}}" hint-size="28px,38px"></dc-import>
+<span style="display: flex; flex-direction: column"><span style="font-weight: 500">{{r.title}}</span><span style="font-size: 12px; color: #A7B0C2">{{r.sub}}</span></span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 16px">{{r.v1}}</span><span style="color: #A7B0C2">{{r.v2}}</span><span style="color: #A7B0C2">{{r.v3}}</span>
+<span style="font-size: 12px; color: {{r.dot}}">{{r.status}}</span>
+</button>
+</sc-for>
+</div></div>
+</div>
+</div>
+</sc-if>
+

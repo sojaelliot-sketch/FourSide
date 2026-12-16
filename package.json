@@ -1,0 +1,21 @@
+{
+  "name": "volta-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fourside, 4-a-side football management, on the web",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "start": "node apps/server/src/index.js",
+    "test": "npm run check && npm test -w @volta/db -w @volta/game-core -w @volta/match-sim -w @volta/server",
+    "check": "node design/build.js --check && node packages/match-sim/build.js --check && node packages/game-core/tools/extract-from-design.js --check",
+    "build:design": "node design/build.js && node packages/match-sim/build.js && node packages/game-core/tools/extract-from-design.js",
+    "backup": "node -e \"const {openDb}=require('@volta/db');const d=openDb();console.log('Backup saved to',d.backup());d.close()\"",
+    "reset": "node apps/server/tools/reset.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

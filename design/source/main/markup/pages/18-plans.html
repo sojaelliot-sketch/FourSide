@@ -1,0 +1,37 @@
+<sc-if value="{{isPlans}}" hint-placeholder-val="{{ false }}">
+<div style="max-width: 1280px; margin: 0 auto; padding: 30px 28px 60px; display: flex; flex-direction: column; gap: 26px; animation: pagein .4s ease both">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px"><div><p class="lbl">Plans and prices</p><h1 style="margin: 4px 0 0; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 34px">Play free. Go further with a plan.</h1><p style="margin: 6px 0 0; font-size: 15px; color: #A7B0C2; max-width: 640px">Every match, mode and competition is free. Plans add more scouting, deeper customisation, auctions and monthly Metaworks. You're on <strong style="color: #F1E6CF; font-weight: 500">{{planName}}</strong>.</p></div><span style="font-size: 13px; color: #A7B0C2">Cancel any time · paid in naira by card, bank or USSD</span></div>
+<div class="stag" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px">
+<sc-for list="{{planCards}}" as="c" hint-placeholder-count="4">
+<div class="card" style="display: flex; flex-direction: column; gap: 12px; border: {{c.border}}; position: relative">
+<sc-if value="{{c.bestOn}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -11px; left: 20px; padding: 3px 10px; border-radius: 999px; background: #F1E6CF; color: #141A26; font-size: 11px; font-weight: 600; letter-spacing: .04em">MOST PICKED</span></sc-if>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px">{{c.name}}</span>
+<div style="display: flex; align-items: baseline; gap: 6px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 32px">{{c.price}}</span><span style="font-size: 13px; color: #A7B0C2">{{c.per}}</span></div>
+<span style="font-size: 12px; color: #E2CB95; min-height: 16px">{{c.year}}</span>
+<p style="margin: 0; font-size: 14px; color: #A7B0C2; flex: 1">{{c.tag}}</p>
+<button type="button" class="{{c.cls}}" onClick="{{c.pick}}">{{c.cta}}</button>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{plansMsg}}" hint-placeholder-val="{{ false }}"><p style="margin: -10px 0 0; font-size: 14px; color: #F1E6CF">{{plansMsg}} {{plansTail}}</p></sc-if>
+<div class="card" style="padding: 0; overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 720px">
+<thead><tr style="text-align: left; color: #A7B0C2; font-size: 12px; letter-spacing: .06em; text-transform: uppercase"><th style="padding: 16px 20px; font-weight: 500">What you get</th><th style="padding: 16px 12px; font-weight: 500">Free</th><th style="padding: 16px 12px; font-weight: 500">Club</th><th style="padding: 16px 12px; font-weight: 500; color: #F1E6CF">Pro</th><th style="padding: 16px 12px; font-weight: 500">Legend</th></tr></thead>
+<tbody><sc-for list="{{planRows}}" as="r" hint-placeholder-count="10"><tr style="border-top: 1px solid rgba(255,255,255,.07)"><td style="padding: 12px 20px">{{r.k}}</td><td style="padding: 12px; color: #A7B0C2">{{r.a}}</td><td style="padding: 12px">{{r.b}}</td><td style="padding: 12px; background: rgba(241,230,207,.04)">{{r.c}}</td><td style="padding: 12px">{{r.d}}</td></tr></sc-for></tbody>
+</table>
+</div>
+<p style="margin: -12px 0 0; font-size: 13px; color: #A7B0C2">Every paid feature gets one free try first, so you can see what it does before you pay.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; align-items: start">
+<div class="card" style="display: flex; flex-direction: column; gap: 12px"><p class="lbl">Match look</p><p style="margin: 0; font-size: 13px; color: #A7B0C2">Balls and celebrations you own (buy more in the Shop, Legendary ones come with Legend). Pitch and trail styles need Pro.</p>
+<sc-for list="{{lookOpts}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="width: 130px; font-size: 13px; color: #A7B0C2">{{g.label}}</span><sc-for list="{{g.opts}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></sc-for>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 12px"><p class="lbl">Metaworks prices</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><sc-for list="{{coinRows}}" as="c" hint-placeholder-count="4"><button type="button" class="btn" onClick="{{openBuy}}" style="flex-direction: column; gap: 2px; min-height: 84px; border-radius: 14px"><span style="font-size: 11px; color: #E2CB95; min-height: 14px">{{c.tag}}</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px">{{c.amt}} MW</span><span style="font-size: 13px; color: #A7B0C2">{{c.price}}</span></button></sc-for></div>
+<p style="margin: 0; font-size: 13px; color: #A7B0C2">Bigger bundles give more MW per naira. Plans add monthly MW on top.</p>
+</div>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 10px"><p class="lbl">Shop price list</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 4px 24px; font-size: 14px"><sc-for list="{{shopPriceRows}}" as="r" hint-placeholder-count="8"><div style="display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.06)"><span>{{r.name}} <span style="font-size: 11px; color: #A7B0C2">{{r.bot}}</span></span><span style="color: #E2CB95">{{r.price}}</span></div></sc-for></div>
+</div>
+</div>
+</sc-if>

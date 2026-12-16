@@ -1,0 +1,243 @@
+<sc-if value="{{isComps}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px">
+<div><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 26px">Competitions</h2><p style="margin: 4px 0 0; color: #A7B0C2; font-size: 14px">{{cpSub}}</p></div>
+<div style="display: flex; align-items: center; gap: 6px; padding: 4px; border: 1px solid rgba(255,255,255,.1); border-radius: 999px; flex-wrap: wrap"><sc-for list="{{cpTabs}}" as="t" hint-placeholder-count="5"><button type="button" class="{{t.cls}}" onClick="{{t.pick}}">{{t.name}}</button></sc-for></div>
+</div>
+<sc-if value="{{cpMsg}}" hint-placeholder-val="{{ false }}"><div style="padding: 12px 18px; border-radius: 12px; border: 1px solid rgba(241,230,207,.35); background: rgba(241,230,207,.06); color: #F1E6CF; font-size: 14px; animation: pagein .3s ease both">{{cpMsg}}</div></sc-if>
+
+<sc-if value="{{cpDivision}}" hint-placeholder-val="{{ true }}">
+<div class="sect">
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{divChips}}" as="o" hint-placeholder-count="4"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<div class="card" style="padding: 8px 0">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; padding: 12px 18px"><span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px">{{divName}}</span> <span style="font-size: 13px; color: #A7B0C2">· {{divSub}}</span></span><span style="font-size: 12px; color: #A7B0C2">{{divRules}}</span></div>
+<div style="overflow-x: auto"><div style="min-width: 620px">
+<div style="display: grid; grid-template-columns: 4px 30px minmax(190px, 2fr) repeat(5, 40px) 48px 130px; gap: 10px; padding: 8px 18px 8px 0; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #7D879A"><span></span><span style="padding-left: 14px">#</span><span style="padding-left: 14px">Club</span><span>P</span><span>W</span><span>D</span><span>L</span><span>GD</span><span>Pts</span><span>Form</span></div>
+<sc-for list="{{table}}" as="r" hint-placeholder-count="8"><button type="button" class="{{r.cls}}" onClick="{{r.open}}" style="display: grid; grid-template-columns: 4px 30px minmax(190px, 2fr) repeat(5, 40px) 48px 130px; gap: 10px; align-items: center; padding: 6px 18px 6px 0; min-height: 56px">
+<span style="align-self: stretch; background: {{r.bar}}; border-radius: 0 2px 2px 0"></span><span style="padding-left: 14px; color: #A7B0C2">{{r.pos}}</span>
+<span style="display: flex; align-items: center; gap: 10px; padding-left: 14px; min-width: 0"><dc-import name="Badge" cfg="{{r.badge}}" size="{{ 26 }}" uid="{{r.uid}}" hint-size="26px,35px"></dc-import><span style="min-width: 0"><span style="display: block">{{r.club}}</span><span style="font-size: 12px; color: #7D879A">{{r.sub}}</span></span></span>
+<span>{{r.p}}</span><span>{{r.w}}</span><span>{{r.d}}</span><span>{{r.l}}</span><span style="color: #A7B0C2">{{r.gd}}</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px">{{r.pts}}</span>
+<span style="display: flex; gap: 3px"><sc-for list="{{r.form}}" as="f" hint-placeholder-count="5"><span style="width: 20px; height: 20px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; background: {{f.bg}}; color: {{f.fg}}; border: 1px solid rgba(255,255,255,.12); box-sizing: border-box">{{f.r}}</span></sc-for></span>
+</button></sc-for>
+</div></div>
+<div style="display: flex; gap: 18px; padding: 12px 18px 6px; font-size: 12px; color: #A7B0C2"><span><span style="color: #9CCB9F">▍</span> Promotion</span><span><span style="color: #E8B9A6">▍</span> Relegation</span><span>Tap a club to see the manager</span></div>
+</div>
+<sc-if value="{{isMyDiv}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center"><p class="lbl">Fixtures</p><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{mdChips}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></div>
+<sc-for list="{{fixtures}}" as="f" hint-placeholder-count="4"><div style="display: grid; grid-template-columns: 1fr 100px 1fr; align-items: center; gap: 12px; min-height: 56px; border-top: 1px solid rgba(255,255,255,.06); background: {{f.cls}}; padding: 0 10px; border-radius: 8px; font-size: 14px">
+<span style="display: flex; align-items: center; justify-content: flex-end; gap: 10px; text-align: right">{{f.home}}<dc-import name="Badge" cfg="{{f.hb}}" size="{{ 24 }}" uid="{{f.uidH}}" hint-size="24px,32px"></dc-import></span>
+<span style="text-align: center"><sc-if value="{{f.canPlay}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn small solid" onClick="{{f.play}}">Play</button></sc-if><sc-if value="{{f.played}}" hint-placeholder-val="{{ true }}"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px">{{f.score}}</span></sc-if></span>
+<span style="display: flex; align-items: center; gap: 10px"><dc-import name="Badge" cfg="{{f.ab}}" size="{{ 24 }}" uid="{{f.uidA}}" hint-size="24px,32px"></dc-import>{{f.away}}</span>
+</div></sc-for>
+<span style="font-size: 12px; color: #7D879A">One matchday a day. Miss the deadline and your assistant plays it for you at 5% weaker.</span>
+</div>
+</sc-if>
+</div>
+<div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 20px">
+<sc-if value="{{isMyDiv}}" hint-placeholder-val="{{ true }}"><div class="card" style="display: flex; flex-direction: column; gap: 8px; background: linear-gradient(140deg, rgba(156,203,159,.08), rgba(20,26,38,.86) 60%)"><p class="lbl">Title race</p><div style="font-size: 14px; line-height: 1.5">{{raceText}}</div></div></sc-if>
+<div class="card" style="display: flex; flex-direction: column; gap: 10px">
+<p class="lbl">Season prizes</p>
+<div style="display: flex; gap: 8px"><sc-for list="{{divPrizes}}" as="z" hint-placeholder-count="3"><div style="flex: 1; padding: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.1); text-align: center"><div style="font-size: 12px; color: #A7B0C2">{{z.place}}</div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 17px">{{z.v}}</div></div></sc-for></div>
+<span style="font-size: 12px; color: #A7B0C2">{{divPay}} {{divBoot}}</span>
+</div>
+<sc-if value="{{isMyDiv}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="display: flex; flex-direction: column; gap: 4px">
+<p class="lbl">Top scorers</p>
+<sc-for list="{{scorers}}" as="g" hint-placeholder-count="5"><div style="display: grid; grid-template-columns: 22px 1fr 30px; gap: 10px; align-items: center; min-height: 44px; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px; color: {{g.col}}"><span style="color: #7D879A">{{g.rank}}</span><span>{{g.n}}<span style="display: block; font-size: 12px; color: #7D879A">{{g.c}}</span></span><span style="font-family: 'Space Grotesk', sans-serif; text-align: right">{{g.g}}</span></div></sc-for>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 10px">
+<p class="lbl">Predict today's results</p>
+<sc-for list="{{predictRows}}" as="q" hint-placeholder-count="2"><div style="display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.06)"><span style="font-size: 13px">{{q.h}} vs {{q.a}}</span><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{q.opts}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></div></sc-for>
+<span style="font-size: 12px; color: #7D879A">Right result 3 points, exact score 2 more. The top 3 each week win prizes.</span>
+</div>
+</sc-if>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{cpCup}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div class="card" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 26px; background: linear-gradient(120deg, rgba(226,203,149,.10), rgba(20,26,38,.86) 60%)">
+<div style="flex: 1 1 300px"><p class="lbl">{{cupLbl}}</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 26px">{{cupTitle}}</div><div style="font-size: 14px; color: #A7B0C2">{{cupSub}}</div></div>
+<div style="display: flex; gap: 10px; align-items: center"><button type="button" class="btn solid" onClick="{{cupPlay}}">{{cupBtn}}</button></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px"><div class="card" style="flex: 1 1 150px; padding: 16px"><div class="lbl" style="font-size: 11px">Prize pool</div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px">{{cupPool}} MW</div><div style="font-size: 12px; color: #7D879A">{{cupEntries}}</div></div><div class="card" style="flex: 1 1 150px; padding: 16px"><div class="lbl" style="font-size: 11px">Winner</div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px">{{cupChamp}}</div><div style="font-size: 12px; color: #7D879A">half the pool</div></div><div class="card" style="flex: 1 1 150px; padding: 16px"><div class="lbl" style="font-size: 11px">Runner-up</div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px">{{cupRunner}}</div><div style="font-size: 12px; color: #7D879A">a quarter</div></div><div class="card" style="flex: 1 1 150px; padding: 16px"><div class="lbl" style="font-size: 11px">Semi-finalists</div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px">{{cupSemi}}</div><div style="font-size: 12px; color: #7D879A">each</div></div></div>
+<div class="card" style="padding: 20px">
+<div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 14px"><p class="lbl">The bracket</p><span style="font-size: 12px; color: #A7B0C2">Entries open Monday, draw Thursday 6 PM, one round every 12 hours</span></div>
+<div style="overflow-x: auto"><div style="display: flex; gap: 22px; min-width: 980px; align-items: stretch">
+<div style="display: flex; flex-direction: column; gap: 10px"><span class="lbl" style="font-size: 11px">Round of 16</span><div style="flex: 1; display: flex; flex-direction: column; gap: 10px; justify-content: space-around"><sc-for list="{{r16}}" as="x" hint-placeholder-count="8"><div style="width: 220px; border-radius: 12px; border: 1px solid {{x.border}}; background: rgba(15,21,34,.6); padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+<div style="display: flex; align-items: center; gap: 8px; color: {{x.hc}}"><dc-import name="Badge" cfg="{{x.hb}}" size="{{ 20 }}" uid="{{x.uidH}}" hint-size="20px,27px"></dc-import><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{x.h}}</span></div>
+<div style="display: flex; align-items: center; gap: 8px; color: {{x.ac}}"><dc-import name="Badge" cfg="{{x.ab}}" size="{{ 20 }}" uid="{{x.uidA}}" hint-size="20px,27px"></dc-import><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{x.a}}</span></div>
+<span style="font-size: 12px; color: #A7B0C2">{{x.score}}</span>
+</div></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><span class="lbl" style="font-size: 11px">Quarter-finals</span><div style="flex: 1; display: flex; flex-direction: column; gap: 10px; justify-content: space-around"><sc-for list="{{qfs}}" as="x" hint-placeholder-count="4"><div style="width: 220px; border-radius: 12px; border: 1px solid {{x.border}}; background: rgba(15,21,34,.6); padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+<div style="display: flex; align-items: center; gap: 8px; color: {{x.hc}}"><dc-import name="Badge" cfg="{{x.hb}}" size="{{ 20 }}" uid="{{x.uidH}}" hint-size="20px,27px"></dc-import><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{x.h}}</span></div>
+<div style="display: flex; align-items: center; gap: 8px; color: {{x.ac}}"><dc-import name="Badge" cfg="{{x.ab}}" size="{{ 20 }}" uid="{{x.uidA}}" hint-size="20px,27px"></dc-import><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{x.a}}</span></div>
+<span style="font-size: 12px; color: #A7B0C2">{{x.score}}</span>
+</div></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><span class="lbl" style="font-size: 11px">Semi-finals</span><div style="flex: 1; display: flex; flex-direction: column; gap: 10px; justify-content: space-around"><sc-for list="{{sfs}}" as="x" hint-placeholder-count="2"><div style="width: 220px; border-radius: 12px; border: 1px solid {{x.border}}; background: rgba(15,21,34,.6); padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+<div style="display: flex; align-items: center; gap: 8px; color: {{x.hc}}"><dc-import name="Badge" cfg="{{x.hb}}" size="{{ 20 }}" uid="{{x.uidH}}" hint-size="20px,27px"></dc-import><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{x.h}}</span></div>
+<div style="display: flex; align-items: center; gap: 8px; color: {{x.ac}}"><dc-import name="Badge" cfg="{{x.ab}}" size="{{ 20 }}" uid="{{x.uidA}}" hint-size="20px,27px"></dc-import><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{x.a}}</span></div>
+<span style="font-size: 12px; color: #A7B0C2">{{x.score}}</span>
+</div></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><span class="lbl" style="font-size: 11px">Final</span><div style="flex: 1; display: flex; flex-direction: column; gap: 10px; justify-content: space-around"><sc-for list="{{fin}}" as="x" hint-placeholder-count="1"><div style="width: 220px; border-radius: 12px; border: 1px solid {{x.border}}; background: rgba(15,21,34,.6); padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+<div style="display: flex; align-items: center; gap: 8px; color: {{x.hc}}"><dc-import name="Badge" cfg="{{x.hb}}" size="{{ 20 }}" uid="{{x.uidH}}" hint-size="20px,27px"></dc-import><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{x.h}}</span></div>
+<div style="display: flex; align-items: center; gap: 8px; color: {{x.ac}}"><dc-import name="Badge" cfg="{{x.ab}}" size="{{ 20 }}" uid="{{x.uidA}}" hint-size="20px,27px"></dc-import><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{x.a}}</span></div>
+<span style="font-size: 12px; color: #A7B0C2">{{x.score}}</span>
+</div></sc-for></div></div>
+</div></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{cpTourn}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 18px">
+<sc-for list="{{tourns}}" as="x" hint-placeholder-count="2">
+<div class="card" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px">{{x.name}}</span><span style="font-size: 12px; color: {{x.stateC}}">● {{x.state}}</span></div>
+<span style="font-size: 13px; color: #A7B0C2">{{x.kind}} · {{x.about}}</span>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; font-size: 12px; color: #A7B0C2"><span>{{x.countT}}</span><span>{{x.when}}</span></div><div style="height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden"><div style="height: 100%; width: {{x.pct}}%; background: #F1E6CF; transition: width .4s ease"></div></div></div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px"><span style="font-size: 12px; color: #7D879A">Winner 1,500 · runner-up 600 · semis 250 MW</span><button type="button" class="{{x.btnCls}}" onClick="{{x.act}}">{{x.btn}}</button></div>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div class="card" style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 12px">
+<p class="lbl">Host your own</p>
+<span style="font-size: 14px; color: #A7B0C2">Start a private bracket for your friends or your WhatsApp group. Everyone joins with a code.</span>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{tnSizes}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+<div><button type="button" class="btn solid small" onClick="{{tnHostGo}}">Create tournament</button></div>
+</div>
+<div class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px">
+<p class="lbl">Recent winners</p>
+<sc-for list="{{tnWinners}}" as="w" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px"><span>{{w.w}}<span style="display: block; font-size: 12px; color: #7D879A">{{w.n}}</span></span><span style="font-size: 12px; color: #A7B0C2">{{w.d}}</span></div></sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{cpBets}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<sc-if value="{{betHasLive}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><p class="lbl">Live now</p><span style="font-size: 12px; color: #A7B0C2">Odds move as the match goes</span></div>
+<sc-for list="{{betLive}}" as="m" hint-placeholder-count="3"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.06)">
+<div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; min-width: 0">
+<span style="display: flex; align-items: center; gap: 8px"><dc-import name="Badge" cfg="{{m.hb}}" size="{{ 20 }}" uid="{{m.uidH}}" hint-size="20px,27px"></dc-import>{{m.h}}</span>
+<span style="display: flex; align-items: center; gap: 8px"><dc-import name="Badge" cfg="{{m.ab}}" size="{{ 20 }}" uid="{{m.uidA}}" hint-size="20px,27px"></dc-import>{{m.a}}</span>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 2px; width: 70px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px">{{m.score}}</span><span style="font-size: 12px; color: #E2CB95">● {{m.min}}</span></div>
+<div style="display: flex; gap: 6px"><sc-for list="{{m.opts}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}"><span style="font-size: 11px; opacity: .7">{{o.name}}</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 15px">{{o.odds}}</span></button></sc-for></div>
+</div></sc-for>
+</div>
+</sc-if>
+<div class="card" style="display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><p class="lbl">Later today</p><span style="font-size: 12px; color: #A7B0C2">You can't bet on your own matches</span></div>
+<sc-for list="{{betToday}}" as="m" hint-placeholder-count="3"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.06)">
+<div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; min-width: 0">
+<span style="display: flex; align-items: center; gap: 8px"><dc-import name="Badge" cfg="{{m.hb}}" size="{{ 20 }}" uid="{{m.uidH}}" hint-size="20px,27px"></dc-import>{{m.h}}</span>
+<span style="display: flex; align-items: center; gap: 8px"><dc-import name="Badge" cfg="{{m.ab}}" size="{{ 20 }}" uid="{{m.uidA}}" hint-size="20px,27px"></dc-import>{{m.a}}</span>
+</div>
+<span style="width: 150px; font-size: 12px; color: #A7B0C2">{{m.when}}</span>
+<div style="display: flex; gap: 6px"><sc-for list="{{m.opts}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}"><span style="font-size: 11px; opacity: .7">{{o.name}}</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 15px">{{o.odds}}</span></button></sc-for></div>
+</div></sc-for>
+</div>
+<sc-if value="{{betHasTourn}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px">Tournaments and cup</span></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px"><sc-for list="{{betTourn}}" as="g" hint-placeholder-count="2"><div class="card" style="display: flex; flex-direction: column; gap: 10px">
+<div><div style="font-size: 15px">{{g.title}}</div><div style="font-size: 12px; color: #7D879A">{{g.sub}}</div></div>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="4"><div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 50px; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px"><span style="min-width: 0">{{r.n}}</span><button type="button" class="{{r.cls}}" onClick="{{r.pick}}" style="min-height: 38px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 15px">{{r.odds}}</span></button></div></sc-for>
+</div></sc-for></div>
+</sc-if>
+<sc-if value="{{betHasSeason}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px">How the season ends</span><span style="font-size: 13px; color: #A7B0C2">Paid when the table is final on Sunday</span></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px"><sc-for list="{{betSeason}}" as="g" hint-placeholder-count="2"><div class="card" style="display: flex; flex-direction: column; gap: 10px">
+<div><div style="font-size: 15px">{{g.title}}</div><div style="font-size: 12px; color: #7D879A">{{g.sub}}</div></div>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="4"><div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 50px; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px"><span style="min-width: 0">{{r.n}}</span><button type="button" class="{{r.cls}}" onClick="{{r.pick}}" style="min-height: 38px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 15px">{{r.odds}}</span></button></div></sc-for>
+</div></sc-for></div>
+</sc-if>
+</div>
+<div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 20px; position: sticky; top: 90px">
+<div class="card" style="display: flex; flex-direction: column; gap: 12px">
+<p class="lbl">Bet slip</p>
+<sc-if value="{{slipEmpty}}" hint-placeholder-val="{{ true }}"><span style="font-size: 14px; color: #A7B0C2">Tap any odds to add a pick. Add more than one to make a combo.</span></sc-if>
+<sc-if value="{{slipHas}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{slipRows}}" as="x" hint-placeholder-count="1"><div style="display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid rgba(255,255,255,.06); font-size: 13px; animation: pagein .25s ease both"><span style="flex: 1; min-width: 0">{{x.label}}</span><span style="font-family: 'Space Grotesk', sans-serif">{{x.oddsT}}</span><button type="button" aria-label="Remove" onClick="{{x.remove}}" style="border: 0; background: none; color: #7D879A; font-size: 17px; cursor: pointer">×</button></div></sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 13px; color: #A7B0C2"><span>{{slipKind}}</span><span>Odds {{slipOdds}}</span></div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{stakeChips}}" as="o" hint-placeholder-count="4"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; color: #A7B0C2">Stake {{stakeT}} MW</span><span>Returns <strong style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 500; color: #F1E6CF">{{returnT}} MW</strong></span></div>
+<button type="button" class="btn solid" onClick="{{placeBet}}">Place bet</button>
+</sc-if>
+<sc-if value="{{betMsg}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #F1E6CF">{{betMsg}}</span></sc-if>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 6px">
+<p class="lbl">My bets</p>
+<sc-for list="{{myBetRows}}" as="b" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; gap: 10px; min-height: 54px; align-items: center; border-top: 1px solid rgba(255,255,255,.06); font-size: 13px"><span style="min-width: 0">{{b.label}}<span style="display: block; font-size: 12px; color: #7D879A">{{b.info}} · {{b.ret}}</span></span><span style="font-size: 12px; color: {{b.stc}}; white-space: nowrap">{{b.st}}</span></div></sc-for>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 10px">
+<p class="lbl">Play safe</p>
+<span style="font-size: 13px; color: #A7B0C2">{{limitT}}</span>
+<div style="height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden"><div style="height: 100%; width: {{limitPct}}%; background: #E2CB95"></div></div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center"><span style="font-size: 12px; color: #7D879A">Daily limit</span><sc-for list="{{limitOpts}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+<span style="font-size: 12px; color: #7D879A">Stakes from 20 to 5,000 MW. Bets use Metaworks only.</span>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{cpAwards}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div class="card" style="flex: 999 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><p class="lbl">Season awards · leaders now</p><span style="font-size: 12px; color: #A7B0C2">Handed out Sunday</span></div>
+<sc-for list="{{seasonAwards}}" as="a" hint-placeholder-count="9"><div style="display: grid; grid-template-columns: minmax(140px, 1fr) minmax(160px, 1.4fr) 110px; gap: 12px; align-items: center; min-height: 52px; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px"><span>{{a.a}}<span style="display: block; font-size: 12px; color: #7D879A">{{a.how}}</span></span><span style="color: {{a.col}}">{{a.who}}</span><span style="text-align: right; font-family: 'Space Grotesk', sans-serif">{{a.v}}</span></div></sc-for>
+</div>
+<div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 20px">
+<div class="card" style="display: flex; flex-direction: column; gap: 10px">
+<div><p class="lbl">Player of the Month · December</p><span style="font-size: 12px; color: #A7B0C2">Points come from ratings, goals and wins. Managers vote from the 20th.</span></div>
+<sc-for list="{{potm}}" as="m" hint-placeholder-count="5"><div style="display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.06)"><div style="display: flex; justify-content: space-between; font-size: 14px"><span>{{m.rank}}. {{m.n}} <span style="font-size: 12px; color: {{m.col}}">{{m.c}}</span></span><span style="display: flex; align-items: center; gap: 8px"><sc-if value="{{m.canVote}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn small" onClick="{{m.vote}}">{{m.voteText}}</button></sc-if><span style="font-family: 'Space Grotesk', sans-serif">{{m.pts}}</span></span></div><div style="height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden"><div style="height: 100%; width: {{m.w}}; background: #F1E6CF"></div></div></div></sc-for>
+<button type="button" class="btn small" disabled style="opacity: .55; cursor: default">Voting opens on the 20th</button>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 4px">
+<p class="lbl">Other monthly awards</p>
+<sc-for list="{{monthly}}" as="m" hint-placeholder-count="4"><div style="min-height: 46px; display: flex; flex-direction: column; justify-content: center; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px">{{m.a}}<span style="font-size: 12px; color: #A7B0C2">{{m.who}}</span></div></sc-for>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{cpHonours}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<p class="lbl">Your trophy cabinet</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 12px"><sc-for list="{{cabinet}}" as="c" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; border: 1px solid rgba(226,203,149,.3); background: rgba(226,203,149,.05)"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#E2CB95" stroke-width="1.5"><path d="M7 4h10v4a5 5 0 0 1-10 0V4Z"></path><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M9 17h6"></path></svg><span style="font-size: 14px">{{c.n}}<span style="display: block; font-size: 12px; color: #A7B0C2">{{c.w}}</span></span></div></sc-for></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div class="card" style="flex: 1 1 460px; min-width: 0; padding: 8px 0">
+<p class="lbl" style="padding: 12px 18px">Division champions</p>
+<div style="overflow-x: auto"><div style="min-width: 560px">
+<div style="display: grid; grid-template-columns: 90px repeat(4, 1fr); gap: 10px; padding: 6px 18px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #7D879A"><span>Season</span><span>Division 1</span><span>Division 2</span><span>Division 3</span><span>Division 4</span></div>
+<sc-for list="{{rollDiv}}" as="r" hint-placeholder-count="3"><div style="display: grid; grid-template-columns: 90px repeat(4, 1fr); gap: 10px; align-items: center; min-height: 50px; padding: 0 18px; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px"><span style="color: #A7B0C2">{{r.season}}</span><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="4"><span style="color: {{c.col}}; font-weight: {{c.fw}}">{{c.c}}</span></sc-for></div></sc-for>
+</div></div>
+</div>
+<div class="card" style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px">
+<p class="lbl">Fourside Cup winners</p>
+<sc-for list="{{rollCup}}" as="r" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 12px; min-height: 56px; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px"><span style="width: 34px; color: #7D879A">{{r.ed}}</span><dc-import name="Badge" cfg="{{r.badge}}" size="{{ 26 }}" uid="{{r.uid}}" hint-size="26px,35px"></dc-import><span style="flex: 1; min-width: 0; color: {{r.col}}">{{r.w}}<span style="display: block; font-size: 12px; color: #7D879A">beat {{r.r}} {{r.sc}}</span></span></div></sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+

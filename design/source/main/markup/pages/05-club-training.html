@@ -1,0 +1,32 @@
+<sc-if value="{{isTraining}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 26px">Training and medical</h2><p style="margin: 4px 0 0; color: #A7B0C2; font-size: 14px">{{trIntro}}</p></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px">
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><p class="lbl">Train a player</p><span style="font-size: 13px; color: #A7B0C2">{{trSessText}}</span></div>
+<sc-for list="{{trainRows}}" as="t" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 12px; min-height: 44px; border-top: 1px solid rgba(255,255,255,.06); padding-top: 8px">
+<div style="flex: 1; min-width: 0"><div style="font-size: 14px">{{t.name}}</div><div style="font-size: 12px; color: #A7B0C2">Best pick: {{t.stat}} · level {{t.lv}}, {{t.xp}} XP to next</div></div>
+<button type="button" class="btn small" onClick="{{t.go}}">{{t.cta}}</button>
+</div>
+</sc-for>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<p class="lbl">Condition today</p>
+<sc-for list="{{condRows}}" as="c" hint-placeholder-count="4">
+<div onClick="{{c.pick}}" style="display: grid; grid-template-columns: 1fr 110px 60px; gap: 12px; align-items: center; font-size: 14px; cursor: pointer"><span>{{c.name}}</span><span class="bar"><i style="width: {{c.fit}}%"></i></span><span style="font-size: 12px; color: #A7B0C2">{{c.form}}</span></div>
+</sc-for>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px"><button type="button" class="btn small" onClick="{{trEnergy}}">Energy boost</button><button type="button" class="btn small" onClick="{{trForm}}">Form boost</button><button type="button" class="btn small" onClick="{{trInsure}}">Insure</button></div>
+<sc-if value="{{onReal}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 12px; color: #7D879A">Boosts go to {{trWho}}. Tap a name above to pick someone else.</p></sc-if>
+</div>
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<p class="lbl">Medical room</p>
+<sc-for list="{{medRows}}" as="m" hint-placeholder-count="1"><div style="display: flex; align-items: center; gap: 12px"><div style="flex: 1"><div style="font-size: 14px">{{m.name}}</div><div style="font-size: 12px; color: #E8B9A6">{{m.text}}</div></div><button type="button" class="btn small" onClick="{{m.go}}">Surgery · 500 MW</button></div></sc-for>
+<sc-if value="{{medNone}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #A7B0C2">Nobody is injured. Good.</div></sc-if>
+<div style="border-top: 1px solid rgba(255,255,255,.06); padding-top: 12px; display: flex; align-items: center; gap: 12px"><div style="flex: 1"><div style="font-size: 14px">Injury insurance</div><div style="font-size: 12px; color: #A7B0C2">One player, no injuries for 24 hours</div></div><button type="button" class="btn small" onClick="{{trInsure}}">Insure {{trWho}} · 200 MW</button></div>
+<div style="border-top: 1px solid rgba(255,255,255,.06); padding-top: 12px; display: flex; align-items: center; gap: 12px"><div style="flex: 1"><div style="font-size: 14px">Fresh contract</div><div style="font-size: 12px; color: #A7B0C2">+30% condition and Hot form · 50 MW per level</div></div><button type="button" class="btn small" onClick="{{trChoose}}">Choose player</button></div>
+</div>
+</div>
+</div>
+</sc-if>
+

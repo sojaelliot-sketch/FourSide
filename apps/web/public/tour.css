@@ -1,0 +1,27 @@
+/* First-time tour: a spotlight that glides between places on the game menu, with a card that types fast. */
+.t-root{position:fixed;inset:0;z-index:80;pointer-events:auto}
+.t-root.t-off{pointer-events:none}
+.t-shade{position:fixed;inset:0;background:rgba(8,11,18,.74);opacity:0;transition:opacity .45s ease}
+.t-root.t-on .t-shade{opacity:1}
+.t-root.t-has .t-shade{background:transparent}
+.t-spot{position:fixed;border-radius:18px;box-shadow:0 0 0 200vmax rgba(8,11,18,.74);border:1px solid rgba(241,230,207,.55);opacity:0;
+  transition:top .55s cubic-bezier(.22,.8,.24,1),left .55s cubic-bezier(.22,.8,.24,1),width .55s cubic-bezier(.22,.8,.24,1),height .55s cubic-bezier(.22,.8,.24,1),opacity .4s ease,border-radius .4s ease;pointer-events:none}
+.t-root.t-has .t-spot{opacity:1}
+.t-card{position:fixed;width:min(360px,calc(100vw - 32px));background:#151C2B;border:1px solid rgba(241,230,207,.16);border-radius:18px;padding:18px 18px 14px;color:#EDEFF3;
+  box-shadow:0 18px 48px rgba(0,0,0,.45);opacity:0;transform:translateY(8px);transition:opacity .3s ease,transform .3s ease,top .55s cubic-bezier(.22,.8,.24,1),left .55s cubic-bezier(.22,.8,.24,1);font:15px/1.5 Inter,system-ui,sans-serif}
+.t-card.t-show{opacity:1;transform:none}
+.t-step{margin:0 0 6px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#6F7890}
+.t-card h2{margin:0 0 8px;font:500 19px/1.25 'Space Grotesk',sans-serif;color:#F1E6CF}
+.t-text{margin:0;min-height:4.5em;color:#C9CFDB}
+.t-text.t-typing::after{content:'';display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:#F1E6CF;animation:t-blink .7s steps(1) infinite}
+@keyframes t-blink{50%{opacity:0}}
+.t-foot{display:flex;align-items:center;gap:8px;margin-top:14px}
+.t-dots{display:flex;gap:5px;flex:1;flex-wrap:wrap}
+.t-dots i{width:6px;height:6px;border-radius:50%;background:rgba(241,230,207,.18);transition:background .3s,width .3s}
+.t-dots i.on{width:16px;border-radius:3px;background:#F1E6CF}
+.t-btn{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(241,230,207,.3);background:none;color:#EDEFF3;font:500 14px Inter,system-ui,sans-serif;cursor:pointer}
+.t-btn.t-go{background:#F1E6CF;color:#141A26;border-color:#F1E6CF}
+.t-btn:focus-visible{outline:2px solid #F1E6CF;outline-offset:2px}
+.t-skip{position:absolute;top:10px;right:10px;border:0;background:none;color:#6F7890;font:13px Inter,system-ui,sans-serif;cursor:pointer;padding:6px 8px;border-radius:8px}
+.t-skip:hover{color:#EDEFF3}
+@media (prefers-reduced-motion: reduce){.t-spot,.t-card,.t-shade{transition:none}.t-text.t-typing::after{display:none}}

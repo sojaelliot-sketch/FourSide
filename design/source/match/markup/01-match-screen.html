@@ -1,0 +1,74 @@
+</style>
+</helmet>
+<div class="mv">
+<div class="mvhead" style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px">
+<div style="display: flex; align-items: center; gap: 10px; min-width: 0"><span style="width: 14px; height: 30px; border-radius: 4px; background: {{homeC1}}; border: 2px solid {{homeC2}}; flex: none"></span><div style="min-width: 0"><div style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{homeName}}</div><div style="font-size: 12px; color: #A7B0C2">{{homePlan}}</div></div></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 2px"><div style="font-family: 'Space Grotesk', sans-serif; font-size: 34px; letter-spacing: .04em; line-height: 1">{{scoreText}}</div><div style="font-size: 13px; color: #E2CB95">{{clockText}}</div></div>
+<div style="display: flex; align-items: center; gap: 10px; justify-content: flex-end; min-width: 0; text-align: right"><div style="min-width: 0"><div style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{awayName}}</div><div style="font-size: 12px; color: #A7B0C2">{{awayPlan}}</div></div><span style="width: 14px; height: 30px; border-radius: 4px; background: {{awayC1}}; border: 2px solid {{awayC2}}; flex: none"></span></div>
+</div>
+<sc-if value="{{online}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; justify-content: center; gap: 18px; align-items: center; font-size: 13px; color: #A7B0C2"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #9CCB9F"></span>Live online · both managers connected</span><span>Time left <b style="color: #F1E6CF; font-family: 'Space Grotesk', sans-serif; font-weight: 500">{{timeLeft}}</b></span></div>
+</sc-if>
+<div style="position: relative; border-radius: 14px; overflow: hidden; background: #131B29">
+<canvas onClick="{{cvClick}}" data-mv="{{cvId}}" width="2000" height="1240" style="display: block; width: min(100%, calc((100vh - 150px) * 1000 / 620)); min-width: min(100%, 680px); height: auto; aspect-ratio: 1000 / 620; margin: 0 auto"></canvas>
+<sc-if value="{{showCd}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(15,21,34,.55); backdrop-filter: blur(2px)">
+<div class="mvl" style="color: #E2CB95">{{cdLabel}}</div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 96px; line-height: 1; animation: mvpop .9s ease both">{{cdNum}}</div>
+<div style="font-size: 13px; color: #A7B0C2">{{cdSub}}</div>
+</div>
+</sc-if>
+<sc-if value="{{over}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(15,21,34,.72); backdrop-filter: blur(3px); animation: mvin .4s ease both">
+<div style="width: min(420px, 90%); padding: 24px; border-radius: 16px; background: #141A26; border: 1px solid rgba(241,230,207,.18); display: flex; flex-direction: column; gap: 12px; text-align: center">
+<div class="mvl">Full time</div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 30px">{{resTitle}}</div>
+<div style="font-size: 14px; color: #A7B0C2">{{resLine}}</div>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; text-align: left; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.08); border-bottom: 1px solid rgba(255,255,255,.08)"><sc-for list="{{resRows}}" as="r" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between"><span style="color: #A7B0C2">{{r.k}}</span><span>{{r.v}}</span></div></sc-for></div>
+<button type="button" class="mvb on" style="min-height: 44px" onClick="{{finish}}">{{finishText}}</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{gpShow}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; overflow-y: auto; background: rgba(13,19,30,.93); backdrop-filter: blur(4px); padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; animation: mvin .3s ease both">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px"><div><div class="mvl" style="color: #E2CB95">{{gpKicker}}</div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px">{{gpTitle}}</div><div style="font-size: 13px; color: #A7B0C2">{{gpSub}}</div></div><button type="button" class="mvb on" style="min-height: 40px" onClick="{{gpDone}}">{{gpDoneText}}</button></div>
+<sc-if value="{{isHT}}" hint-placeholder-val="{{ false }}"><div class="mvgrp"><span class="mvl">Team talk</span><div class="mvrow"><sc-for list="{{talks}}" as="o" hint-placeholder-count="4"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div><div style="font-size: 12px; color: #A7B0C2">{{talkNote}}</div></div></sc-if>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px">
+<div class="mvgrp"><span class="mvl">Tactics</span>
+<div class="mvrow"><sc-for list="{{apOpts}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+<sc-for list="{{gpSliders}}" as="r" hint-placeholder-count="6"><div style="display: grid; grid-template-columns: 96px 34px 1fr 34px; gap: 8px; align-items: center; font-size: 12px"><span style="color: #A7B0C2">{{r.label}}</span><button type="button" class="mvb lite" aria-label="Less" onClick="{{r.down}}">−</button><span style="display: flex; flex-direction: column; gap: 3px"><span class="mvbar"><i style="width: {{r.pct}}%; background: #E2CB95"></i></span><span style="font-size: 11px">{{r.val}}</span></span><button type="button" class="mvb lite" aria-label="More" onClick="{{r.up}}">+</button></div></sc-for>
+</div>
+<div class="mvgrp"><span class="mvl">Substitutions · {{subsLeftText}}</span>
+<span style="font-size: 12px; color: #A7B0C2">Take off</span>
+<div class="mvrow"><sc-for list="{{subOuts}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div>
+<span style="font-size: 12px; color: #A7B0C2">Bring on from the bench</span>
+<div class="mvrow"><sc-for list="{{subIns}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for><sc-if value="{{noBench}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #7D879A">Nobody left on the bench.</span></sc-if></div>
+<div class="mvrow"><button type="button" class="{{subCls}}" onClick="{{makeSub}}">Make substitution</button><span style="font-size: 12px; color: #E2CB95">{{subMsg}}</span></div>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+<sc-if value="{{isShootout}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+<div class="mvgrp"><span class="mvl">{{soAsk}}</span><div class="mvrow" style="display: grid; grid-template-columns: repeat(3, auto); gap: 6px"><sc-for list="{{soPicks}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></div>
+<div style="display: flex; gap: 18px; font-size: 13px; align-items: center"><button type="button" class="mvb" onClick="{{toggleSound}}">{{soundTxt}}</button><span>{{homeShort}} <b style="letter-spacing: 3px">{{soHome}}</b></span><span>{{awayShort}} <b style="letter-spacing: 3px">{{soAway}}</b></span></div>
+</div>
+</sc-if>
+<sc-if value="{{isMatch}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 16px 22px; align-items: flex-end">
+<div class="mvgrp"><span class="mvl">Manager</span><div class="mvrow"><button type="button" class="mvb on" onClick="{{gpOpen}}">Game plan and subs</button><button type="button" class="mvb" onClick="{{toggleSound}}" aria-label="Sound">{{soundTxt}}</button></div></div>
+<div class="mvgrp"><span class="mvl">Approach</span><div class="mvrow"><sc-for list="{{apOpts}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for></div></div>
+<div class="mvgrp"><span class="mvl">Mentality · {{mentName}}</span><div class="mvrow"><button type="button" class="mvb lite" aria-label="More defensive" onClick="{{mentDown}}">−</button><span class="mvbar" style="width: 70px"><i style="width: {{mentPct}}%; background: #E2CB95"></i></span><button type="button" class="mvb lite" aria-label="More attacking" onClick="{{mentUp}}">+</button></div></div>
+<div class="mvgrp"><span class="mvl">Pressing · {{pressName}}</span><div class="mvrow"><button type="button" class="mvb lite" aria-label="Press less" onClick="{{pressDown}}">−</button><span class="mvbar" style="width: 70px"><i style="width: {{pressPct}}%; background: #E2CB95"></i></span><button type="button" class="mvb lite" aria-label="Press more" onClick="{{pressUp}}">+</button></div></div>
+<sc-if value="{{canSpeed}}" hint-placeholder-val="{{ true }}"><div class="mvgrp"><span class="mvl">Speed</span><div class="mvrow"><sc-for list="{{speedOpts}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.name}}</button></sc-for><button type="button" class="mvb" onClick="{{skip}}">Skip to result</button></div></div></sc-if>
+</div>
+</sc-if>
+<div class="mvbottom" style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 22px">
+<div class="mvgrp"><span class="mvl">Commentary</span><div class="mvfeed"><sc-for list="{{feed}}" as="f" hint-placeholder-count="5"><div style="color: {{f.col}}"><span style="color: #7D879A">{{f.min}}</span><span>{{f.text}}</span></div></sc-for></div></div>
+<div class="mvgrp"><span class="mvl">Match stats</span>
+<sc-for list="{{stats}}" as="r" hint-placeholder-count="5"><div style="display: grid; grid-template-columns: 40px 1fr 40px; gap: 8px; align-items: center; font-size: 13px; padding: 3px 0"><span>{{r.a}}</span><span style="display: flex; flex-direction: column; gap: 4px; align-items: center"><span style="font-size: 11px; color: #A7B0C2">{{r.k}}</span><span class="mvbar" style="width: 100%"><i style="width: {{r.pa}}%; background: {{homeBar}}"></i><i style="width: {{r.pb}}%; background: {{awayBar}}; margin-left: auto"></i></span></span><span style="text-align: right">{{r.b}}</span></div></sc-for>
+</div>
+</div>
+</div>
+</x-dc>

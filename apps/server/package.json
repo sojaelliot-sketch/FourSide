@@ -1,0 +1,16 @@
+{
+  "name": "@volta/server",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/index.js",
+  "dependencies": {
+    "@volta/db": "*",
+    "@volta/game-core": "*",
+    "@volta/match-sim": "*",
+    "ws": "^8.23.2"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test --test-timeout=30000 test/*.test.js"
+  }
+}

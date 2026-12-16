@@ -1,0 +1,52 @@
+{
+  "spin": [
+    {
+      "label": "100 MW",
+      "weight": 34,
+      "coins": 100,
+      "jackpot": false
+    },
+    {
+      "label": "a full squad refill",
+      "weight": 12,
+      "coins": 0,
+      "jackpot": false
+    },
+    {
+      "label": "200 MW",
+      "weight": 22,
+      "coins": 200,
+      "jackpot": false
+    },
+    {
+      "label": "a free Starter pack",
+      "weight": 10,
+      "coins": 0,
+      "jackpot": false
+    },
+    {
+      "label": "350 MW",
+      "weight": 12,
+      "coins": 350,
+      "jackpot": false
+    },
+    {
+      "label": "1,000 MW",
+      "weight": 6,
+      "coins": 1000,
+      "jackpot": false
+    },
+    {
+      "label": "a free Pro pack",
+      "weight": 3,
+      "coins": 0,
+      "jackpot": false
+    },
+    {
+      "label": "the 5,000 MW jackpot",
+      "weight": 1,
+      "coins": 5000,
+      "jackpot": true
+    }
+  ]
+}

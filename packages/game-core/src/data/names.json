@@ -1,0 +1,1305 @@
+{
+ "note": "Made-up player names from many countries. Combinations are random; ordinary first and last names only, no famous footballers (tools/make-roster.js also blocks known real names).",
+ "countries": {
+  "NG": {
+   "name": "Nigeria",
+   "first": [
+    "Tunde",
+    "Emeka",
+    "Chidi",
+    "Ifeanyi",
+    "Segun",
+    "Musa",
+    "Bayo",
+    "Obinna",
+    "Kelechi",
+    "Femi",
+    "Uche",
+    "Yakubu",
+    "Dayo",
+    "Nnamdi",
+    "Tobi",
+    "Sunday",
+    "Gbenga",
+    "Ahmed",
+    "Victor",
+    "Ebuka",
+    "Kunle",
+    "Abubakar",
+    "Chinedu",
+    "Peter"
+   ],
+   "last": [
+    "Adeyemi",
+    "Okonkwo",
+    "Balogun",
+    "Eze",
+    "Ibrahim",
+    "Okafor",
+    "Adebayo",
+    "Nwosu",
+    "Bello",
+    "Olatunji",
+    "Chukwu",
+    "Danjuma",
+    "Ogundipe",
+    "Akande",
+    "Umeh",
+    "Adewale",
+    "Obi",
+    "Nnaji",
+    "Lawal",
+    "Salisu",
+    "Okoro",
+    "Afolabi",
+    "Bakare",
+    "Ojo",
+    "Garba"
+   ]
+  },
+  "GH": {
+   "name": "Ghana",
+   "first": [
+    "Kofi",
+    "Kwame",
+    "Yaw",
+    "Kwabena",
+    "Kojo",
+    "Fiifi",
+    "Nana",
+    "Ebo",
+    "Kweku",
+    "Kobina",
+    "Akwasi",
+    "Paa",
+    "Ekow"
+   ],
+   "last": [
+    "Mensah",
+    "Owusu",
+    "Asante",
+    "Boateng",
+    "Appiah",
+    "Darko",
+    "Agyei",
+    "Quaye",
+    "Ansah",
+    "Frimpong",
+    "Osei",
+    "Amoah",
+    "Tetteh",
+    "Acheampong",
+    "Sarpong"
+   ]
+  },
+  "SN": {
+   "name": "Senegal",
+   "first": [
+    "Moussa",
+    "Ousmane",
+    "Cheikh",
+    "Lamine",
+    "Babacar",
+    "Ibou",
+    "Mamadou",
+    "Aliou",
+    "Modou",
+    "Saliou"
+   ],
+   "last": [
+    "Ndiaye",
+    "Diallo",
+    "Sarr",
+    "Faye",
+    "Gueye",
+    "Cisse",
+    "Ba",
+    "Diop",
+    "Ndour",
+    "Mbaye",
+    "Seck",
+    "Thiam"
+   ]
+  },
+  "CM": {
+   "name": "Cameroon",
+   "first": [
+    "Samuel",
+    "Thierry",
+    "Andre",
+    "Jean",
+    "Pierre",
+    "Franck",
+    "Didier",
+    "Herve",
+    "Olivier",
+    "Paul",
+    "Gaetan",
+    "Yannick"
+   ],
+   "last": [
+    "Mbarga",
+    "Nkoulou",
+    "Fotso",
+    "Ekambi",
+    "Tchami",
+    "Abena",
+    "Ngando",
+    "Mbia",
+    "Essomba",
+    "Owona",
+    "Ateba",
+    "Ndongo"
+   ]
+  },
+  "CI": {
+   "name": "Cote d'Ivoire",
+   "first": [
+    "Yao",
+    "Kouame",
+    "Seydou",
+    "Amara",
+    "Wilfried",
+    "Serge",
+    "Arouna",
+    "Bakary",
+    "Ismael",
+    "Koffi"
+   ],
+   "last": [
+    "Kone",
+    "Kouassi",
+    "Bamba",
+    "Yapi",
+    "Gnagne",
+    "Traore",
+    "Ouattara",
+    "Coulibaly",
+    "Sangare",
+    "Diomande",
+    "Yao"
+   ]
+  },
+  "EG": {
+   "name": "Egypt",
+   "first": [
+    "Omar",
+    "Karim",
+    "Mahmoud",
+    "Youssef",
+    "Tarek",
+    "Mohamed",
+    "Ali",
+    "Amr",
+    "Ziad",
+    "Sherif"
+   ],
+   "last": [
+    "Hassan",
+    "Farouk",
+    "Soliman",
+    "Nabil",
+    "Mostafa",
+    "Gamal",
+    "Abdelaziz",
+    "Ragab",
+    "Fathy",
+    "Shawky",
+    "Saber",
+    "Ezzat"
+   ]
+  },
+  "MA": {
+   "name": "Morocco",
+   "first": [
+    "Yassine",
+    "Hamza",
+    "Anas",
+    "Ilias",
+    "Soufiane",
+    "Reda",
+    "Ayoub",
+    "Zakaria",
+    "Mehdi",
+    "Othmane",
+    "Badr",
+    "Adil"
+   ],
+   "last": [
+    "Benali",
+    "Alaoui",
+    "Idrissi",
+    "Tahiri",
+    "Amrani",
+    "Bennani",
+    "Ouazzani",
+    "Chraibi",
+    "Fassi",
+    "Berrada",
+    "Lahlou",
+    "Kettani"
+   ]
+  },
+  "ZA": {
+   "name": "South Africa",
+   "first": [
+    "Thabo",
+    "Sipho",
+    "Lebo",
+    "Bongani",
+    "Kagiso",
+    "Themba",
+    "Lwazi",
+    "Tumelo",
+    "Mandla",
+    "Neo",
+    "Siyabonga",
+    "Karabo"
+   ],
+   "last": [
+    "Mokoena",
+    "Dlamini",
+    "Nkosi",
+    "Khumalo",
+    "Mthembu",
+    "Sithole",
+    "Ndlovu",
+    "Mahlangu",
+    "Zulu",
+    "Molefe",
+    "Ngcobo",
+    "Radebe"
+   ]
+  },
+  "KE": {
+   "name": "Kenya",
+   "first": [
+    "Brian",
+    "Kevin",
+    "Otieno",
+    "Kiprop",
+    "Mwangi",
+    "Juma",
+    "Dennis",
+    "Collins",
+    "Kipchoge",
+    "Wafula",
+    "Ochieng"
+   ],
+   "last": [
+    "Omondi",
+    "Wanyama",
+    "Kariuki",
+    "Odhiambo",
+    "Kamau",
+    "Njoroge",
+    "Mutua",
+    "Kiptoo",
+    "Maina",
+    "Achieng",
+    "Wekesa",
+    "Barasa"
+   ]
+  },
+  "BR": {
+   "name": "Brazil",
+   "first": [
+    "Thiago",
+    "Rafael",
+    "Lucas",
+    "Mateus",
+    "Caio",
+    "Bruno",
+    "Diego",
+    "Felipe",
+    "Gabriel",
+    "Leandro",
+    "Rodrigo",
+    "Gustavo",
+    "Renan"
+   ],
+   "last": [
+    "Oliveira",
+    "Ferreira",
+    "Almeida",
+    "Ribeiro",
+    "Carvalho",
+    "Souza",
+    "Gomes",
+    "Martins",
+    "Araujo",
+    "Rocha"
+   ]
+  },
+  "AR": {
+   "name": "Argentina",
+   "first": [
+    "Facundo",
+    "Nicolas",
+    "Tomas",
+    "Agustin",
+    "Joaquin",
+    "Lautaro",
+    "Franco",
+    "Gonzalo",
+    "Ezequiel",
+    "Lucio",
+    "Bautista"
+   ],
+   "last": [
+    "Gomez",
+    "Fernandez",
+    "Romero",
+    "Acosta",
+    "Benitez",
+    "Sosa",
+    "Herrera",
+    "Aguirre",
+    "Molina",
+    "Ledesma",
+    "Quiroga"
+   ]
+  },
+  "ES": {
+   "name": "Spain",
+   "first": [
+    "Pablo",
+    "Sergio",
+    "Alvaro",
+    "Ivan",
+    "Hugo",
+    "Marcos",
+    "Javier",
+    "Raul",
+    "Daniel",
+    "Adrian",
+    "Mario",
+    "Ruben"
+   ],
+   "last": [
+    "Navarro",
+    "Moreno",
+    "Serrano",
+    "Ortega",
+    "Delgado",
+    "Castro",
+    "Gil",
+    "Prieto",
+    "Vidal",
+    "Cano",
+    "Herrero",
+    "Molina"
+   ]
+  },
+  "PT": {
+   "name": "Portugal",
+   "first": [
+    "Joao",
+    "Rui",
+    "Tiago",
+    "Nuno",
+    "Duarte",
+    "Goncalo",
+    "Diogo",
+    "Miguel",
+    "Pedro",
+    "Vasco"
+   ],
+   "last": [
+    "Santos",
+    "Pereira",
+    "Lopes",
+    "Matos",
+    "Fonseca",
+    "Costa",
+    "Rocha",
+    "Teixeira",
+    "Moreira",
+    "Cardoso",
+    "Barros"
+   ]
+  },
+  "FR": {
+   "name": "France",
+   "first": [
+    "Hugo",
+    "Theo",
+    "Maxime",
+    "Julien",
+    "Antoine",
+    "Yanis",
+    "Louis",
+    "Mathis",
+    "Enzo",
+    "Lucas",
+    "Clement",
+    "Bastien"
+   ],
+   "last": [
+    "Martin",
+    "Bernard",
+    "Durand",
+    "Lefevre",
+    "Moreau",
+    "Garnier",
+    "Petit",
+    "Roux",
+    "Fournier",
+    "Girard",
+    "Bonnet",
+    "Lambert"
+   ]
+  },
+  "GB": {
+   "name": "England",
+   "first": [
+    "Jack",
+    "Harry",
+    "Callum",
+    "Reece",
+    "Owen",
+    "Jamie",
+    "Liam",
+    "Connor",
+    "Ben",
+    "Ryan",
+    "Tom",
+    "Kieran"
+   ],
+   "last": [
+    "Walker",
+    "Hughes",
+    "Bennett",
+    "Turner",
+    "Fletcher",
+    "Marsh",
+    "Clarke",
+    "Wright",
+    "Hall",
+    "Wood",
+    "Shaw",
+    "Holmes"
+   ]
+  },
+  "DE": {
+   "name": "Germany",
+   "first": [
+    "Lukas",
+    "Jonas",
+    "Felix",
+    "Niklas",
+    "Tim",
+    "Leon",
+    "Moritz",
+    "Paul",
+    "Erik",
+    "Jannik",
+    "Florian",
+    "Max"
+   ],
+   "last": [
+    "Brandt",
+    "Keller",
+    "Vogel",
+    "Hartmann",
+    "Krause",
+    "Sommer",
+    "Weber",
+    "Wolf",
+    "Lange",
+    "Schulz",
+    "Fuchs",
+    "Brenner"
+   ]
+  },
+  "IT": {
+   "name": "Italy",
+   "first": [
+    "Marco",
+    "Luca",
+    "Matteo",
+    "Davide",
+    "Andrea",
+    "Simone",
+    "Lorenzo",
+    "Federico",
+    "Riccardo",
+    "Nicolo",
+    "Pietro",
+    "Tommaso"
+   ],
+   "last": [
+    "Russo",
+    "Ferrari",
+    "Esposito",
+    "Greco",
+    "Marino",
+    "Romano",
+    "Bruno",
+    "Galli",
+    "Costa",
+    "Fontana",
+    "Rinaldi"
+   ]
+  },
+  "NL": {
+   "name": "Netherlands",
+   "first": [
+    "Daan",
+    "Bram",
+    "Jesse",
+    "Sem",
+    "Ruben",
+    "Milan",
+    "Thijs",
+    "Lars",
+    "Stijn",
+    "Niels",
+    "Joost"
+   ],
+   "last": [
+    "de Jong",
+    "Bakker",
+    "Visser",
+    "Smit",
+    "Meijer",
+    "Mulder",
+    "van Dam",
+    "de Wit",
+    "Bos",
+    "Vos",
+    "Dekker",
+    "Jansen"
+   ]
+  },
+  "JP": {
+   "name": "Japan",
+   "first": [
+    "Haruto",
+    "Ren",
+    "Sota",
+    "Yuto",
+    "Kaito",
+    "Riku",
+    "Daiki",
+    "Takumi",
+    "Hiroto",
+    "Kenta",
+    "Shun"
+   ],
+   "last": [
+    "Sato",
+    "Takahashi",
+    "Watanabe",
+    "Ito",
+    "Kobayashi",
+    "Nakamura",
+    "Suzuki",
+    "Tanaka",
+    "Yamamoto",
+    "Kato",
+    "Yoshida",
+    "Matsuda"
+   ]
+  },
+  "KR": {
+   "name": "South Korea",
+   "first": [
+    "Min-jun",
+    "Ji-ho",
+    "Seo-jun",
+    "Do-yun",
+    "Hyun-woo",
+    "Jae-won",
+    "Woo-jin",
+    "Sung-min",
+    "Tae-hyun",
+    "Jun-ho",
+    "Dong-hyun",
+    "Ye-jun"
+   ],
+   "last": [
+    "Kim",
+    "Lee",
+    "Park",
+    "Choi",
+    "Jung",
+    "Kang",
+    "Yoon",
+    "Han",
+    "Shin",
+    "Oh",
+    "Lim",
+    "Seo"
+   ]
+  },
+  "US": {
+   "name": "USA",
+   "first": [
+    "Tyler",
+    "Jordan",
+    "Mason",
+    "Caleb",
+    "Logan",
+    "Chris",
+    "Brandon",
+    "Austin",
+    "Dylan",
+    "Noah",
+    "Ethan",
+    "Cole"
+   ],
+   "last": [
+    "Johnson",
+    "Miller",
+    "Davis",
+    "Carter",
+    "Brooks",
+    "Reed",
+    "Wilson",
+    "Thompson",
+    "Parker",
+    "Hayes",
+    "Bailey",
+    "Price"
+   ]
+  },
+  "MX": {
+   "name": "Mexico",
+   "first": [
+    "Diego",
+    "Emilio",
+    "Santiago",
+    "Ivan",
+    "Rodrigo",
+    "Jesus",
+    "Alejandro",
+    "Luis",
+    "Fernando",
+    "Ricardo",
+    "Hector",
+    "Raul"
+   ],
+   "last": [
+    "Hernandez",
+    "Ramirez",
+    "Cruz",
+    "Morales",
+    "Vargas",
+    "Reyes",
+    "Flores",
+    "Torres",
+    "Mendoza",
+    "Castillo",
+    "Ortiz",
+    "Guerrero"
+   ]
+  },
+  "CO": {
+   "name": "Colombia",
+   "first": [
+    "Juan",
+    "Camilo",
+    "Andres",
+    "Sebastian",
+    "Mateo",
+    "Jhon",
+    "Carlos",
+    "Felipe",
+    "Daniel",
+    "Esteban",
+    "Kevin"
+   ],
+   "last": [
+    "Restrepo",
+    "Mosquera",
+    "Valencia",
+    "Cardona",
+    "Zapata",
+    "Rios",
+    "Palacios",
+    "Murillo",
+    "Arango",
+    "Borja",
+    "Lozano"
+   ]
+  },
+  "TR": {
+   "name": "Turkey",
+   "first": [
+    "Emre",
+    "Kerem",
+    "Arda",
+    "Mert",
+    "Can",
+    "Ozan",
+    "Kaan",
+    "Baris",
+    "Ugur",
+    "Serkan",
+    "Efe"
+   ],
+   "last": [
+    "Yilmaz",
+    "Demir",
+    "Kaya",
+    "Aydin",
+    "Ozturk",
+    "Celik",
+    "Sahin",
+    "Kurt",
+    "Arslan",
+    "Dogan",
+    "Polat",
+    "Koc"
+   ]
+  },
+  "ML": {
+   "name": "Mali",
+   "first": [
+    "Adama",
+    "Sekou",
+    "Boubacar",
+    "Mamadou",
+    "Souleymane",
+    "Drissa",
+    "Hamidou",
+    "Yacouba"
+   ],
+   "last": [
+    "Keita",
+    "Coulibaly",
+    "Diarra",
+    "Sissoko",
+    "Toure",
+    "Konate",
+    "Dembele",
+    "Sidibe"
+   ]
+  },
+  "DZ": {
+   "name": "Algeria",
+   "first": [
+    "Nabil",
+    "Sofiane",
+    "Walid",
+    "Farid",
+    "Amine",
+    "Rachid",
+    "Karim",
+    "Yacine"
+   ],
+   "last": [
+    "Bensaid",
+    "Haddad",
+    "Belkacem",
+    "Zerrouki",
+    "Hamdani",
+    "Boudiaf",
+    "Larbi",
+    "Meziane"
+   ]
+  },
+  "TN": {
+   "name": "Tunisia",
+   "first": [
+    "Mohamed",
+    "Firas",
+    "Elyes",
+    "Anis",
+    "Yassine",
+    "Oussama",
+    "Hamza",
+    "Karim"
+   ],
+   "last": [
+    "Trabelsi",
+    "Ben Amor",
+    "Hamdi",
+    "Jebali",
+    "Gharbi",
+    "Mansouri",
+    "Zouari",
+    "Chebbi"
+   ]
+  },
+  "CD": {
+   "name": "DR Congo",
+   "first": [
+    "Arthur",
+    "Gael",
+    "Merveille",
+    "Jordan",
+    "Glody",
+    "Yannick",
+    "Tresor",
+    "Dieumerci"
+   ],
+   "last": [
+    "Mulumba",
+    "Kabongo",
+    "Mukendi",
+    "Ilunga",
+    "Kalonji",
+    "Tshimanga",
+    "Mbuyi",
+    "Lokonda"
+   ]
+  },
+  "ZM": {
+   "name": "Zambia",
+   "first": [
+    "Brian",
+    "Chanda",
+    "Mwila",
+    "Kelvin",
+    "Moses",
+    "Lameck",
+    "Boyd",
+    "Felix"
+   ],
+   "last": [
+    "Banda",
+    "Phiri",
+    "Mwape",
+    "Sakala",
+    "Tembo",
+    "Lungu",
+    "Mulenga",
+    "Chileshe"
+   ]
+  },
+  "UG": {
+   "name": "Uganda",
+   "first": [
+    "Emmanuel",
+    "Farouk",
+    "Khalid",
+    "Joseph",
+    "Isaac",
+    "Moses"
+   ],
+   "last": [
+    "Okello",
+    "Mukasa",
+    "Kizito",
+    "Ssekandi",
+    "Onyango",
+    "Wasswa",
+    "Nsubuga",
+    "Lwanga"
+   ]
+  },
+  "AO": {
+   "name": "Angola",
+   "first": [
+    "Manuel",
+    "Joao",
+    "Domingos",
+    "Antonio",
+    "Paulo",
+    "Mateus",
+    "Edson",
+    "Wilson"
+   ],
+   "last": [
+    "Dala",
+    "Carneiro",
+    "Gaspar",
+    "Mendes",
+    "Neto",
+    "Kiala",
+    "Cassule",
+    "Lutonda"
+   ]
+  },
+  "UY": {
+   "name": "Uruguay",
+   "first": [
+    "Sebastian",
+    "Agustin",
+    "Bruno",
+    "Martin",
+    "Gaston",
+    "Mauricio",
+    "Diego",
+    "Ignacio"
+   ],
+   "last": [
+    "Silveira",
+    "Pintos",
+    "Cabrera",
+    "Lemos",
+    "Viera",
+    "Techera",
+    "Barreto",
+    "Olivera"
+   ]
+  },
+  "CL": {
+   "name": "Chile",
+   "first": [
+    "Ignacio",
+    "Benjamin",
+    "Cristobal",
+    "Diego",
+    "Felipe",
+    "Nicolas",
+    "Pablo"
+   ],
+   "last": [
+    "Munoz",
+    "Rojas",
+    "Contreras",
+    "Soto",
+    "Espinoza",
+    "Fuentes",
+    "Vergara",
+    "Pizarro"
+   ]
+  },
+  "BE": {
+   "name": "Belgium",
+   "first": [
+    "Arnaud",
+    "Thomas",
+    "Jeremy",
+    "Wout",
+    "Maxim",
+    "Senne",
+    "Bert",
+    "Dries"
+   ],
+   "last": [
+    "Peeters",
+    "Janssens",
+    "Maes",
+    "Claes",
+    "Willems",
+    "Goossens",
+    "Wouters",
+    "Desmet"
+   ]
+  },
+  "HR": {
+   "name": "Croatia",
+   "first": [
+    "Luka",
+    "Ivan",
+    "Mateo",
+    "Josip",
+    "Ante",
+    "Marko",
+    "Domagoj",
+    "Nikola"
+   ],
+   "last": [
+    "Horvat",
+    "Kovacevic",
+    "Babic",
+    "Maric",
+    "Juric",
+    "Novak",
+    "Pavlovic",
+    "Knezevic"
+   ]
+  },
+  "RS": {
+   "name": "Serbia",
+   "first": [
+    "Nemanja",
+    "Dusan",
+    "Stefan",
+    "Aleksandar",
+    "Milos",
+    "Filip",
+    "Uros"
+   ],
+   "last": [
+    "Jovanovic",
+    "Petrovic",
+    "Nikolic",
+    "Markovic",
+    "Djordjevic",
+    "Stojanovic",
+    "Ilic",
+    "Milosevic"
+   ]
+  },
+  "PL": {
+   "name": "Poland",
+   "first": [
+    "Jakub",
+    "Kacper",
+    "Bartosz",
+    "Szymon",
+    "Mateusz",
+    "Kamil",
+    "Wojciech"
+   ],
+   "last": [
+    "Nowak",
+    "Kowalski",
+    "Wisniewski",
+    "Wojcik",
+    "Kaminski",
+    "Zielinski",
+    "Szymanski",
+    "Wozniak"
+   ]
+  },
+  "SE": {
+   "name": "Sweden",
+   "first": [
+    "Oscar",
+    "Viktor",
+    "Emil",
+    "Anton",
+    "Hampus",
+    "Isak",
+    "Linus",
+    "Gustav"
+   ],
+   "last": [
+    "Andersson",
+    "Johansson",
+    "Karlsson",
+    "Nilsson",
+    "Eriksson",
+    "Larsson",
+    "Olsson",
+    "Persson"
+   ]
+  },
+  "DK": {
+   "name": "Denmark",
+   "first": [
+    "Rasmus",
+    "Mikkel",
+    "Mads",
+    "Frederik",
+    "Kasper",
+    "Jonas",
+    "Andreas",
+    "Magnus"
+   ],
+   "last": [
+    "Jensen",
+    "Nielsen",
+    "Hansen",
+    "Pedersen",
+    "Kristensen",
+    "Madsen",
+    "Rasmussen",
+    "Sorensen"
+   ]
+  },
+  "NO": {
+   "name": "Norway",
+   "first": [
+    "Sander",
+    "Henrik",
+    "Even",
+    "Sindre",
+    "Tobias",
+    "Eirik",
+    "Kristian",
+    "Ola"
+   ],
+   "last": [
+    "Berg",
+    "Haugen",
+    "Hagen",
+    "Dahl",
+    "Lund",
+    "Solberg",
+    "Moen",
+    "Strand"
+   ]
+  },
+  "IE": {
+   "name": "Ireland",
+   "first": [
+    "Sean",
+    "Cian",
+    "Darragh",
+    "Conor",
+    "Eoin",
+    "Ciaran",
+    "Shane"
+   ],
+   "last": [
+    "Murphy",
+    "Kelly",
+    "Byrne",
+    "Ryan",
+    "Doyle",
+    "Gallagher",
+    "Brennan",
+    "Quinn"
+   ]
+  },
+  "CA": {
+   "name": "Canada",
+   "first": [
+    "Mark",
+    "Liam",
+    "Derek",
+    "Ryan",
+    "Ethan",
+    "Nathan",
+    "Owen",
+    "Justin"
+   ],
+   "last": [
+    "Tremblay",
+    "Gagnon",
+    "Roy",
+    "Cote",
+    "Fraser",
+    "MacDonald",
+    "Leblanc",
+    "Bouchard"
+   ]
+  },
+  "JM": {
+   "name": "Jamaica",
+   "first": [
+    "Andre",
+    "Dexter",
+    "Ricardo",
+    "Omar",
+    "Kevaughn",
+    "Tyrone",
+    "Devon",
+    "Marlon"
+   ],
+   "last": [
+    "Campbell",
+    "Brown",
+    "Williams",
+    "Grant",
+    "Reid",
+    "Francis",
+    "Morgan",
+    "Clarke"
+   ]
+  },
+  "AU": {
+   "name": "Australia",
+   "first": [
+    "Mitchell",
+    "Jackson",
+    "Riley",
+    "Harrison",
+    "Lachlan",
+    "Cooper",
+    "Aiden",
+    "Kye"
+   ],
+   "last": [
+    "Smith",
+    "Taylor",
+    "Anderson",
+    "Murray",
+    "Kelly",
+    "Harris",
+    "Robertson",
+    "Walsh"
+   ]
+  },
+  "GR": {
+   "name": "Greece",
+   "first": [
+    "Giorgos",
+    "Dimitris",
+    "Kostas",
+    "Nikos",
+    "Vangelis",
+    "Panagiotis",
+    "Christos",
+    "Stelios"
+   ],
+   "last": [
+    "Papadopoulos",
+    "Georgiou",
+    "Nikolaidis",
+    "Karagiannis",
+    "Vlachos",
+    "Pappas",
+    "Antoniou",
+    "Oikonomou"
+   ]
+  },
+  "CH": {
+   "name": "Switzerland",
+   "first": [
+    "Noah",
+    "Fabian",
+    "Silvan",
+    "Luca",
+    "Remo",
+    "Kevin",
+    "Cedric",
+    "Nico"
+   ],
+   "last": [
+    "Muller",
+    "Meier",
+    "Schmid",
+    "Keller",
+    "Huber",
+    "Steiner",
+    "Gerber"
+   ]
+  }
+ },
+ "weights": {
+  "NG": 20,
+  "GH": 6,
+  "SN": 4,
+  "CM": 4,
+  "CI": 4,
+  "EG": 3,
+  "MA": 3,
+  "ZA": 4,
+  "KE": 3,
+  "BR": 6,
+  "AR": 4,
+  "ES": 4,
+  "PT": 3,
+  "FR": 4,
+  "GB": 4,
+  "DE": 3,
+  "IT": 3,
+  "NL": 2,
+  "JP": 2,
+  "KR": 2,
+  "US": 2,
+  "MX": 2,
+  "CO": 2,
+  "TR": 2,
+  "ML": 1,
+  "DZ": 1,
+  "TN": 1,
+  "CD": 1,
+  "ZM": 1,
+  "UG": 1,
+  "AO": 1,
+  "UY": 1,
+  "CL": 1,
+  "BE": 1,
+  "HR": 1,
+  "RS": 1,
+  "PL": 1,
+  "SE": 1,
+  "DK": 1,
+  "NO": 1,
+  "IE": 1,
+  "CA": 1,
+  "JM": 1,
+  "AU": 1,
+  "GR": 1,
+  "CH": 1
+ }
+}

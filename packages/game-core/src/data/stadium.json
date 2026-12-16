@@ -1,0 +1,126 @@
+{
+  "tiers": [
+    {
+      "tier": 0,
+      "name": "Sunday Pitch",
+      "cost": 0,
+      "upkeep": 0,
+      "train": "1.0",
+      "regen": 0,
+      "coins": 0,
+      "capacity": 500
+    },
+    {
+      "tier": 1,
+      "name": "Local Ground",
+      "cost": 1500,
+      "upkeep": 75,
+      "train": "1.15",
+      "regen": 5,
+      "coins": 5,
+      "capacity": 2500
+    },
+    {
+      "tier": 2,
+      "name": "City Arena",
+      "cost": 5000,
+      "upkeep": 200,
+      "train": "1.35",
+      "regen": 10,
+      "coins": 10,
+      "capacity": 10000
+    },
+    {
+      "tier": 3,
+      "name": "Fourside Colosseum",
+      "cost": 12000,
+      "upkeep": 450,
+      "train": "1.65",
+      "regen": 15,
+      "coins": 20,
+      "capacity": 30000
+    },
+    {
+      "tier": 4,
+      "name": "Legends' Dome",
+      "cost": 25000,
+      "upkeep": 900,
+      "train": "2.0",
+      "regen": 20,
+      "coins": 30,
+      "capacity": 60000
+    }
+  ],
+  "decorations": [
+    {
+      "key": "ultras",
+      "name": "Ultras section",
+      "about": "A home end that never sits down. +5 fan energy at home.",
+      "price": 1500
+    },
+    {
+      "key": "flares",
+      "name": "Flares and smoke",
+      "about": "Coloured smoke in the ultras end. Needs ultras.",
+      "price": 900
+    },
+    {
+      "key": "flags",
+      "name": "Flags around the ground",
+      "about": "Club flags along every stand.",
+      "price": 400
+    },
+    {
+      "key": "banners",
+      "name": "Club banner",
+      "about": "Your club name across the main stand.",
+      "price": 300
+    },
+    {
+      "key": "lights",
+      "name": "Floodlights",
+      "about": "Night matches under the lights.",
+      "price": 1200
+    },
+    {
+      "key": "screen",
+      "name": "Big screen",
+      "about": "Live score and goal replays.",
+      "price": 2000
+    },
+    {
+      "key": "statue",
+      "name": "Legend statue",
+      "about": "Your greatest player, in gold, outside the ground.",
+      "price": 2500
+    },
+    {
+      "key": "drums",
+      "name": "Drums",
+      "about": "The ultras keep a beat. +2% home momentum. Needs ultras.",
+      "price": 250
+    }
+  ],
+  "pitchPatterns": [
+    {
+      "key": "stripes",
+      "name": "Stripes",
+      "price": 0
+    },
+    {
+      "key": "checks",
+      "name": "Checks",
+      "price": 500
+    },
+    {
+      "key": "diagonal",
+      "name": "Diagonal",
+      "price": 600
+    },
+    {
+      "key": "circles",
+      "name": "Circles",
+      "price": 800
+    }
+  ]
+}

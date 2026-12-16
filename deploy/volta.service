@@ -1,0 +1,24 @@
+# systemd service for the Fourside web server.
+# Copy to /etc/systemd/system/volta.service, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now volta
+#   journalctl -u volta -f        (to watch the log)
+[Unit]
+Description=Fourside web server
+After=network.target
+
+[Service]
+Type=simple
+User=volta
+WorkingDirectory=/home/volta/volta-web
+EnvironmentFile=/home/volta/volta-web/.env
+ExecStart=/usr/bin/node apps/server/src/index.js
+Restart=always
+RestartSec=3
+# the JSON database writes a lock file; give it time to close cleanly
+TimeoutStopSec=20
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

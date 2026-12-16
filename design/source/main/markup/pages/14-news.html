@@ -1,0 +1,62 @@
+<sc-if value="{{isNews}}" hint-placeholder-val="{{ false }}">
+<div class="sect">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px">
+<div><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 26px">News</h2><p style="margin: 4px 0 0; color: #A7B0C2; font-size: 14px">What's happening across every Fourside group: headlines, posts and polls.</p></div>
+<div style="display: flex; align-items: center; gap: 6px; padding: 4px; border: 1px solid rgba(255,255,255,.1); border-radius: 999px"><sc-for list="{{nwTabs}}" as="t" hint-placeholder-count="4"><button type="button" class="{{t.cls}}" onClick="{{t.pick}}">{{t.name}}</button></sc-for></div>
+</div>
+<sc-if value="{{hasLead}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 20px 28px; padding: 30px; background: linear-gradient(125deg, rgba(127,167,207,.16), rgba(20,26,38,.9) 55%)">
+<svg viewBox="0 0 200 120" style="position: absolute; right: -20px; top: -10px; width: 340px; opacity: .08" fill="none" stroke="#F1E6CF" stroke-width="1"><rect x="5" y="5" width="190" height="110"></rect><line x1="100" y1="5" x2="100" y2="115"></line><circle cx="100" cy="60" r="20"></circle></svg>
+<dc-import name="Badge" cfg="{{lead.badge}}" size="{{ 70 }}" uid="{{lead.uid}}" hint-size="70px,94px"></dc-import>
+<div style="flex: 1 1 320px; position: relative; display: flex; flex-direction: column; gap: 8px"><p class="lbl">Front page · {{lead.hypeT}}</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; line-height: 1.25">“{{lead.text}}”</div><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 13px; color: #A7B0C2"><span>{{lead.who}} · {{lead.club}} · {{lead.ago}} ago</span><button type="button" class="btn small" onClick="{{lead.repToggle}}">{{lead.repBtn}}</button></div></div>
+</div>
+</sc-if>
+<sc-if value="{{nwMsg}}" hint-placeholder-val="{{ false }}"><div style="padding: 12px 18px; border-radius: 12px; border: 1px solid rgba(241,230,207,.35); background: rgba(241,230,207,.06); color: #F1E6CF; font-size: 14px">{{nwMsg}}</div></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div class="card" style="display: flex; flex-direction: column; gap: 10px">
+<textarea aria-label="Write a post" value="{{nwDraft}}" onChange="{{setNwDraft}}" placeholder="Post something every Fourside group can read. Banter welcome." rows="3" style="resize: vertical; font: inherit; font-size: 14px; color: #EDEFF3; background: rgba(15,21,34,.8); border: 1px solid rgba(255,255,255,.16); border-radius: 12px; padding: 10px 14px"></textarea>
+<sc-if value="{{nwPoll}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 6px"><sc-for list="{{nwOptRows}}" as="o" hint-placeholder-count="2"><input type="text" value="{{o.v}}" onChange="{{o.set}}" placeholder="{{o.ph}}" style="font: inherit; font-size: 14px; color: #EDEFF3; background: rgba(15,21,34,.8); border: 1px solid rgba(255,255,255,.16); border-radius: 12px; padding: 10px 14px"></sc-for><sc-if value="{{canAddOpt}}" hint-placeholder-val="{{ true }}"><div><button type="button" class="btn small" onClick="{{addOpt}}">Add option</button></div></sc-if></div></sc-if>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px"><span style="display: flex; gap: 10px; align-items: center"><button type="button" class="btn small" onClick="{{togglePoll}}">{{pollBtn}}</button><span style="font-size: 12px; color: #7D879A">{{nwCount}}</span></span><button type="button" class="btn small solid" onClick="{{postNews}}">Post</button></div>
+</div>
+<sc-if value="{{nwIsPosts}}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{nwNoMine}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #A7B0C2">You haven't posted yet. Write something above.</div></sc-if>
+<sc-for list="{{nwPostsList}}" as="x" hint-placeholder-count="4"><div class="card" style="display: flex; gap: 14px; padding: 18px; animation: pagein .3s ease both">
+<button type="button" onClick="{{x.open}}" style="border: 0; background: none; padding: 0; cursor: pointer; align-self: flex-start"><dc-import name="Badge" cfg="{{x.badge}}" size="{{ 36 }}" uid="{{x.uid}}" hint-size="36px,48px"></dc-import></button>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 13px; color: #A7B0C2"><strong style="color: #EDEFF3; font-weight: 500">{{x.who}}</strong> · {{x.club}} · {{x.ago}}<sc-if value="{{x.front}}" hint-placeholder-val="{{ false }}"><span style="margin-left: 8px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #E2CB95">Front page</span></sc-if></div>
+<div style="font-size: 15px; line-height: 1.5">{{x.text}}</div>
+<sc-if value="{{x.hasPoll}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 6px"><sc-for list="{{x.pollRows}}" as="o" hint-placeholder-count="3"><button type="button" onClick="{{o.vote}}" style="position: relative; overflow: hidden; display: flex; justify-content: space-between; min-height: 40px; align-items: center; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: transparent; color: #EDEFF3; font: inherit; font-size: 14px; cursor: pointer"><span style="position: absolute; inset: 0 auto 0 0; width: {{o.w}}; background: {{o.bg}}; transition: width .4s ease"></span><span style="position: relative">{{o.o}}</span><span style="position: relative; color: #A7B0C2">{{o.pct}}</span></button></sc-for><span style="font-size: 12px; color: #7D879A">{{x.pollTotal}}</span></div></sc-if>
+<div style="display: flex; gap: 8px; align-items: center"><button type="button" class="{{x.hypeCls}}" onClick="{{x.hypeIt}}">{{x.hypeT}} · {{x.hypeLbl}}</button><button type="button" class="btn small" onClick="{{x.repToggle}}">💬 {{x.repBtn}}</button></div>
+<sc-if value="{{x.repShown}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 2px; padding-left: 14px; border-left: 2px solid rgba(241,230,207,.18); animation: pagein .3s ease both">
+<sc-if value="{{x.repMore}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #7D879A; padding-bottom: 4px">{{x.repMore}}</span></sc-if>
+<sc-for list="{{x.repList}}" as="r" hint-placeholder-count="3"><div style="display: flex; gap: 10px; padding: 8px 0"><button type="button" onClick="{{r.open}}" style="border: 0; background: none; padding: 0; cursor: pointer; align-self: flex-start"><dc-import name="Badge" cfg="{{r.badge}}" size="{{ 24 }}" uid="{{r.uid}}" hint-size="24px,32px"></dc-import></button><div style="flex: 1; min-width: 0"><div style="font-size: 12px; color: #A7B0C2"><strong style="color: #EDEFF3; font-weight: 500">{{r.who}}</strong> · {{r.club}} · {{r.ago}}</div><div style="font-size: 14px; line-height: 1.45">{{r.text}}</div></div></div></sc-for>
+<div style="display: flex; gap: 8px; padding-top: 6px"><input type="text" aria-label="Write a reply" value="{{x.repDraft}}" onChange="{{x.setRep}}" onKeyDown="{{x.repKey}}" placeholder="Reply…" style="flex: 1; min-width: 0; font: inherit; font-size: 14px; color: #EDEFF3; background: rgba(15,21,34,.8); border: 1px solid rgba(255,255,255,.16); border-radius: 999px; padding: 9px 16px"><button type="button" class="btn small solid" onClick="{{x.sendRep}}">Reply</button></div>
+</div>
+</sc-if>
+</div>
+</div></sc-for>
+</sc-if>
+<sc-if value="{{nwIsWire}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="display: flex; flex-direction: column; gap: 4px">
+<p class="lbl">The wire · automatic headlines</p>
+<sc-for list="{{wire}}" as="w" hint-placeholder-count="6"><div style="display: flex; gap: 14px; align-items: center; min-height: 52px; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px"><span style="width: 74px; flex: none; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #E2CB95">{{w.k}}</span><span>{{w.x}}</span></div></sc-for>
+</div>
+</sc-if>
+</div>
+<div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 20px">
+<div class="card" style="display: flex; flex-direction: column; gap: 10px">
+<p class="lbl">Live events</p>
+<sc-for list="{{events}}" as="e" hint-placeholder-count="4"><div style="display: flex; gap: 10px; align-items: flex-start; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.06)"><span style="width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: {{e.c}}; flex: none"></span><span style="font-size: 14px; flex: 1; min-width: 0">{{e.n}}<span style="display: block; font-size: 12px; color: #A7B0C2">{{e.x}}</span><sc-if value="{{e.hasOpts}}" hint-placeholder-val="{{ false }}"><span style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px"><sc-for list="{{e.opts}}" as="q" hint-placeholder-count="3"><button type="button" class="btn small" onClick="{{q.pick}}">{{q.t}}</button></sc-for></span></sc-if></span><sc-if value="{{e.hasAct}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn small solid" onClick="{{e.act}}">{{e.actText}}</button></sc-if></div></sc-for>
+<span style="font-size: 12px; color: #7D879A">Events pop up between 9 AM and 10 PM.</span>
+</div>
+<div class="card" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px">
+<p class="lbl" style="grid-column: 1 / -1">Today in Fourside</p>
+<sc-for list="{{todayNums}}" as="n" hint-placeholder-count="4"><div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px">{{n.v}}</div><div style="font-size: 12px; color: #A7B0C2">{{n.k}}</div></div></sc-for>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+

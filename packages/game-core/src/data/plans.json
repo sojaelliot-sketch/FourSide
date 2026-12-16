@@ -1,0 +1,242 @@
+{
+  "plans": [
+    {
+      "tier": 0,
+      "name": "Free",
+      "monthNaira": 0,
+      "yearNaira": 0,
+      "tag": "The full game. Every mode, every competition.",
+      "mostPicked": false
+    },
+    {
+      "tier": 1,
+      "name": "Club",
+      "monthNaira": 1500,
+      "yearNaira": 15000,
+      "tag": "Make the club truly yours.",
+      "mostPicked": false
+    },
+    {
+      "tier": 2,
+      "name": "Pro",
+      "monthNaira": 3500,
+      "yearNaira": 35000,
+      "tag": "For managers who trade, scout and compete.",
+      "mostPicked": true
+    },
+    {
+      "tier": 3,
+      "name": "Legend",
+      "monthNaira": 7500,
+      "yearNaira": 75000,
+      "tag": "Everything, unlimited, first in line.",
+      "mostPicked": false
+    }
+  ],
+  "table": [
+    {
+      "perk": "Play every mode: division, cups, tournaments, online, AI",
+      "byTier": [
+        "Yes",
+        "Yes",
+        "Yes",
+        "Yes"
+      ]
+    },
+    {
+      "perk": "Study opponent reports a day",
+      "byTier": [
+        "3",
+        "5",
+        "8",
+        "Unlimited"
+      ]
+    },
+    {
+      "perk": "Badge and kit designer",
+      "byTier": [
+        "Basic",
+        "Full",
+        "Full",
+        "Full + exclusive patterns"
+      ]
+    },
+    {
+      "perk": "Game plans to switch between",
+      "byTier": [
+        "A and B",
+        "A, B and C",
+        "A, B and C",
+        "A, B and C"
+      ]
+    },
+    {
+      "perk": "Player auctions (host and bid)",
+      "byTier": [
+        "Try once",
+        "Try once",
+        "Yes",
+        "Yes"
+      ]
+    },
+    {
+      "perk": "Apply a Study opponent plan",
+      "byTier": [
+        "150 MW",
+        "150 MW",
+        "150 MW",
+        "Free"
+      ]
+    },
+    {
+      "perk": "Balls and goal celebrations",
+      "byTier": [
+        "Buy in shop",
+        "Buy in shop",
+        "Buy in shop",
+        "All Legendary ones free"
+      ]
+    },
+    {
+      "perk": "Pitch and ball-trail styles",
+      "byTier": [
+        "No",
+        "No",
+        "Yes",
+        "Yes"
+      ]
+    },
+    {
+      "perk": "Market listings at once",
+      "byTier": [
+        "8",
+        "12",
+        "16",
+        "24"
+      ]
+    },
+    {
+      "perk": "Daily spins",
+      "byTier": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "perk": "Training sessions per player a day",
+      "byTier": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    {
+      "perk": "Metaworks every month",
+      "byTier": [
+        "No",
+        "1,000 MW",
+        "3,000 MW",
+        "8,000 MW"
+      ]
+    },
+    {
+      "perk": "Free packs",
+      "byTier": [
+        "No",
+        "No",
+        "1 Pro pack a month",
+        "1 Elite pack a month"
+      ]
+    },
+    {
+      "perk": "Daily reward bonus",
+      "byTier": [
+        "No",
+        "+10%",
+        "+20%",
+        "+30%"
+      ]
+    },
+    {
+      "perk": "Shop discount",
+      "byTier": [
+        "No",
+        "No",
+        "5%",
+        "10%"
+      ]
+    },
+    {
+      "perk": "Goal highlights after every match",
+      "byTier": [
+        "No",
+        "No",
+        "Yes",
+        "Yes"
+      ]
+    },
+    {
+      "perk": "Free rename each month (club, stadium or player)",
+      "byTier": [
+        "No",
+        "Yes",
+        "Yes",
+        "Yes"
+      ]
+    },
+    {
+      "perk": "Create a group",
+      "byTier": [
+        "6,000 MW",
+        "6,000 MW",
+        "3,000 MW",
+        "First one free"
+      ]
+    },
+    {
+      "perk": "Own more than one group",
+      "byTier": [
+        "No",
+        "No",
+        "No",
+        "Yes"
+      ]
+    },
+    {
+      "perk": "Host custom tournaments",
+      "byTier": [
+        "Try once",
+        "Try once",
+        "Try once",
+        "Yes"
+      ]
+    },
+    {
+      "perk": "Assistant tips during matches",
+      "byTier": [
+        "No",
+        "No",
+        "No",
+        "Yes"
+      ]
+    },
+    {
+      "perk": "Profile badge",
+      "byTier": [
+        "No",
+        "Club",
+        "Pro",
+        "Gold Legend"
+      ]
+    }
+  ],
+  "studyPerDay": [
+    3,
+    5,
+    8,
+    null
+  ]
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<title>Sign up · Fourside</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<link rel="stylesheet" href="/auth.css">
+</head>
+<body data-page="signup">
+<svg class="bg" id="scene" viewBox="-240 -100 960 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+<div class="shade" aria-hidden="true"></div>
+<div class="page">
+<a class="brand" href="/">FOURSIDE</a>
+<form class="card" novalidate>
+<h1>Create your club</h1>
+<p class="lead">It takes less than a minute.</p>
+<label>Club name
+<input name="clubName" required minlength="3" maxlength="24" autocomplete="organization" autofocus>
+</label>
+<label>Email
+<input name="email" type="email" required autocomplete="email" inputmode="email">
+</label>
+<label>Password
+<span class="pw"><input name="password" type="password" required minlength="8" autocomplete="new-password"><button type="button" aria-pressed="false">Show</button></span>
+<span class="hint">At least 8 characters.</span>
+</label>
+<p class="error" role="alert"></p>
+<p class="legal">By creating a club you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy</a> notes.</p>
+<button type="submit" class="go">Create club</button>
+<p class="switch">Already have a club? <a class="link" href="/login">Log in</a></p>
+</form>
+</div>
+<div class="leave" aria-hidden="true"></div>
+<script src="/scenes.js"></script>
+
+<script src="/auth.js"></script>
+</body>
+</html>

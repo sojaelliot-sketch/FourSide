@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F1522">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<title>Fourside · Owner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<link rel="stylesheet" href="/owner.css">
+</head>
+<body>
+<header class="o-top">
+  <a href="/game" class="o-word" aria-label="Back to the game menu">FOURSIDE</a>
+  <span class="o-badge">Owner</span>
+  <span class="o-updated" id="updated" aria-live="polite"></span>
+  <button class="o-btn o-ghost" id="refresh" type="button">Refresh</button>
+</header>
+<nav class="o-tabs" role="tablist" aria-label="Owner sections">
+  <button role="tab" aria-selected="true" data-tab="overview">Overview</button>
+  <button role="tab" aria-selected="false" data-tab="money">Money</button>
+  <button role="tab" aria-selected="false" data-tab="players">Players &amp; market</button>
+  <button role="tab" aria-selected="false" data-tab="codes">Redeem codes</button>
+  <button role="tab" aria-selected="false" data-tab="safety">Safety</button>
+  <button role="tab" aria-selected="false" data-tab="ai">AI managers</button>
+  <button role="tab" aria-selected="false" data-tab="bots">Bots &amp; jobs</button>
+</nav>
+
+<main class="o-main" id="main" aria-busy="true">
+  <!-- Overview -->
+  <section class="o-page" data-page="overview">
+    <div class="o-kpis" id="kpis"></div>
+    <div class="o-card o-wide">
+      <div class="o-head"><h2>This month against last month</h2><span class="o-note" id="cmp-note"></span></div>
+      <div class="o-scroll"><table class="o-table o-cmp" id="compare"></table></div>
+    </div>
+    <div class="o-card o-wide"><div class="o-head"><h2>Managers, last 30 days</h2></div><div class="chart" id="ch-managers"></div></div>
+    <div class="o-card"><div class="o-head"><h2>Matches by month</h2></div><div class="chart" id="ch-matches-m"></div></div>
+    <div class="o-card"><div class="o-head"><h2>New managers by month</h2></div><div class="chart" id="ch-signups-m"></div></div>
+    <div class="o-card"><div class="o-head"><h2>Plans</h2></div><div class="donut" id="pie-plans"></div></div>
+    <div class="o-card"><div class="o-head"><h2>Countries</h2></div><div class="donut" id="pie-countries"></div></div>
+    <div class="o-card"><div class="o-head"><h2>Match types</h2></div><div class="donut" id="pie-kinds"></div></div>
+    <div class="o-card"><div class="o-head"><h2>Lounge and News, last 30 days</h2></div><div class="chart" id="ch-community"></div></div>
+  </section>
+
+  <!-- Money -->
+  <section class="o-page" data-page="money" hidden>
+    <div class="o-kpis" id="kpis-money"></div>
+    <div class="o-card o-wide">
+      <div class="o-head"><h2>Money in circulation</h2><span class="o-pill" id="eco-level"></span></div>
+      <p class="o-lede" id="eco-verdict"></p>
+      <div class="o-kpis o-kpis-in" id="eco-kpis"></div>
+    </div>
+    <div class="o-card o-wide"><div class="o-head"><h2>MW in the game, last 30 days</h2></div><div class="chart" id="ch-supply"></div></div>
+    <div class="o-card o-wide"><div class="o-head"><h2>Economy growth, % a day</h2><span class="o-note">Above the line: more MW than the day before. Below: less.</span></div><div class="chart" id="ch-growth"></div></div>
+    <div class="o-card o-wide"><div class="o-head"><h2>Revenue by month (NGN)</h2><span class="o-note" id="rev-other"></span></div><div class="chart" id="ch-revenue"></div></div>
+    <div class="o-card"><div class="o-head"><h2>What people pay for</h2></div><div class="donut" id="pie-payments"></div></div>
+    <div class="o-card"><div class="o-head"><h2>Economy meter</h2></div><div id="meter"></div></div>
+    <div class="o-card o-wide"><div class="o-head"><h2>MW earned and spent, last 30 days</h2></div><div class="chart" id="ch-mw"></div></div>
+    <div class="o-card"><div class="o-head"><h2>Where MW comes from</h2></div><div class="donut" id="pie-sources"></div></div>
+    <div class="o-card"><div class="o-head"><h2>Where MW goes</h2></div><div class="donut" id="pie-sinks"></div></div>
+    <div class="o-card o-wide"><div class="o-head"><h2>Latest payments</h2></div><div class="o-scroll"><table class="o-table" id="payments"></table></div></div>
+  </section>
+
+  <!-- Players & market -->
+  <section class="o-page" data-page="players" hidden>
+    <div class="o-card o-wide">
+      <div class="o-head"><h2>Market balance bot</h2><button class="o-btn" id="bal-run" type="button">Check now</button></div>
+      <p class="o-lede" id="bal-reason"></p>
+      <div class="o-kpis o-kpis-in" id="bal-kpis"></div>
+      <div class="o-gauge" id="bal-gauge" aria-hidden="true"></div>
+      <p class="o-note">It only adds brand-new free agents with names nobody has, when the market is running low for the number of managers. It never gives players to clubs.</p>
+    </div>
+    <div class="o-card"><div class="o-head"><h2>Free agents by rarity</h2></div><div class="donut" id="pie-pool"></div></div>
+    <div class="o-card"><div class="o-head"><h2>Players at clubs by rarity</h2></div><div class="donut" id="pie-owned"></div></div>
+    <div class="o-card"><div class="o-head"><h2>How players move</h2></div><div class="donut" id="pie-transfers"></div></div>
+    <div class="o-card"><div class="o-head"><h2>Transfers, last 30 days</h2></div><div class="chart" id="ch-sales"></div></div>
+    <div class="o-card o-wide"><div class="o-head"><h2>Balance bot runs</h2></div><div class="o-scroll"><table class="o-table" id="bal-runs"></table></div></div>
+  </section>
+
+  <!-- Codes -->
+  <section class="o-page" data-page="codes" hidden>
+    <div class="o-card">
+      <div class="o-head"><h2>Make a code</h2></div>
+      <p class="o-note">Codes can only be made here. Managers type them in Plans on the game menu.</p>
+      <form class="o-form" id="code-form" autocomplete="off">
+        <label>Code <input name="code" required maxlength="20" placeholder="e.g. LAUNCH-500" pattern="[A-Za-z0-9-]{4,20}"></label>
+        <fieldset class="o-seg"><legend>It gives</legend>
+          <label><input type="radio" name="kind" value="mw" checked> MW</label>
+          <label><input type="radio" name="kind" value="plan"> A plan</label>
+        </fieldset>
+        <label data-for="mw">MW <input name="mw" type="number" min="1" max="50000" value="500"></label>
+        <label data-for="plan" hidden>Plan <select name="tier"><option value="1">Club</option><option value="2">Pro</option><option value="3">Legend</option></select></label>
+        <label data-for="plan" hidden>Days <input name="days" type="number" min="1" max="365" value="30"></label>
+        <label>How many people can use it <input name="maxUses" type="number" min="1" max="10000" value="100"></label>
+        <label>Ends (optional) <input name="expiresAt" type="date"></label>
+        <button class="o-btn o-primary" type="submit">Make code</button>
+        <p class="o-msg" id="code-msg" role="status"></p>
+      </form>
+    </div>
+    <div class="o-card o-wide"><div class="o-head"><h2>Your codes</h2></div><div class="o-scroll"><table class="o-table" id="codes"></table></div></div>
+  </section>
+
+  <!-- Safety -->
+  <section class="o-page" data-page="safety" hidden>
+    <div class="o-kpis" id="kpis-safety"></div>
+    <div class="o-card o-wide"><div class="o-head"><h2>Reports waiting</h2><span class="o-note">The referee bot handles most; these need you.</span></div><div id="reports"></div></div>
+    <div class="o-card"><div class="o-head"><h2>What the bots did</h2></div><div class="donut" id="pie-bots"></div></div>
+    <div class="o-card"><div class="o-head"><h2>Bot actions, last 30 days</h2></div><div class="chart" id="ch-bots"></div></div>
+    <div class="o-card o-wide"><div class="o-head"><h2>Bot flags</h2></div><div id="flags"></div></div>
+    <div class="o-card o-wide"><div class="o-head"><h2>Feedback</h2></div><div id="feedback"></div></div>
+  </section>
+
+  <!-- AI managers -->
+  <section class="o-page" data-page="ai" hidden>
+    <div class="o-card o-wide">
+      <div class="o-head"><h2>AI managers</h2><button class="o-btn" id="ai-all" type="button">Pause all</button></div>
+      <p class="o-lede" id="ai-lede"></p>
+      <div class="o-kpis o-kpis-in" id="ai-kpis"></div>
+      <p class="o-note">They sign in at their own times of day, play league and quick matches, train, buy and sell, chat in the Lounge and post after wins, with pauses like a person. They are left out of every other number on this page.</p>
+    </div>
+    <div class="o-card o-wide"><div class="o-head"><h2>The ten managers</h2></div><div class="o-scroll"><table class="o-table" id="ai-table"></table></div></div>
+    <div class="o-card o-wide"><div class="o-head"><h2>What they are doing</h2><span class="o-note" id="ai-upd"></span></div><ul class="o-feed" id="ai-feed"></ul></div>
+  </section>
+
+  <!-- Bots & jobs -->
+  <section class="o-page" data-page="bots" hidden>
+    <div class="o-card">
+      <div class="o-head"><h2>Announce to everyone online</h2></div>
+      <form class="o-form" id="announce-form">
+        <label>Message <textarea name="text" maxlength="300" rows="3" required placeholder="e.g. Golden Hour starts at 8 PM!"></textarea></label>
+        <button class="o-btn o-primary" type="submit">Send</button>
+        <p class="o-msg" id="announce-msg" role="status"></p>
+      </form>
+    </div>
+    <div class="o-card o-wide"><div class="o-head"><h2>Bots and scheduled jobs</h2></div><div class="o-scroll"><table class="o-table" id="jobs"></table></div></div>
+  </section>
+</main>
+<div class="o-tip" id="tip" role="tooltip" hidden></div>
+<script src="/owner.js"></script>
+</body>
+</html>
