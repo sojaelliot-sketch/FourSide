@@ -73,3 +73,22 @@ test('a team for the engine carries PlayStyles, chemistry and the captain', () =
   assert.ok(r.team.players.some((p) => p.pf && Object.keys(p.pf).length));
   assert.equal(r.team.players.find((p) => p.captain).id, 'o0');
 });
+
+test('understanding: the same four together build it, breaking them up lets it fade, and it lifts chemistry', () => {
+  const PS = require('../src/rules/playstyles');
+  const four = ['a', 'b', 'c', 'd'];
+  let bonds = {};
+  assert.equal(PS.understanding(four, bonds), 0);
+  for (let i = 0; i < 8; i++) bonds = PS.bondsAfter(bonds, four);
+  const half = PS.understanding(four, bonds);
+  for (let i = 0; i < 10; i++) bonds = PS.bondsAfter(bonds, four);
+  assert.ok(half > 40 && half < 70, 'about half after 8 games: ' + half);
+  assert.equal(PS.understanding(four, bonds), 100);
+  const swapped = ['a', 'b', 'c', 'e'];
+  const before = bonds['a|d'];
+  for (let i = 0; i < 12; i++) { bonds = PS.bondsAfter(bonds, swapped); if (i === 1) assert.ok(PS.understanding(swapped, bonds) < PS.understanding(four, bonds), 'the newcomer is still learning'); }
+  assert.ok(bonds['a|d'] < before && PS.understanding(four, bonds) < 100, 'd drifted from the others');
+  const players = four.map((id) => ({ id, pos: 'MID', chemistry: 0 }));
+  const lineup = { gk: 'a', outfield: ['b', 'c', 'd'] };
+  assert.ok(PS.chemistry(lineup, players, [], Date.now(), bonds).value > PS.chemistry(lineup, players, [], Date.now(), {}).value);
+});

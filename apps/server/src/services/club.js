@@ -97,10 +97,11 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
       const tier = plans.tierOf(club);
       return {
         club: db.clubs.ownerView(club),
-        plan: { tier, name: plans.NAMES[tier], tried: tried(club) },
-        players, academy: { level: club.academy.level, slots: C.academySlots(club.academy.level), nextCost: C.ACADEMY.COST[club.academy.level + 1] || null, scoutCost: C.ACADEMY.SCOUT_COST, prospects: academy },
+        plan: { tier, name: plans.NAMES[tier], tried: tried(club) }, theme: plans.themeOk(club, club.theme) ? club.theme : 'classic', themes: plans.THEMES.map((x) => ({ ...x, open: tier >= x.tier })),
+        players, academy: { level: club.academy.level, slots: C.academySlots(club.academy.level), nextCost: C.academyCost(club.academy.level + 1), scoutCost: C.scoutCost(), prospects: academy },
         squads: { slots: club.squads.slots, active: club.squads.active, usable: SQ.usableSquads(club, club.squads), list: club.squads.list.map((s, i) => ({ index: i, name: s.name, activePlan: s.activePlan })) },
-        lineup: sq.lineup, plans: sq.plans, activePlan: sq.activePlan, team: C.teamRating(sq.lineup, raw, t, ((C.FORMATION[((sq.plans || {})[sq.activePlan || 'A'] || {}).formation] || {}).spots || []).map((x) => x[0])),
+        lineup: sq.lineup, plans: sq.plans, activePlan: sq.activePlan, team: C.teamRating(sq.lineup, raw, t, ((C.FORMATION[((sq.plans || {})[sq.activePlan || 'A'] || {}).formation] || {}).spots || []).map((x) => x[0]), club.bonds || null),
+        luxuryPct: core.economyMeter.levers().luxuryPricePct,
         ground: { ...club.ground, upkeep: C.upkeepOf(club), next: C.stadiumUpgrade(club).ok ? C.stadiumUpgrade(club) : null, tiers: C.tiers, decorations: Object.values(C.DECO).map((d) => ({ ...d, price: economy.shopPrice(d.price, club) })), pitches: C.pitchPatterns.map((x) => ({ ...x, price: x.price ? economy.shopPrice(x.price, club) : 0, owned: !x.price || !!club.owned[`pitch:${x.key}`] })) },
         kits: club.kits, badge: club.badge, equipped: club.equipped, owned: club.owned,
         daily: { ...club.daily, canClaim: club.daily.streak.last !== today(), spinsLeft: spinsLeft(club) },
@@ -108,6 +109,13 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
         missions: club.missions, inventory: club.inventory, nextMatch: club.nextMatch, music: club.music,
         training: { perDay: plans.limit(club, 'trainingPerDay'), minCondition: C.TRAIN.MIN_CONDITION, tire: C.TRAIN.TIRE },
         wages: raw.reduce((s, p) => s + ((p.contract && p.contract.wage) || 0), 0),
+        // what 1,000 MW buys today, at live prices (Dogara: 1k MW must feel worth something)
+        mw1k: (() => { const pro = economy.shopPrice(core.market.PACKS.pro.cost, club), tc = C.trainCost({ stats: { pace: 60 }, level: 1 }, 'pace', false), sp = economy.shopPrice((core.data.shop.items.find((i) => i.key === 'spin') || { price: 300 }).price, club);
+          return [{ t: 'a Pro pack', mw: pro, n: Math.floor(1000 / pro) }, { t: 'training sessions', mw: tc, n: Math.floor(1000 / tc) }, { t: 'extra spins of the daily wheel', mw: sp, n: Math.floor(1000 / sp) }, { t: 'wins in division matches', mw: 80, n: Math.ceil(1000 / 80) }]; })(),
+        perks: (() => { const L = core.levels, lv = L.mgrLevel(club); return { level: lv, tier: L.tierOf(lv), tiers: L.TIERS, list: L.PERKS.map((p) => ({ level: p.level, key: p.key, name: p.name, about: p.about, on: lv >= p.level })) }; })(),
+        studyExtra: (club.inventory && club.inventory.scoutReports) || 0, studyPerDay: core.plans.limit(club, 'studyPerDay'), chantsLeft: core.match.chantsLeft(club, now()), chantsPerDay: core.plans.limit(club, 'chantsPerDay'),
+        levels: { manager: core.levels.levelOf(core.levels.managerXp(club, Object.keys(club.achievements || {}).length), 'manager'), team: core.levels.levelOf(core.levels.teamXp(club, tx.find('trophies', (x) => x.clubId === club.id)), 'team') },
+        wageWeek: { ...C.wageBill(raw.filter((p) => !p.academy), earned7Tx(tx, club.id, t), club.coins), next: new Date(wageNextAt(club, t)).toISOString() },
         today: today(),
       };
     });
@@ -156,11 +164,13 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
   });
 
   // ─── training, medical, contracts, morale ───
+  const mxpTx = (tx, id, n) => { const c = id && tx.get('clubs', id); if (c && c.accountId && n > 0) tx.update('clubs', id, { mxp: (c.mxp || 0) + n }); };   // manager XP (phase 9)
   const train = (account, { playerId, stat, elite }, key) => act(account, key, (tx, club) => {
     const p = playerOf(tx, club, playerId);
     const extra = p.extraTrainDay === today() ? p.extraTrainCount || 0 : 0;
     const r = must(C.train(club, p, { stat: stat || null, elite: !!elite, today: today(), rng, extra }));
     charge(tx, club, r.cost, 'training', { refType: 'player', refId: p.id });
+    mxpTx(tx, club.id, core.levels.MGR.train);
     tx.update('players', p.id, r.player);
     trackTx(tx, club.id, 'train');
     return { stat: r.stat, gain: r.gain, before: r.before, cap: r.cap, cost: r.cost, verdict: r.verdict, ovrBefore: r.ovrBefore, ovrAfter: r.ovrAfter, sessionsLeft: r.sessionsLeft, player: P.view(tx.get('players', p.id), now()) };
@@ -194,7 +204,7 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
   const academyScout = (account, _b, key) => act(account, key, (tx, club) => {
     const have = squadOf(tx, club.id, { academy: true }).length;
     if (have >= C.academySlots(club.academy.level)) fail('Your academy is full. Promote or release a prospect, or upgrade the academy.');
-    charge(tx, club, C.ACADEMY.SCOUT_COST, 'academy_scout');
+    charge(tx, club, C.scoutCost(), 'academy_scout');
     const p = roster.prospectTx(tx, club.id, club.academy.level, club.country, { academy: { since: new Date(now()).toISOString(), lastGrowth: new Date(now()).toISOString() } });
     return { prospect: P.view(p, now()), wonderkid: !!p.wonderkid };
   });
@@ -216,7 +226,7 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
   const academyUpgrade = (account, _b, key) => act(account, key, (tx, club) => {
     const lvl = club.academy.level;
     if (lvl >= 5) fail('Your academy is already world class (level 5).');
-    const cost = C.ACADEMY.COST[lvl + 1];
+    const cost = C.academyCost(lvl + 1);
     charge(tx, club, cost, 'academy_upgrade');
     tx.update('clubs', club.id, { academy: { ...club.academy, level: lvl + 1 } });
     return { level: lvl + 1, cost, slots: C.academySlots(lvl + 1) };
@@ -232,7 +242,7 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
 
   const buyDeco = (account, { key: deco }, key) => act(account, key, (tx, club) => {
     const r = must(C.canBuyDeco(club, deco));
-    const price = economy.shopPrice(r.price, club);
+    const price = economy.luxuryPrice(r.price, club);
     charge(tx, club, price, 'decoration', { refType: 'deco', refId: deco });
     tx.update('clubs', club.id, { ground: { ...club.ground, decos: [...club.ground.decos, deco] } });
     return { deco, price };
@@ -243,7 +253,7 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
     if (!pp) fail('No such pitch pattern.');
     const own = `pitch:${pitch}`;
     let price = 0;
-    if (pp.price > 0 && !club.owned[own]) { price = economy.shopPrice(pp.price, club); charge(tx, club, price, 'pitch_pattern'); }
+    if (pp.price > 0 && !club.owned[own]) { price = economy.luxuryPrice(pp.price, club); charge(tx, club, price, 'pitch_pattern'); }
     tx.update('clubs', club.id, { ground: { ...club.ground, pitch }, owned: { ...club.owned, ...(pp.price > 0 ? { [own]: true } : {}) } });
     return { pitch, price };
   });
@@ -278,7 +288,7 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
       if (!(style in SEAT_STYLES)) fail('No such seats.');
       const own = `seat:${style}`;
       let price = 0;
-      if (SEAT_STYLES[style] > 0 && !club.owned[own]) { price = economy.shopPrice(SEAT_STYLES[style], club); charge(tx, club, price, 'seats'); }
+      if (SEAT_STYLES[style] > 0 && !club.owned[own]) { price = economy.luxuryPrice(SEAT_STYLES[style], club); charge(tx, club, price, 'seats'); }
       const c2 = fresh(tx, club);
       tx.update('clubs', club.id, { ground: { ...c2.ground, seatStyle: style }, owned: { ...c2.owned, ...(SEAT_STYLES[style] > 0 ? { [own]: true } : {}) } });
       return { seatStyle: style, price };
@@ -305,6 +315,14 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
     return { badge: r.badge, price, freeTryUsed: !!r.viaFreeTry };
   });
 
+  /** The site theme (by plan). An unknown key or one above your plan is refused. */
+  const setTheme = (account, { theme }) => act(account, null, (tx, club) => {
+    const t = plans.THEMES.find((x) => x.key === theme);
+    if (!t) fail('No such theme.');
+    if (!plans.themeOk(club, theme)) fail(`${t.name} comes with the ${plans.NAMES[t.tier]} plan.`, 'plan_needed');
+    tx.update('clubs', club.id, { theme: t.key });
+    return { theme: t.key };
+  });
   const renameClub = (account, { name, short }, key) => act(account, key, (tx, club) => {
     const { cleanClubName } = require('@volta/db/src/clubs');
     const n = cleanClubName(name);
@@ -323,13 +341,15 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
   // ─── daily reward, spin, missions ───
   function spinsLeft(club) {
     const used = club.daily.spinDay === today() ? club.daily.spinsUsed : 0;
-    return Math.max(0, plans.limit(club, 'dailySpins') + (club.daily.extraSpins || 0) - used);
+    return Math.max(0, plans.limit(club, 'dailySpins') - used) + (club.daily.extraSpins || 0);   // the plan's spins first, then bought ones
   }
 
   const claimDaily = (account, _b, key) => act(account, key, (tx, club) => {
     const r = economy.claimDaily(club.daily.streak, today(), { savers: club.daily.savers, club });
     if (!r.ok) fail(r.reason);
+    r.coins = economy.scaledReward(r.coins);
     pay(tx, club, r.coins, 'daily');
+    mxpTx(tx, club.id, core.levels.MGR.daily);
     const inv = { ...club.inventory, packs: { ...club.inventory.packs } };
     if (r.pack) inv.packs[r.pack] = (inv.packs[r.pack] || 0) + 1;
     tx.update('clubs', club.id, { daily: { ...club.daily, streak: r.streak, savers: club.daily.savers - (r.usedSaver ? 1 : 0) }, inventory: inv });
@@ -342,7 +362,7 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
     const usedToday = club.daily.spinDay === today() ? club.daily.spinsUsed : 0;
     const base = plans.limit(club, 'dailySpins');
     const prize = SPIN.spin(rng);
-    const daily = { ...club.daily, spinDay: today(), spinsUsed: usedToday + 1, extraSpins: usedToday + 1 > base ? Math.max(0, (club.daily.extraSpins || 0) - 1) : club.daily.extraSpins || 0 };
+    const daily = { ...club.daily, spinDay: today(), spinsUsed: usedToday + 1, extraSpins: usedToday >= base ? Math.max(0, (club.daily.extraSpins || 0) - 1) : club.daily.extraSpins || 0 };
     tx.update('clubs', club.id, { daily });
     if (prize.coins) pay(tx, fresh(tx, club), prize.coins, 'spin');
     else if (/refill/.test(prize.label)) for (const p of squadOf(tx, club.id)) tx.update('players', p.id, { condition: 100 });
@@ -351,19 +371,20 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
     return { index: prize.index, label: prize.label, coins: prize.coins || 0, jackpot: !!prize.jackpot, spinsLeft: spinsLeft(fresh(tx, club)) };
   });
 
-  // Hustle: quick cash every 6 hours (60 to 120 MW).
+  // Hustle: quick cash every 6 hours (45 to 90 MW, so MW keeps its worth).
   const HUSTLE_EVERY = 6 * 3600_000;
   const hustleNext = (club) => (club.hustleAt ? Date.parse(club.hustleAt) + HUSTLE_EVERY : 0);
   const hustle = (account, _b, key) => act(account, key, (tx, club) => {
     const t = now(), next = hustleNext(club);
     if (next > t) { const m = Math.ceil((next - t) / 60_000); fail(`Your next hustle is ready in ${m >= 60 ? Math.floor(m / 60) + 'h ' : ''}${m % 60}m.`); }
-    const coins = 60 + Math.floor(rng() * 61);
+    const coins = Math.round(economy.scaledReward(45 + Math.floor(rng() * 46)) * (1 + core.levels.hustlePct(core.levels.mgrLevel(club)) / 100));
     pay(tx, club, coins, 'hustle');
     tx.update('clubs', club.id, { hustleAt: new Date(t).toISOString() });
     trackTx(tx, club.id, 'hustle');
     return { coins, next: new Date(t + HUSTLE_EVERY).toISOString() };
   });
 
+  // Buy manager XP (the + next to your Metaworks). The price follows the shop (plan discount, perks, the economy thermostat).
   const rerollMission = (account, { index }, key) => act(account, key, (tx, club) => {
     const m = missionsTx(tx, club);
     const i = Number(index);
@@ -383,10 +404,12 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
     const club = db.clubs.getClubForAccount(account.id);
     const data = core.data;
     const price = (p) => (club ? economy.shopPrice(p, club) : p);
+    const lux = (p) => (club ? economy.luxuryPrice(p, club) : p);
     return {
+      luxuryPct: core.economyMeter.levers().luxuryPricePct,
       items: data.shop.items.map((i) => ({ ...i, price: price(i.price), basePrice: i.price })),
-      balls: data.shop.balls.map((b) => ({ ...b, owned: club ? ST.owns(club, 'ball', b.k, ownedList(club, 'ball')) : b.price === 0, price: price(b.price) })),
-      celebrations: data.shop.celebrations.map((b) => ({ ...b, owned: club ? ST.owns(club, 'celebration', b.k, ownedList(club, 'celebration')) : b.price === 0, price: price(b.price) })),
+      balls: data.shop.balls.map((b) => ({ ...b, owned: club ? ST.owns(club, 'ball', b.k, ownedList(club, 'ball')) : b.price === 0, price: lux(b.price) })),
+      celebrations: data.shop.celebrations.map((b) => ({ ...b, owned: club ? ST.owns(club, 'celebration', b.k, ownedList(club, 'celebration')) : b.price === 0, price: lux(b.price) })),
       formations: data.tactics.formations.map((f) => ({ key: f.key, name: f.name, about: f.about, price: price(f.price), owned: club ? C.ownsTactic(club, 'formation', f.key) : f.price === 0 })),
       approaches: data.tactics.approaches.map((f) => ({ key: f.key, name: f.name, about: f.about, price: price(f.price), owned: club ? C.ownsTactic(club, 'approach', f.key) : f.price === 0 })),
       styles: data.tactics.styles.map((f) => ({ key: f.key, name: f.name, about: f.about, price: price(f.price), owned: club ? C.ownsTactic(club, 'style', f.key) : f.price === 0 })),
@@ -413,7 +436,7 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
     }
     if (kind === 'ball' || kind === 'celebration') {
       const r = must(ST.canBuy(club, kind, k, ownedList(club, kind)));
-      const price = economy.shopPrice(r.price, club);
+      const price = economy.luxuryPrice(r.price, club);
       charge(tx, club, price, `shop:${item}`);
       tx.update('clubs', club.id, { owned: { ...club.owned, [item]: true } });
       return { item, price };
@@ -421,7 +444,9 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
 
     const it = C.SHOP[k];
     if (!it) fail('No such item.');
-    const price = economy.shopPrice(it.price, club);
+    let price = economy.shopPrice(it.price, club);
+    // level 12 perk "Lungs of the stand": chant packs 20% off
+    if (k === 'chants' && core.levels.perksAt(core.levels.mgrLevel(club)).some((x) => x.key === 'chant3')) price = Math.round(price * 0.8);
     const p = it.target ? playerOf(tx, club, playerId) : null;
     const t = new Date(now()).toISOString();
     const pup = (patch) => tx.update('players', p.id, patch);
@@ -444,9 +469,8 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
         cup({ surgeryDay: today(), surgeries: used + 1 });
         break;
       }
-      case 'insurance': pup({ insuredUntil: new Date(now() + 86400_000).toISOString() }); break;
+      case 'insurance': if (p.insuredUntil && Date.parse(p.insuredUntil) > now()) fail(`${p.name} is already insured.`); pup({ insuredUntil: new Date(now() + 86400_000).toISOString() }); break;
       case 'seasonIns': pup({ insuredUntil: new Date(now() + 28 * 86400_000).toISOString() }); break;   // a season is 4 weeks until group 6 sets the calendar
-      case 'scout': inv({ scoutReports: (club.inventory.scoutReports || 0) + 1 }); break;
       case 'agent': inv({ agentPicks: (club.inventory.agentPicks || 0) + 1 }); break;
       case 'youth': {
         if (squadOf(tx, club.id, { academy: true }).length >= C.academySlots(club.academy.level)) fail('Your academy is full.');
@@ -464,6 +488,7 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
       case 'cRename': fail('Rename your club from Identity.', 'use_identity');
       case 'sRename': fail('Rename your ground from Stadium.', 'use_stadium');
       case 'spin': cup({ daily: { ...club.daily, extraSpins: (club.daily.extraSpins || 0) + 1 } }); break;
+      case 'chants': cup({ chants: core.match.chantsLeft(club) + 5 }); break;
       case 'reroll': inv({ rerolls: (club.inventory.rerolls || 0) + 1 }); break;
       case 'streak': cup({ daily: { ...club.daily, savers: (club.daily.savers || 0) + 1 } }); break;
       case 'slot': cup({ marketSlots: (club.marketSlots || 0) + 1 }); break;
@@ -558,6 +583,32 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
     });
   }
 
+  /** What the club earned in the last 7 days from matches, rewards and prizes (wages are capped by it). */
+  function earned7Tx(tx, clubId, t) {
+    const from = new Date(t - 7 * 86400_000).toISOString();
+    return tx.find('coinLedger', (r) => r.clubId === clubId && r.delta > 0 && r.createdAt >= from && C.WAGES.EARN.test(r.reason)).reduce((s, r) => s + r.delta, 0);
+  }
+  const wageNextAt = (club, t) => (club.wagesPaidAt ? Date.parse(club.wagesPaidAt) + 7 * 86400_000 : Date.parse(club.createdAt || new Date(t).toISOString()) + 7 * 86400_000);
+
+  /** Weekly wages (bot): the bill, capped at 30% of the week's match/reward income, and at what the club has. */
+  async function chargeWages() {
+    const t = now();
+    return db.store.transaction((tx) => {
+      let paid = 0, total = 0;
+      for (const c of tx.find('clubs', (x) => x.accountId && !x.ai)) {
+        if (wageNextAt(c, t) > t) continue;
+        const bill = C.wageBill(tx.find('players', (p) => p.clubId === c.id && !p.academy), earned7Tx(tx, c.id, t), c.coins);
+        if (bill.due > 0) {
+          addCoinsTx(tx, c.id, -bill.due, 'wages');
+          db.notifications.addTx(tx, c.accountId, { kind: 'club', title: 'Wages paid', body: `${bill.due.toLocaleString('en')} MW in wages this week` + (bill.due < bill.full ? ` (your bill is ${bill.full.toLocaleString('en')}, but wages never take more than 30% of what you earned this week).` : '.') });
+          total += bill.due; paid++;
+        }
+        tx.update('clubs', c.id, { wagesPaidAt: new Date(t).toISOString() });
+      }
+      return { paid, total };
+    });
+  }
+
   /** Monthly MW that comes with a plan (Club 1,000, Pro 3,000, Legend 8,000). */
   async function monthlyGrants() {
     const month = time.lagosMonth(now());
@@ -577,6 +628,7 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
     { name: 'recovery', everyMinutes: 30, about: 'Players get their energy back (3 points every 30 minutes, more with a bigger ground)', run: recoverAll },
     { name: 'academy-growth', at: '00:10', about: 'Youth prospects grow a little each day', run: growAcademies },
     { name: 'ground-upkeep', at: '00:20', about: 'Weekly ground upkeep; bonuses pause if unpaid', run: chargeUpkeep },
+    { name: 'wages', at: '00:25', about: 'Weekly wages, never more than 30% of the week\'s match income', run: chargeWages },
     { name: 'plan-grants', at: '00:30', about: 'Monthly MW for Club, Pro and Legend', run: monthlyGrants },
   ];
 
@@ -584,9 +636,9 @@ function createClubService({ db, roster, rng = Math.random, now = () => Date.now
     view, saveLineup, savePlan, usePlan, switchSquad, renameSquad, train, talk, renew, release,
     academyScout, academyPromote, academyRelease, academyUpgrade,
     stadiumUpgrade, buyDeco, setPitch, renameGround, setUltras, setSeats,
-    saveKits, saveBadge, renameClub, claimDaily, doSpin, hustle, rerollMission, shopView, buy, equip, finances,
+    saveKits, saveBadge, setTheme, renameClub, claimDaily, doSpin, hustle, rerollMission, shopView, buy, equip, finances,
     act, clubOf, squadOf, activeSquad, missionsTx,
-    trackTx, recoverAll, growAcademies, chargeUpkeep, monthlyGrants, jobs, ensureSetupTx,
+    trackTx, recoverAll, growAcademies, chargeUpkeep, chargeWages, monthlyGrants, jobs, ensureSetupTx,
   };
 }
 

@@ -13,7 +13,7 @@ function addCoinsTx(tx, clubId, delta, reason, { refType = null, refId = null } 
   const club = tx.get('clubs', clubId);
   if (!club) throw new Error(`No club ${clubId}`);
   const balance = club.coins + delta;
-  if (balance < 0) throw new GameError('not_enough_coins', 'Not enough coins.');
+  if (balance < 0) throw new GameError('not_enough_coins', `Not enough MW: this needs ${-delta} MW and you have ${club.coins} MW.`);
   // boughtUnspent: how much of the balance came from real money and is still there. Bets, gifts and
   // group banks take earned MW only (balance - boughtUnspent). Spending uses earned MW first.
   const bought = club.boughtUnspent || 0;

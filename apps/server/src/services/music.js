@@ -35,7 +35,9 @@ function createMusicService({ db, now = () => Date.now() }) {
       let n = 0;
       await db.store.transaction((tx) => {
         for (const x of list) {
-          if (tx.findOne('songs', (s) => s.file === x.file)) continue;
+          const had = tx.findOne('songs', (s) => s.file === x.file);
+          // the list wins on title and artist (fixes names in songs added before)
+          if (had) { if (had.title !== x.title || had.artist !== x.artist) tx.update('songs', had.id, { title: x.title, artist: x.artist }); continue; }
           const r = music.checkSong({ permission: 'Added by the owner from music/songs.json', ...x });
           if (!r.ok) continue;
           tx.insert('songs', newId(), r.song); n++;

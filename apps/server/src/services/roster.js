@@ -39,9 +39,11 @@ function createRosterService({ db, rng = Math.random, now = () => Date.now(), al
    * A brand-new free agent made by the market balance bot (allowed even with making off).
    * Unique name (checked against every player, and the database refuses a copy), straight into the pool.
    */
-  function freeAgentTx(tx, { rarity, role }, names = namesTx(tx)) {
-    const p = P.generate(rng, { rarity, role, isTaken: names.isTaken, age: [17, 33] });
-    const extra = core.playstyles.roll(rng, { rarity, pos: p.pos });
+  function freeAgentTx(tx, { rarity, role, pos = null, focus = null, favour = null }, names = namesTx(tx)) {
+    const p = P.generate(rng, { rarity, role, pos: pos || undefined, isTaken: names.isTaken, age: [17, 33] });
+    // the balance bot's scarcity design: stats tuned to his position and the stat the market lacks
+    if (pos && role !== 'goalkeeper') p.stats = core.balance.shapeStats(p.stats, pos, focus, rng);
+    const extra = core.playstyles.roll(rng, { rarity, pos: p.pos, favour });
     return insertTx(tx, { ...p, ...extra }, { clubId: null, madeBy: 'balance' }, names);
   }
   function starterTx(tx, clubId, country) {
@@ -61,7 +63,35 @@ function createRosterService({ db, rng = Math.random, now = () => Date.now(), al
    * One player from the pool: the rarity asked for (or the nearest one), keepers when asked.
    * Makes a new one only if the pool has nobody fitting and making is allowed. Returns null if neither.
    */
+  /** Today's Legendary release: how many reached managers, and the day's cap (scarce by supply). */
+  function legendTx(tx) {
+    const day = core.time.lagosDay(now());
+    const doc = tx.findOne('legendReleases', (d) => d.day === day);
+    const managers = tx.find('clubs', (c) => !c.ai && c.accountId).length;
+    return { day, doc, released: doc ? doc.released : 0, cap: core.balance.legendRelease(managers) };
+  }
+  function countLegendTx(tx, L) {
+    if (L.doc) tx.update('legendReleases', L.doc.id, { released: L.released + 1 });
+    else tx.insert('legendReleases', L.day, { day: L.day, released: 1 });
+  }
+
   function drawTx(tx, { rarity = 'Common', role = null, exclude = new Set() } = {}, names = null) {
+    if (rarity === 'Legendary') {
+      const L = legendTx(tx);
+      if (L.released >= L.cap) return drawTx(tx, { rarity: 'Elite', role, exclude }, names);
+      const p = drawPlainTx(tx, { rarity, role, exclude }, names);
+      if (p && p.rarity === 'Legendary') countLegendTx(tx, L);
+      return p;
+    }
+    const p = drawPlainTx(tx, { rarity, role, exclude }, names);
+    if (p && p.rarity === 'Legendary') {   // an Elite roll fell through to Legendary: counts too, unless the day is spent
+      const L = legendTx(tx);
+      if (L.released >= L.cap) return drawPlainTx(tx, { rarity: 'Rare', role, exclude }, names);
+      countLegendTx(tx, L);
+    }
+    return p;
+  }
+  function drawPlainTx(tx, { rarity = 'Common', role = null, exclude = new Set() } = {}, names = null) {
     const order = { Common: ['Common', 'Rare'], Rare: ['Rare', 'Common', 'Elite'], Elite: ['Elite', 'Rare', 'Legendary'], Legendary: ['Legendary', 'Elite'] }[rarity] || ['Common'];
     const tryRarity = (r) => poolTx(tx, (p) => p.rarity === r && !exclude.has(p.id) && (!role || p.role === role));
     let pick = tryRarity(rarity);
@@ -76,6 +106,7 @@ function createRosterService({ db, rng = Math.random, now = () => Date.now(), al
    * Clears his lock, captaincy and chemistry, keeps his story (history), and takes him out of the
    * old club's lineups, putting the best fit in his place.
    */
+  const mxpTx = (tx, id, n) => { const c = id && tx.get('clubs', id); if (c && c.accountId && n > 0) tx.update('clubs', id, { mxp: (c.mxp || 0) + n }); };   // manager XP (phase 9)
   function moveTx(tx, playerId, toClubId, { via, price = 0 } = {}) {
     const p = tx.get('players', playerId);
     if (!p) throw new GameError('no_player', 'That player is gone.');
@@ -88,6 +119,8 @@ function createRosterService({ db, rng = Math.random, now = () => Date.now(), al
       ...(toClubId ? { releasedFrom: null } : { releasedFrom: from }),
     });
     if (from) dropFromSquadsTx(tx, from, p.id);
+    if (toClubId && ['house', 'listing', 'agent', 'auction', 'offer'].includes(via)) mxpTx(tx, toClubId, core.levels.MGR.sign);
+    if (from && price > 0 && ['listing', 'offer', 'auction', 'quick_sell'].includes(via)) mxpTx(tx, from, core.levels.MGR.sell);
     tx.insert('sales', newId(), { playerId: p.id, fromClubId: from, toClubId: toClubId || null, price, via, name: p.name, rarity: p.rarity, pos: p.pos, ovr: P.ovr(p), value: P.value(p) });
     return tx.get('players', p.id);
   }
@@ -152,9 +185,9 @@ function createRosterService({ db, rng = Math.random, now = () => Date.now(), al
         if (seen.has(k)) dupes++; else seen.set(k, p.id);
         if (p.clubId && !clubs.has(p.clubId)) { tx.update('players', p.id, { clubId: null, lock: null, captain: false }); orphans++; }
         if (p.lock) {
-          const coll = { listing: 'listings', auction: 'auctions', agent: 'clubs' }[p.lock.kind];
+          const coll = { listing: 'listings', auction: 'auctions', agent: 'clubs', loan: 'loans' }[p.lock.kind];
           const rec = tx.get(coll, p.lock.id);
-          const live = rec && (p.lock.kind === 'listing' ? rec.status === 'active' : p.lock.kind === 'auction' ? ['gathering', 'live'].includes(rec.status) : rec.agent && rec.agent.playerId === p.id && rec.agent.status === 'open');
+          const live = rec && (p.lock.kind === 'listing' ? rec.status === 'active' : p.lock.kind === 'auction' ? ['gathering', 'live'].includes(rec.status) : p.lock.kind === 'loan' ? ['active', 'overdue'].includes(rec.status) : rec.agent && rec.agent.playerId === p.id && rec.agent.status === 'open');
           if (!live) { tx.update('players', p.id, { lock: null }); staleLocks++; }
         }
       }
@@ -164,7 +197,7 @@ function createRosterService({ db, rng = Math.random, now = () => Date.now(), al
   }
 
   return {
-    namesTx, newPlayerTx, freeAgentTx, starterTx, prospectTx, poolTx, drawTx, moveTx, dropFromSquadsTx, audit, load,
+    namesTx, legendTx, newPlayerTx, freeAgentTx, starterTx, prospectTx, poolTx, drawTx, moveTx, dropFromSquadsTx, audit, load,
     setMaking: (on) => { making = !!on; }, making: () => making,
     jobs: [{ name: 'roster-audit', everyMinutes: 60, about: 'Roster bot: no player twice, every player has one home', run: () => audit() }],
   };

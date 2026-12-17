@@ -6,12 +6,39 @@
 <div><p class="lbl">Metaworks</p><h2 style="margin: 4px 0 0; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 26px">Top up your club</h2><p style="margin: 4px 0 0; font-size: 14px; color: #A7B0C2">You have {{balanceText}} MW. Use it for packs, transfers, training and your stadium.</p></div>
 <button type="button" class="btn small" onClick="{{closeBuy}}">Close</button>
 </div>
+<sc-if value="{{xpOn}}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px"><button type="button" class="{{buyMwCls}}" onClick="{{buyTabMw}}">Metaworks</button><button type="button" class="{{buyXpCls}}" onClick="{{buyTabXp}}">XP and perks</button><button type="button" class="{{buyStCls}}" onClick="{{buyTabSt}}">Studies</button></div></sc-if>
+<sc-if value="{{buyMw}}" hint-placeholder-val="{{ true }}">
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
 <sc-for list="{{bundles}}" as="b" hint-placeholder-count="4"><button type="button" class="{{b.cls}}" onClick="{{b.pick}}" style="gap: 2px"><span style="font-size: 12px; color: #F1E6CF; min-height: 18px">{{b.tag}}</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 24px">{{b.amt}} MW</span><span style="font-size: 13px; color: #A7B0C2">{{b.price}}</span></button></sc-for>
 </div>
+<sc-if value="{{mwWorth}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; color: #A7B0C2">{{mwWorth}}</p></sc-if>
 <button type="button" class="btn solid" onClick="{{payBuy}}">{{payText}}</button>
 <sc-if value="{{buyNote}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; color: #F1E6CF; text-align: center">{{buyNote}}</p></sc-if>
 <div style="border-top: 1px solid rgba(255,255,255,.08); padding-top: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; color: #A7B0C2"><span>Or earn it free: daily reward, salary, hustle and work.</span><button type="button" class="btn small" onClick="{{buyToMoney}}">Ways to earn</button></div>
+</sc-if>
+<sc-if value="{{buyXpTab}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 16px; animation: pagein .3s ease both">
+<div style="display: flex; align-items: center; gap: 16px"><div style="width: 64px; height: 64px; flex: none; border-radius: 50%; border: 2px solid {{lvColor}}; display: grid; place-items: center; font-family: 'Space Grotesk', sans-serif; font-size: 26px; color: {{lvColor}}; box-shadow: 0 0 22px {{lvColor}}33">{{lvNum}}</div>
+<div style="flex: 1; min-width: 0"><div style="font-size: 15px">Manager level {{lvNum}} · {{lvTitle}} <span style="color: {{lvColor}}; font-size: 12px">· {{lvTier}}</span></div><span class="bar" style="display: block; margin: 8px 0 6px"><i style="width: {{lvPct}}%; background: {{lvColor}}"></i></span><div style="font-size: 12px; color: #A7B0C2">{{lvSub}}</div></div></div>
+<p style="margin: 0; font-size: 13px; color: #A7B0C2">{{lvNext}}</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px">
+<sc-for list="{{xpPacks}}" as="b" hint-placeholder-count="5"><button type="button" class="{{b.cls}}" onClick="{{b.pick}}" style="gap: 2px"><span style="font-size: 12px; color: #F1E6CF; min-height: 18px">{{b.tag}}</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px">{{b.amt}}</span><span style="font-size: 13px; color: #A7B0C2">{{b.price}}</span></button></sc-for>
+</div>
+<button type="button" class="btn solid" onClick="{{xpPay}}">{{xpPayText}}</button>
+<sc-if value="{{xpNote}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; color: #F1E6CF; text-align: center">{{xpNote}}</p></sc-if>
+<p class="lbl" style="margin: 4px 0 0">Colours as you climb</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{tierRows}}" as="t" hint-placeholder-count="7"><span class="chip" style="border-color: {{t.col}}; color: {{t.col}}; opacity: {{t.on}}">{{t.name}} · {{t.lv}}</span></sc-for></div>
+<p class="lbl" style="margin: 4px 0 0">Perks</p>
+<div style="display: flex; flex-direction: column; gap: 10px"><sc-for list="{{perkRows}}" as="r" hint-placeholder-count="6"><div style="display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: center; opacity: {{r.op}}"><span style="font-size: 12px; color: {{r.col}}; font-variant-numeric: tabular-nums">{{r.lv}}</span><div style="min-width: 0"><div style="font-size: 14px">{{r.name}}</div><div style="font-size: 12px; color: #A7B0C2">{{r.about}}</div></div><span style="font-size: 11px; color: {{r.col}}">{{r.state}}</span></div></sc-for></div>
+</div></sc-if>
+<sc-if value="{{buyStTab}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 16px; animation: pagein .3s ease both">
+<div><div style="font-size: 15px">Study opponent</div><p style="margin: 4px 0 0; font-size: 13px; color: #A7B0C2">{{stLine}}</p></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px">
+<sc-for list="{{stPacks}}" as="b" hint-placeholder-count="4"><button type="button" class="{{b.cls}}" onClick="{{b.pick}}" style="gap: 2px"><span style="font-size: 12px; color: #F1E6CF; min-height: 18px">{{b.tag}}</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px">{{b.amt}}</span><span style="font-size: 13px; color: #A7B0C2">{{b.price}}</span></button></sc-for>
+</div>
+<button type="button" class="btn solid" onClick="{{stPay}}">{{stPayText}}</button>
+<sc-if value="{{stNote}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; color: #F1E6CF; text-align: center">{{stNote}}</p></sc-if>
+<p style="margin: 0; font-size: 12px; color: #A7B0C2">Extra Studies never expire. They are used only after your daily ones run out.</p>
+</div></sc-if>
 </div>
 </div>
 </sc-if>

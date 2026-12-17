@@ -57,3 +57,7 @@ html{scrollbar-color:#3A4660 #0F1522;scrollbar-width:thin}
 ::-webkit-scrollbar-thumb{background:#3A4660;border-radius:999px;border:2px solid #0F1522}
 ::-webkit-scrollbar-thumb:hover{background:#F1E6CF}
 ::-webkit-scrollbar-corner{background:#0F1522}
+.card label .opt{color:#6F7890;font-size:12px}
+.beta{margin:-6px 0 0;padding:12px 14px;border:1px solid rgba(226,203,149,0.35);border-radius:12px;background:rgba(226,203,149,0.07);color:var(--muted);font-size:13px;line-height:1.5}
+.beta b{color:#E2CB95;font-weight:500}
+.beta i{font-style:normal;color:var(--ink)}

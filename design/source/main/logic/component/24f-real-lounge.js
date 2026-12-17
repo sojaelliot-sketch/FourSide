@@ -57,12 +57,13 @@
           name: pr.club, club: pr.voltaId + (pr.group ? ' · ' + pr.group.name : ''), div: DIV(pr.tier), status: pr.status, dot: STATUS_DOT[pr.status] || STATUS_DOT.Offline,
           rating: fmt(pr.rating || 0), form: hist.slice(0, 5).map(res).join(' ') || '—', streak, joined: day(pr.since), gf: pr.goals, ga: pr.goalsAgainst || 0,
           h2h: pr.headToHead ? pr.headToHead.won + 'W ' + pr.headToHead.drawn + 'D ' + pr.headToHead.lost + 'L' : '—', badge: bOf(pr.badge, pr.club),
-          recent: hist.slice(0, 5).map((h) => { const r = res(h); return { res: r, opp: h.opponent, score: h.score.join('-'), kind: kindOf(h.kind), bg: RES_BG[r][0], fg: RES_BG[r][1] }; }),
+          recent: hist.slice(0, 5).map((h) => { const r = res(h); return { res: r, opp: h.opponent, score: h.score.join('-'), kind: h.final ? 'Final' : kindOf(h.kind), bg: RES_BG[r][0], fg: RES_BG[r][1], canWatch: !!(h.replay && h.id), watch: () => { this.setState({ mgrOpenId: null }); REAL.api('/api/matches/replay?id=' + encodeURIComponent(h.id)).then((d) => this.realOpenMatch({ status: 'live', id: h.id, online: false }, { label: 'Replay · ' + pr.club + ' vs ' + h.opponent, replay: d }), (e) => REAL.toast((e && e.message) || 'That replay is gone.')); } }; }),
           records: [{ name: 'All games', wdl: rec.wins + 'W ' + rec.draws + 'D ' + rec.losses + 'L', pct: played ? Math.round((rec.wins / played) * 100) + '%' : '—' }]
             .concat(Object.entries(byKind).map(([k, o]) => { const n = o.W + o.D + o.L; return { name: k + ' · last 10', wdl: o.W + 'W ' + o.D + 'D ' + o.L + 'L', pct: Math.round((o.W / n) * 100) + '%' }; })),
+          hasLv: !!pr.levels, lvls: pr.levels ? [['Manager', pr.levels.manager], ['Team', pr.levels.team]].map(([n, l]) => ({ name: n, lv: 'Lv ' + l.level + ' · ' + l.title, pct: l.pct + '%', sub: l.max ? fmt(l.xp) + ' XP · max' : fmt(l.xp) + ' XP · ' + fmt(l.toNext) + ' to Lv ' + (l.level + 1) })) : [],
           trophyList: pr.trophies.map((t) => ({ name: t.name, when: day(t.at) })), noTrophies: !pr.trophies.length,
           squad: theirs.map((p) => ({ name: p.name + (p.captain ? ' (C)' : ''), pos: p.pos, ovr: p.ovr, rarity: p.rarity, rc: RC[p.rarity], value: fmt(p.value) })),
-        } : { name: 'Loading…', club: '', div: '', status: '', dot: STATUS_DOT.Offline, rating: '', form: '', streak: '', joined: '', gf: '', ga: '', h2h: '', badge: s.badge, recent: [], records: [], trophyList: [], noTrophies: false, squad: [] },
+        } : { name: 'Loading…', club: '', div: '', status: '', dot: STATUS_DOT.Offline, rating: '', form: '', streak: '', joined: '', gf: '', ga: '', h2h: '', badge: s.badge, recent: [], records: [], hasLv: false, lvls: [], trophyList: [], noTrophies: false, squad: [] },
         mcNotMe: !!profId && profId !== myId,
         mcChallenge: () => { if (!pr) return; const st = frRel(pr.clubId); if (st !== 'friends') { this.setState({ mcNote: 'You can only challenge friends. Send ' + pr.club + ' a friend request first, and challenge them once they accept.' }); return; } if (pr.status === 'Offline') { this.setState({ mcNote: pr.club + ' is offline. Challenges go to friends who are online.' }); return; } goPlayWith(pr.clubId); },
         mcOffer: () => { if (!pr) return; this.setState({ mgrOpenId: null, page: 'lounge', lgTab: 'offers', ofMgr: pr.clubId, ofTheir: null }); },
@@ -75,7 +76,7 @@
 
       // friends
       const fq = s.frQuery.trim().toLowerCase().replace(/^#/, '');
-      const fCard = (c, st, key) => ({ name: c.name, club: c.rank || 'Manager', vid: c.voltaId, div: c.rank || '', status: c.online ? 'Online' : 'Offline', dot: c.online ? STATUS_DOT.Online : STATUS_DOT.Offline, badge: bOf(c.badge, c.name), uid: key + c.clubId,
+      const fCard = (c, st, key) => ({ name: c.name, club: c.mmr ? 'rating ' + fmt(c.mmr) : c.rank || 'Manager', vid: String(c.voltaId || '').replace('-', '\u2011'), div: c.rank || '', status: c.online ? 'Online' : 'Offline', dot: c.online ? STATUS_DOT.Online : STATUS_DOT.Offline, badge: bOf(c.badge, c.name), uid: key + c.clubId,
         btn: FRB[st][0], btnCls: FRB[st][1], act: () => (st === 'none' ? askFriend(c.clubId, 'frMsg') : st === 'asked_you' ? answerFriend(c.clubId, true, 'frMsg') : null), open: openMgr(c.clubId) });
       const sugg = mgrs.filter((m) => frStatus(m.clubId) === 'none').slice(0, 8).map((m) => ({ clubId: m.clubId, name: m.club, voltaId: m.voltaId, rank: DIV(m.tier), online: m.status !== 'Offline', badge: m.badge }));
       const found = fq && s.rFrSearch ? s.rFrSearch.results : [];
@@ -180,7 +181,7 @@
           pick: () => {
             if (s.subTier === p.k) { lsay('plansMsg', 'This is your plan.'); return; }
             if (p.k === 0) { lsay('plansMsg', 'Your plan runs to the end of what you paid for, then you go back to Free.'); return; }
-            if (!pay || !pay.open) { lsay('plansMsg', 'Plans can be bought soon. Payments are not switched on yet.'); return; }
+            if (!pay || !pay.open) { lsay('plansMsg', p.name + ' can be bought soon: payments are not switched on yet. Every paid feature still gives you one free try.'); return; }
             REAL.api('/api/pay/start', { product: 'plan:' + p.k + ':month' }, { idem: true }).then((r) => { location.href = r.url; }, (e) => lsay('plansMsg', e.message));
           } })),
         plansTail: pay && pay.plan && pay.plan.until ? 'Your ' + pay.plan.name + ' plan runs until ' + day(pay.plan.until) + '.' : '',

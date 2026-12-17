@@ -2,6 +2,7 @@
 module.exports = ({ comps }) => {
   const post = (fn, max = 60, key = 'comps') => ({ limit: { key, max, windowMs: 60_000 }, handler: ({ account, body, idemKey }) => fn(account, body || {}, idemKey) });
   return {
+    'GET /api/comps/play': { handler: ({ account }) => comps.playCards(account) },
     'GET /api/comps': { handler: ({ account, url }) => comps.overview(account, Object.fromEntries(url.searchParams)) },
     'POST /api/comps/ready': post(comps.ready, 30, 'comps-ready'),
     'POST /api/comps/simulate': post(comps.simulateNow, 20, 'comps-sim'),

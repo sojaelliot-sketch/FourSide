@@ -12,8 +12,8 @@ test('perks: plan gates and one free try', () => {
   assert.ok(!plans.canUse(PRO, 'moreThanOneGroup').ok, 'more than one group is Legend only');
   assert.ok(plans.canUse(LEGEND, 'moreThanOneGroup').ok);
   assert.ok(!plans.canUse(FREE, 'extraSquads').ok, 'no free try for extra squads');
-  assert.strictEqual(plans.limit(PRO, 'studyPerDay'), 8);
-  assert.strictEqual(plans.limit(LEGEND, 'studyPerDay'), Infinity);
+  assert.strictEqual(plans.limit(PRO, 'studyPerDay'), 5);
+  assert.strictEqual(plans.limit(LEGEND, 'studyPerDay'), 7);
   assert.strictEqual(plans.tierOf({ subTier: 9 }), 0, 'bad tier falls back to Free');
 });
 
@@ -84,4 +84,19 @@ test('data copied from the design is complete', () => {
   assert.strictEqual(data.plans.plans.length, 4);
   assert.ok(data.shop.items.find((i) => i.k === 'squadSlot' && i.price === squads.SLOT_PRICE));
   assert.strictEqual(data.shop.coinPacks.length, 4);
+});
+
+test('chants are a stock that never refills by itself; the AI dial eases AI sides only', () => {
+  const { match: M, plans } = require('../src');
+  const free = { subTier: 0 };
+  assert.strictEqual(M.chantsLeft(free), plans.limit(free, 'chantsPerDay'), 'a new club starts with its plan\'s chants');
+  assert.strictEqual(M.chantsLeft({ ...free, chants: 1 }), 1);
+  assert.strictEqual(M.chantsLeft({ ...free, chants: 0 }), 0, 'gone means gone, whatever the day');
+  assert.strictEqual(M.chantsLeft({ ...free, chants: -3 }), 0);
+  const ai = M.aiTeam({ name: 'X', short: 'X', c1: '#000', c2: '#fff', level: 80 });
+  assert.strictEqual(M.easeAuto(ai, 1), ai);
+  assert.strictEqual(M.easeAuto(ai, 0.5).level, 70);
+  const real = { name: 'R', players: [{ ovr: 80, stats: [['Pace', 80]] }], bench: [] };
+  assert.strictEqual(M.easeTeam(real, 0.6).players[0].stats[0][1], 72);
+  assert.deepStrictEqual(require('../src/rules/money').STUDY_PACKS.map((p) => p.n), [1, 3, 5, 10]);
 });

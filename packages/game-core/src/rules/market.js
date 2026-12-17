@@ -28,19 +28,20 @@ const MARKET = {
   AI_BUY_CHANCE: 0.06,                          // per 5-minute tick, per bargain (bot)
   HOUSE_TARGET: 24, DEADLINE_HOUSE_TARGET: 36,  // house listings kept up (deadline day: more, web)
   HOUSE_HOURS: [10, 36], HOUSE_MARKUP: [1.05, 1.35],
-  HOUSE_MIX: { Common: 30, Rare: 36, Elite: 24, Legendary: 10 },
+  HOUSE_MIX: { Common: 32, Rare: 38, Elite: 26, Legendary: 4 },
   SQUAD_MAX: 20,                                // first-team players a club may hold (web: stops hoarding the one-of-a-kind pool)
   OFFER_HOURS: 48, OFFERS_OPEN_MAX: 10, OFFER_MAX_PLAYERS: 3,
   WATCH_MAX: 50,
-  AGENT_MIX: { Common: 55, Rare: 30, Elite: 12, Legendary: 3 },   // bot !agent
+  AGENT_MIX: { Common: 55, Rare: 31, Elite: 12, Legendary: 2 },   // bot !agent
   AGENT_PRICE: 0.85,                            // web: the agent's pick is 15% under value (the design shows 1,200 for 1,400)
   PUSH_RATIO: 3,                                // the market watch bot looks at deals at 3x value or more between managers
 };
 
 const PACKS = {
-  starter: { name: 'Starter pack', ...B.PACKS.STARTER },
-  pro: { name: 'Pro pack', ...B.PACKS.PRO },
-  elite: { name: 'Elite pack', ...B.PACKS.ELITE },
+  // a little more than the bot's 350 / 800 / 2,000 (Dogara, pre-phase 10); the shop lever moves them further
+  starter: { name: 'Starter pack', ...B.PACKS.STARTER, cost: 400 },
+  pro: { name: 'Pro pack', ...B.PACKS.PRO, cost: 950 },
+  elite: { name: 'Elite pack', ...B.PACKS.ELITE, cost: 2350 },
 };
 
 const AUCTION = {
@@ -72,7 +73,9 @@ function checkPrice(p, price) {
   return ok(b);
 }
 const quickSell = (p) => round5(P.value(p) * MARKET.QUICK_SELL);
-const tax = (price) => Math.round(price * MARKET.TAX);
+// the thermostat can move the tax between 3% and 10% (starts at 5%)
+const taxRate = () => require('./economyMeter').levers().marketTaxPct / 100;
+const tax = (price) => Math.round(price * taxRate());
 const sellerGets = (price) => price - tax(price);
 const listingLimit = (club) => plans.limit(club, 'marketListings') + (club.marketSlots || 0);
 const agentPrice = (p) => round10(P.value(p) * MARKET.AGENT_PRICE);
@@ -148,6 +151,6 @@ const afterBidEnds = (endsAtMs, t) => (endsAtMs - t < AUCTION.SNIPE_MS ? t + AUC
 
 module.exports = {
   MARKET, PACKS, AUCTION, WINDOW, windowState, lagosWeekday,
-  bounds, checkPrice, quickSell, tax, sellerGets, listingLimit, agentPrice, rollRarity, housePrice, houseHours, aiBuys,
+  bounds, checkPrice, quickSell, tax, taxRate, sellerGets, listingLimit, agentPrice, rollRarity, housePrice, houseHours, aiBuys,
   locked, canLetGo, roomFor, coverDeparture, checkOffer, checkAuction, nextBid, afterBidEnds,
 };

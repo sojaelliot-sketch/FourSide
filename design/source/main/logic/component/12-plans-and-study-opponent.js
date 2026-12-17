@@ -5,7 +5,7 @@
     const gate = (feat, minPlan, label, fn) => {
       if (s.subTier >= minPlan) { fn(); return true; }
       if (!s.tried[feat]) { this.setState({ tried: { ...s.tried, [feat]: true } }); fn(); this.setState({ upsell: { text: 'You used your free try of ' + label + '. Next time it needs ' + PLAN_NAMES[minPlan] + ' or higher.', need: minPlan, soft: true } }); return true; }
-      this.setState({ upsell: { text: label.charAt(0).toUpperCase() + label.slice(1) + ' comes with ' + PLAN_NAMES[minPlan] + (minPlan < 3 ? ' and above' : '') + '. Your free try is used.', need: minPlan } });
+      this.setState({ upsell: { text: label.charAt(0).toUpperCase() + label.slice(1) + (/ and .*s$/.test(label) ? ' come with ' : ' comes with ') + PLAN_NAMES[minPlan] + (minPlan < 3 ? ' and above' : '') + '. Your free try is used.', need: minPlan } });
       return false;
     };
     const R0 = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } let a = h >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -36,7 +36,7 @@
       const form = Array.from({ length: 5 }, () => ['W', 'D', 'L'][Math.floor(R() * 3)]);
       const cards = (R() * 2.4 + 0.6).toFixed(1), fouls = (R() * 6 + 4).toFixed(1);
       return {
-        club, mgr, form: form.join(' '), rating: ri(1300, 1550).toLocaleString('en-US'), ovr: ri(70, 80),
+        bucketsLbl: 'When goals happen (last 10 matches)', club, mgr, form: form.join(' '), rating: ri(1300, 1550).toLocaleString('en-US'), get who() { return 'Manager ' + this.mgr + ' · rating ' + this.rating; }, ovr: ri(70, 80),
         shapes: shapes.map((f, i) => ({ name: f.name + ' (' + f.key + ')', pct: sh[i] })),
         approach: AP_LBL[apMain], style: ST_LBL[stMain],
         habits: [
@@ -68,6 +68,7 @@
     const usedToday = s.studyUsed.length;
     const studyLeft = limit === Infinity ? 'Unlimited' : Math.max(0, limit - usedToday) + ' of ' + limit + ' left today';
     const openStudy = (club) => () => {
+      if (REAL) { this.realStudy(club); return; }
       if (s.studyUsed.includes(club) || usedToday < limit) { this.setState({ studyOpp: club, studyUsed: s.studyUsed.includes(club) ? s.studyUsed : [...s.studyUsed, club] }); return; }
       this.setState({ studyOpp: club });
     };
@@ -77,7 +78,7 @@
     const hasIt = (kind, key) => (kind === 'f' ? s.ownF.includes(key) : kind === 'a' ? s.ownA.includes(key) : s.ownS.includes(key));
     const studyUi = {
       studyOn: !!so, studyLocked, studyFree: !!so && !studyLocked, an: an || { shapes: [], habits: [], prof: [], lanes: [], ways: [], conc: [], buckets: [], players: [], rec: { sl: {} }, win: [0, 0] },
-      studyLeft, studyPlan: planName, studyLimitLine: 'Free 3 a day · Club 5 · Pro 8 · Legend unlimited. Scout reports from the shop add more.',
+      studyLeft, studyPlan: planName, studyLimitLine: 'Free 1 a day · Club 3 · Pro 5 · Legend 7. Buy more from the + next to your Metaworks.',
       studyExtra: s.studyExtra, studyHasExtra: s.studyExtra > 0,
       useScout: () => { if (!so || s.studyExtra <= 0) return; this.setState({ studyExtra: s.studyExtra - 1, studyUsed: [...s.studyUsed, so] }); },
       buyScout: () => { if (s.balance < 150) { this.setState({ upsell: { text: 'You need 150 MW for a scout report.', need: 0 } }); return; } this.setState({ balance: s.balance - 150, studyUsed: [...s.studyUsed, so] }); },
@@ -98,4 +99,50 @@
       },
     };
     studyUi.recMissing = !!studyUi.recOwned;
+    Object.assign(studyUi, { confOn: true, confPct: 78, confLabel: 'Medium', confCol: '#E2CB95', confWhy: 'From 60 matches with the same luck for both plans.', altOn: false, altBtn: '', altText: '', applyAlt: () => {} });
     studyUi.applyText = s.subTier === 3 ? 'Apply this plan · free with Legend' : 'Apply this plan · 150 MW';
+    // the real site: a report from the server, worked out from matches played behind the scenes
+    if (REAL) {
+      const rs = s.rStudy, A = rs && rs.analysis, st = s.rPlay && s.rPlay.study;
+      const curF = FORMS.find((f) => f.key === s.formation) || FORMS[0];
+      const SLK = { mentality: 'mentality', press: 'press', tempo: 'tempo', width: 'width', line: 'line', passing: 'passing' };
+      const ranA = A ? {
+        club: A.club, mgr: A.mgr, rating: A.rating ? fmt(A.rating) : 'AI', who: A.rating ? 'Manager ' + A.mgr + ' · rating ' + fmt(A.rating) : 'AI side', ovr: A.ovr, form: A.form, shapes: A.shapes.map((x) => ({ name: (FORMS.find((f) => f.key === x.name) || { name: x.name }).name + (FORMS.find((f) => f.key === x.name) ? ' (' + x.name + ')' : ''), pct: x.pct })),
+        bucketsLbl: 'When goals happen (' + rs.sims + ' matches played)', approach: A.approach, style: A.style, habits: A.habits, prof: A.prof, lanes: A.lanes, ways: A.ways, conc: A.conc, buckets: (() => { const mx = Math.max(1, ...A.buckets.map((b) => Math.max(b.f, b.a))); return A.buckets.map((b) => ({ k: b.k, f: Math.round((b.f / mx) * 30), a: Math.round((b.a / mx) * 30) })); })(), players: A.players, fitness: A.fitness, disc: A.disc, setp: A.setp,
+        rec: { f: s.formation, a: rs.plan.approach, st: rs.plan.style, sl: rs.plan.sliders || {}, why: A.why + ' (' + rs.sims + ' matches played behind the scenes.)' },
+        win: [A.winNow, A.winPlan], winNow: A.winNow, winPlan: A.winPlan,
+      } : null;
+      const busyName = s.studyOpp || 'them';
+      const applyIt = (owned) => REAL.api('/api/study/apply', { reportId: rs.id, slot: s.plan || 'A', ...(owned ? { owned: true } : {}) }, { idem: true }).then((r) => { this.setState({ studyOpp: null, rStudy: null, plMsg: 'Plan ' + r.slot + ' now uses the plan from your study of ' + busyName + (r.cost ? ' (' + r.cost + ' MW)' : '') + '. Check it in Tactics before kick-off.' }); this.realLoad(); },
+        (e) => this.setState({ rStudy: { ...rs, msg: e.message }, upsell: /enough/i.test(e.message) ? { text: e.message, need: 3, soft: true } : null }));
+      Object.assign(studyUi, {
+        studyBusy: !!s.studyOpp && !!rs && !!rs.busy, studyBusyText: 'Simulating hundreds of matches against ' + busyName + ' behind the scenes to find what works. Ready in under 15 seconds.',
+        studyLocked: !!s.studyOpp && !!rs && !!rs.locked, studyFree: !!s.studyOpp && !!ranA,
+        studyLeft: st ? (st.used >= Number(st.limit) ? 'none left today' : Math.max(0, Number(st.limit) - st.used) + ' of ' + st.limit + ' left today') : studyLeft,
+        studyExtra: st ? st.scoutReports : 0, studyHasExtra: !!st && st.scoutReports > 0,
+        an: ranA || { club: busyName, mgr: '…', rating: '…', who: 'Studying…', ovr: '…', form: '…', shapes: [], habits: [], prof: [], lanes: [], ways: [], conc: [], buckets: [], players: [], rec: { sl: {} }, win: [0, 0] },
+        useScout: () => this.realStudy(s.studyOpp, true),
+        buyScout: () => this.setState({ buyOpen: true, buyTab: 'study' }),   /* more Studies live in the + sheet (Dogara, phase 10) */
+        closeStudy: () => this.setState({ studyOpp: null, rStudy: null }),
+        recLine: ranA ? curF.name + ' · ' + AP_LBL[ranA.rec.a] + ' · ' + ST_LBL[ranA.rec.st] : '',
+        recSliders: ranA ? SLIDERS.map(([k, label, names]) => ({ k: label, v: names[ranA.rec.sl[SLK[k]] == null ? 2 : ranA.rec.sl[SLK[k]]], ch: (ranA.rec.sl[SLK[k]] == null ? 2 : ranA.rec.sl[SLK[k]]) !== (s.sliders[k] == null ? 2 : s.sliders[k]) })) : [],
+        recOwned: rs && rs.buy ? rs.note : '', recMissing: !!(rs && rs.buy),
+        confOn: !!(rs && rs.confidence), confPct: rs && rs.confidence ? rs.confidence.pct : 0, confLabel: rs && rs.confidence ? rs.confidence.label : '',
+        confCol: rs && rs.confidence ? (rs.confidence.pct >= 80 ? '#9CCB9F' : rs.confidence.pct >= 60 ? '#E2CB95' : '#A7B0C2') : '#A7B0C2',
+        confWhy: rs && rs.confidence ? (rs.keep ? 'How sure we are no change beats your plan' : 'How sure we are this beats your current plan') + ', from ' + rs.confidence.matches + ' matches with the same luck for both.' : '',
+        applyText: rs && rs.keep ? 'Keep your plan' : rs && rs.applied ? 'Applied to Plan ' + rs.applied.slot : rs && rs.buy ? 'Buy ' + rs.buy.map((b) => b.name).join(' + ') + ' (' + fmt(rs.buy.reduce((t, b) => t + b.price, 0)) + ' MW) and apply' : (rs && rs.applyCost === 0 ? 'Apply this plan · free with Legend' : 'Apply this plan · 150 MW'),
+        altOn: !!(rs && rs.ownedAlt && !rs.applied), altBtn: 'Use what I own instead',
+        altText: rs && rs.ownedAlt ? AP_LBL[rs.ownedAlt.plan.approach] + ' · ' + ST_LBL[rs.ownedAlt.plan.style] + ': win ' + rs.ownedAlt.after.win + '% (' + rs.ownedAlt.confidence + '% sure it beats your plan)' : '',
+        applyAlt: () => applyIt(true),
+        applyRec: () => {
+          if (!rs || !rs.id) return;
+          if (rs.keep || rs.applied) { this.setState({ studyOpp: null, rStudy: null }); return; }
+          if (rs.buy && rs.buy.length) {   // the advice needs a tactic you don't own: buy it first, then apply (never free)
+            rs.buy.reduce((p, b) => p.then(() => REAL.api('/api/shop/buy', { item: b.item }, { idem: true })), Promise.resolve())
+              .then(() => { this.realLoad(); applyIt(false); }, (e) => this.setState({ rStudy: { ...rs, msg: e.message }, upsell: /enough|coins/i.test(e.message) ? { text: e.message, need: 3, soft: true } : null }));
+            return;
+          }
+          applyIt(false);
+        },
+      });
+    }

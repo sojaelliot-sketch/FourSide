@@ -64,6 +64,17 @@
 </div>
 </div>
 
+<div class="card" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px"><div><p class="lbl">Advanced instructions</p><div style="font-size: 13px; color: #A7B0C2">Build your own tactic on top of the approach and style. {{instrNote}}.</div></div><div style="display: flex; align-items: center; gap: 10px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 15px; color: #F1E6CF">{{instrCount}}</span><button type="button" class="btn small" onClick="{{clearInstr}}">Clear</button></div></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #A7B0C2; max-width: 360px">Name this game plan<input type="text" value="{{ptitle}}" onChange="{{setPtitle}}" maxlength="24" placeholder="e.g. Wing storm" style="font: inherit; font-size: 15px; color: #EDEFF3; background: rgba(15,21,34,.8); border: 1px solid rgba(255,255,255,.16); border-radius: 10px; padding: 10px 14px"></label>
+<sc-for list="{{instrGroups}}" as="g" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #A7B0C2">{{g.title}}</span>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 10px">
+<sc-for list="{{g.items}}" as="o" hint-placeholder-count="5"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}"><span style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 500">{{o.name}}</span><span style="font-size: 12px; color: {{o.tagColor}}; white-space: nowrap">{{o.tag}}</span></span><span style="font-size: 13px; color: #A7B0C2">{{o.about}}</span></button></sc-for>
+</div></div>
+</sc-for>
+</div>
+
 <div class="card" style="display: flex; flex-direction: column; gap: 14px">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px"><div><p class="lbl">Approach</p><div style="font-size: 13px; color: #A7B0C2">Each one beats another, so read your opponent.</div></div><span style="font-size: 13px; color: #A7B0C2">{{ownedApproaches}}</span></div>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 10px">

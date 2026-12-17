@@ -9,6 +9,7 @@ module.exports = {
   bot: require('./rules/bot'),
   moderation: require('./rules/moderation'),
   economyMeter: require('./rules/economyMeter'),
+  inflation: require('./rules/inflation'),
   time: require('./rules/time'),
   players: require('./rules/players'),
   playstyles: require('./rules/playstyles'),
@@ -21,6 +22,10 @@ module.exports = {
   competitions: require('./rules/competitions'),
   community: require('./rules/community'),
   clubLife: require('./rules/clubLife'),
+  levels: require('./rules/levels'),
+  ceremony: require('./rules/ceremony'),
+  modes: require('./rules/modes'),
+  aiBrain: require('./rules/aiBrain'),
   money: require('./rules/money'),
   data: {
     tactics: require('./data/tactics.json'),

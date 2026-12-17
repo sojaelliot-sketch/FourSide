@@ -1,10 +1,12 @@
 /* ═══ restarts: throw-ins, corners, goal kicks, free kicks ═══ */
 function restart(type, team, x, y, foulBy) {
   const b = M.ball;
+  M.lastRestart = { type, team, min: M.min };
   b.x = clamp(x, P.x + 4, P.r - 4); b.y = clamp(y, P.y, P.b);
   b.vx = b.vy = b.vz = b.z = b.spin = 0; b.owner = null; b.cross = false; b.shot = null;
   let taker;
   if (type === 'goalkick') taker = M.players.find((p) => p.team === team && p.role === 'GK');
+  else if (type === 'free' && dHypot(goalX(team) - b.x, P.cy - b.y) < 340 && M.players.some((p) => p.team === team && p.fk && live(p) && !p.off)) taker = M.players.find((p) => p.team === team && p.fk && live(p) && !p.off);   /* the free-kick taker picked in Squad */
   else if (type === 'free') taker = M.players.filter((p) => p.team === team && p.role !== 'GK' && live(p)).sort((a, c) => (dHypot(goalX(team) - b.x, P.cy - b.y) < 340 ? c.shoot + c.tech + pf(c, 'deadball') * 160 - a.shoot - a.tech - pf(a, 'deadball') * 160 : dHypot(a.x - b.x, a.y - b.y) - dHypot(c.x - b.x, c.y - b.y)))[0];
   else taker = nearest(M.players.filter((p) => p.team === team && p.role !== 'GK' && live(p)), b.x, b.y);
   if (!taker) taker = M.players.find((p) => p.team === team && live(p));
@@ -104,7 +106,8 @@ function setPieceStep() {
     if (p === s.taker) {
       const back = s.type === 'goalkick' ? 10 : s.type === 'free' && s.direct ? 30 : s.type === 'corner' ? 14 : 4;
       const ax = b.x - dir * back, ay = s.type === 'throw' ? b.y + (b.y < P.cy ? -4 : 4) : s.type === 'corner' ? b.y + (b.y < P.cy ? -8 : 8) : b.y;
-      seek(p, ax, ay, 0.9);
+      /* a direct free kick: a short run-up to the ball in the last moments */
+      if (s.type === 'free' && s.direct && s.hold < 26) seek(p, b.x - dir * 7, b.y, 1.05); else seek(p, ax, ay, 0.9);
       if (s.type === 'throw') { p.fx = 0; p.fy = b.y < P.cy ? 1 : -1; }
     } else {
       let t = s.spots.get(p);
@@ -117,6 +120,9 @@ function setPieceStep() {
   });
   separate();
   if (s.hold > 0) return;
+  /* the taker has to be at the ball to play it (a throw from the line, everything else at his feet) */
+  const reach = s.type === 'goalkick' ? 26 : s.type === 'free' && s.direct ? 14 : 20;
+  if (dHypot(s.taker.x - b.x, s.taker.y - b.y) > reach) { if (s.hold > -240) return; s.taker.x = b.x - dir * 6; s.taker.y = b.y; }
   M.state = 'play'; M.label = null;
   const tk = s.taker; tk.cd = 0; b.owner = tk;
   if (s.type === 'throw') {
@@ -175,7 +181,7 @@ function awardFoul(victim, offender) {
   const coverers = M.players.filter((q) => q.team === offender.team && q !== offender && q.role !== 'GK' && live(q) && Math.abs(q.x - og) < Math.abs(victim.x - og));
   const through = Math.abs(victim.x - og) < P.w * 0.3 && Math.abs(victim.y - P.cy) < BOXH * 0.6 && coverers.length === 0 && victim.role !== 'GK';
   const hard = Math.random() < 0.06 + T.aggression * 0.12 + offender.fouls * 0.03;
-  const reckless = hard && Math.random() < 0.008 + T.aggression * 0.015;
+  const reckless = hard && Math.random() < 0.005 + T.aggression * 0.01;
   let kind = null, reason = '';
   if (through && Math.random() < 0.05) { kind = 'red'; reason = 'denying a clear goal-scoring chance'; }
   else if (reckless) { kind = 'red'; reason = 'a reckless, dangerous tackle'; }
@@ -241,8 +247,10 @@ function refFollow() {
 function startPenalty(team) {
   const b = M.ball, gx = goalX(team);
   b.x = gx - dirOf(team) * 84; b.y = P.cy; b.z = b.vz = b.vx = b.vy = b.spin = 0; b.owner = null;
-  const taker = M.players.filter((p) => p.team === team && p.role !== 'GK' && live(p)).sort((a, c) => c.shoot + pf(c, 'deadball') * 80 + pf(c, 'pens') * 60 - a.shoot - pf(a, 'deadball') * 80 - pf(a, 'pens') * 60)[0];
+  const named = M.players.find((p) => p.team === team && p.pk && live(p) && !p.off);   /* the penalty taker picked in Squad */
+  const taker = named || M.players.filter((p) => p.team === team && p.role !== 'GK' && live(p)).sort((a, c) => c.shoot + pf(c, 'deadball') * 80 + pf(c, 'pens') * 60 - a.shoot - pf(a, 'deadball') * 80 - pf(a, 'pens') * 60)[0];
   M.pen = { team, taker, t: 0, taken: false };
+  /* everyone else leaves the box; the taker walks to the ball (he only shoots once he is at it) */
   M.state = 'pen';
   M.label = { text: 'Penalty', fixed: true, t: 80 };
   feed('Penalty to ' + M.teams[team].name + '! ' + taker.short + ' steps up.', 'big');
@@ -252,19 +260,24 @@ function penaltyStep() {
   pn.t++;
   M.players.forEach((p) => {
     if (!live(p)) return;
-    if (p === pn.taker && !pn.taken) seek(p, b.x - dirOf(pn.team) * 20, b.y, 0.6);
-    else if (p.role === 'GK' && p.team !== pn.team) { if (!pn.taken) seek(p, ownX(p.team) + dirOf(p.team) * 8, P.cy, 1.1); else seek(p, p.tgt.x, p.tgt.y, 1.6); }
+    if (p === pn.taker && !pn.taken) {
+      const runUp = pn.t > 48, d = dHypot(b.x - p.x, b.y - p.y);
+      if (runUp) seek(p, b.x, b.y, d < 40 ? 1.1 : 0.9); else seek(p, b.x - dirOf(pn.team) * 30, b.y + 6, 0.8);
+    }
+    else if (p.role === 'GK' && p.team !== pn.team) { if (!pn.taken) seek(p, ownX(p.team) + dirOf(p.team) * 8, P.cy, 1.1); else if (p.tgt) seek(p, p.tgt.x, p.tgt.y, 1.6); }
     else { seek(p, gx - dirOf(pn.team) * (BOX + 40), P.cy + (p.idx - 2) * 60, 0.5); }
     integrate(p);
   });
-  if (pn.t === 60 && !pn.taken) {
-    pn.taken = true;
+  /* never stuck: if he hasn't reached the ball after 5 s, he is set at it */
+  if (!pn.taken && pn.t > 300) { pn.taker.x = b.x - dirOf(pn.team) * 12; pn.taker.y = b.y; }
+  if (!pn.taken && pn.t >= 56 && dHypot(b.x - pn.taker.x, b.y - pn.taker.y) <= 16) {
+    pn.taken = true; pn.at = pn.t;
     const gk = M.players.find((p) => p.role === 'GK' && p.team !== pn.team);
     const side = Math.random() < 0.5 ? -1 : 1;
     shootPen(pn.taker, side, gk, Math.random() < 0.5 ? side : -side);
   }
   if (pn.taken) { ballStep(); contest(); }
-  if (pn.t > 120 && M.state === 'pen') { M.state = 'play'; M.pen = null; }
+  if (pn.taken && pn.t > pn.at + 60 && M.state === 'pen') { M.state = 'play'; M.pen = null; }
 }
 function shootPen(taker, side, gk, guess) {
   const b = M.ball, gx = goalX(taker.team);

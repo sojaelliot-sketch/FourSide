@@ -3,7 +3,10 @@ const { GameError } = require('@volta/db');
 const { moderation } = require('@volta/game-core');
 const { cookieHeader } = require('../http');
 
-module.exports = ({ db, limiter, cfg, community, mailer, log }) => {
+// a.b***@gmail.com: enough for the owner to recognise, not the whole address
+const maskEmail = (e) => { const [u, d] = String(e || '').split('@'); return d ? u.slice(0, 3) + '***@' + d : '(no email)'; };
+
+module.exports = ({ db, limiter, cfg, community, mailer, log, security }) => {
   async function startSession(req, res, accountId) {
     const { token, maxAgeSeconds } = await db.sessions.createSession(accountId, { userAgent: req.headers['user-agent'] });
     res.setHeader('Set-Cookie', cookieHeader(cfg.cookieName, token, maxAgeSeconds, cfg.cookieSecure));
@@ -27,11 +30,18 @@ module.exports = ({ db, limiter, cfg, community, mailer, log }) => {
       async handler({ req, res, body, ip }) {
         // 20 sign-ups per address in 15 minutes.
         const key = `signup:${ip}`;
+        if (limiter.over(key, 20, 15 * 60_000)) { if (security) security.note('signup_burst', { ip }); }
         if (limiter.over(key, 20, 15 * 60_000)) throw new GameError('slow_down', 'Too many sign-ups from here. Wait a few minutes and try again.', 429);
         limiter.record(key);
         const problem = body.clubName && moderation.nameProblem(body.clubName);
         if (problem) throw new GameError('bad_club_name', problem);
+        if (body.ref && String(body.ref).trim()) {   // a typed referral code must exist before the club is made
+          const code = String(body.ref).trim().toUpperCase().slice(0, 16);
+          if (!db.store.findOne('clubs', (c) => c.refCode === code)) throw new GameError('bad_ref', 'That referral code doesn\'t exist. Check it with your friend, or leave it empty.');
+        }
         let { account } = await db.accounts.signUp({ email: body.email, password: body.password, clubName: body.clubName, ip });
+        if (security && ip && security.sameNetworkCount(ip) >= 3) security.note('many_accounts', { ip, accountId: account.id, detail: security.sameNetworkCount(ip) + ' clubs from this network' });
+        if (security) security.signedIn(account, ip, req.headers['user-agent']).catch(() => {});
         if (cfg.ownerEmail && account.email === String(cfg.ownerEmail).trim().toLowerCase()) account = await db.accounts.setRoleByEmail(account.email, 'owner');
         if (body.ref && community) { try { await community.attachInvite(account.clubId, body.ref); } catch (e) { log.error('[invite]', e.message); } }
         if (body.share && /^[A-Za-z0-9_-]{6,40}$/.test(String(body.share))) {   // joined from a shared squad, score or goal
@@ -51,10 +61,13 @@ module.exports = ({ db, limiter, cfg, community, mailer, log }) => {
         const email = String(body.email || '').trim().toLowerCase();
         const ipKey = `login:${ip}`;
         const emailKey = `email:${email}`;
+        if (limiter.over(ipKey, 30, 15 * 60_000) || limiter.over(emailKey, 10, 15 * 60_000)) { if (security) security.note('login_locked', { ip, detail: maskEmail(email) }); }
         if (limiter.over(ipKey, 30, 15 * 60_000) || limiter.over(emailKey, 10, 15 * 60_000)) throw new GameError('slow_down', 'Too many wrong tries. Wait 15 minutes and try again.', 429);
-        const account = await db.accounts.logIn({ email, password: body.password });
-        if (!account) { limiter.record(ipKey); limiter.record(emailKey); throw new GameError('wrong_login', 'That email and password don\'t match.', 401); }
+        let account;
+        try { account = await db.accounts.logIn({ email, password: body.password }); } catch (e) { if (security && e.code === 'account_locked') security.note('suspended_try', { ip, detail: maskEmail(email) }); throw e; }
+        if (!account) { limiter.record(ipKey); limiter.record(emailKey); if (security) { const a = db.store.findOne('accounts', (x) => x.email === email); security.note('login_fail', { ip, accountId: a ? a.id : null, detail: maskEmail(email) }); } throw new GameError('wrong_login', 'That email and password don\'t match.', 401); }
         await startSession(req, res, account.id);
+        if (security) await security.signedIn(account, ip, req.headers['user-agent']).catch(() => {});
         return view(account);
       },
     },

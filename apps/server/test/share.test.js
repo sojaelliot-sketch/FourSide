@@ -51,6 +51,9 @@ test('share a squad, a score and a goal; the page is public; friends join throug
   // play until there's a goal to share
   let m = null, goals = null;
   for (let i = 0; i < 12 && !(goals && goals.goals.some((g) => g.mine)); i++) {
+    // a random injury or ban must not stop this test: heal the squad before each match
+    const me = s.db.store.findOne('clubs', (c) => c.name === 'Ada FC');
+    await s.db.store.transaction((tx) => { for (const p of s.db.store.find('players', (p) => p.clubId === me.id)) tx.update('players', p.id, { injuredUntil: null, suspended: 0 }); });
     const st = await ada.post('/api/match/start', { kind: 'quick', difficulty: 'Easy' });
     assert.equal(st.status, 200, JSON.stringify(st.body));
     await ada.post('/api/match/control', { id: st.body.matchId, t: 'skip' });

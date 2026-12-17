@@ -13,7 +13,7 @@ const no = (reason) => ({ ok: false, reason });
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const FORMATION = Object.fromEntries(tactics.formations.map((f) => [f.key, f]));
 
-const KINDS = { quick: 'Quick match', division: 'Division match', tutorial: 'Tutorial' };
+const KINDS = { quick: 'Quick match', division: 'Division match', tutorial: 'Tutorial', comeback: 'Daily Comeback', gauntlet: 'Gauntlet', draft: 'Draft Clash' };
 const DIFFICULTY = { Easy: -8, Medium: 0, Hard: 6 };
 const DEFAULT_KIT = { c1: '#1E2738', c2: '#2F4B8A', trim: '#F1E6CF' };
 const DEFAULT_GK = { c1: '#3F7A5A', c2: '#2E4A3C', trim: '#F7F5F0' };
@@ -43,19 +43,33 @@ function engineStats(p, now, team = null) {
   const day = P.matchDayOvr(p, now), base = P.ovr(p);
   // team = { mult, composure }: chemistry and the captain's lift (see playstyles.js)
   const f = (base ? day / base : 1) * (team ? team.mult : 1);
+  p = P.withPassing(p);
   const s = (k) => clamp(Math.round(((p.stats[k] || 50) + (k === 'composure' && team ? team.composure : 0)) * f), 1, 99);
   if (p.role === 'goalkeeper') return [['Reflex', s('reflex')], ['Positioning', s('positioning')], ['Anticipation', s('anticipation')], ['Composure', s('composure')]];
-  return [['Pace', s('pace')], ['Skill', s('skill')], ['Shooting', s('shooting')], ['Stamina', s('stamina')], ['Composure', s('composure')]];
+  return [['Pace', s('pace')], ['Skill', s('skill')], ['Shooting', s('shooting')], ['Passing', s('passing')], ['Stamina', s('stamina')], ['Composure', s('composure')]];
 }
 
 /**
  * A club's team for the engine. squad = the active squad record, plan = 'A'|'B'|'C', players = the club's players.
  * Returns { ok, team, lineup, rating } or { ok:false, reason }.
  */
+// how loud the club's end is when the chant starts (0..1): a bigger ground, an ultras section and a big tifo all help
+function crowdOf(g) {
+  if (!g) return 0.3;
+  const u = g.ultras, ul = (g.decos || []).includes('ultras');
+  return Math.min(1, 0.15 + (g.tier || 0) * 0.12 + (ul ? 0.2 : 0) + (u && u.size === 'big' ? 0.1 : u && u.size === 'medium' ? 0.05 : 0) + ((g.decos || []).includes('flares') ? 0.05 : 0));
+}
+/** Chants the club has left. A stock, not a daily allowance (Dogara, 2026-12-17): a new club starts with its plan's
+ *  number, every chant sung comes off, and nothing refills it. More come from the shop (Chant pack). */
+function chantsLeft(club) {
+  if (!club) return 0;
+  return club.chants != null ? Math.max(0, club.chants) : plans.limit(club, 'chantsPerDay');
+}
+const CHANTS_PER_MATCH_MAX = 10;
 function teamCfg({ club, squad, planSlot, players, now = Date.now(), approach = null, words = null }) {
   const plan = (squad.plans || {})[planSlot || squad.activePlan || 'A'];
   if (!plan) return no('That game plan is empty. Set it up in Tactics first.');
-  if (planSlot === 'C') { const c = plans.canUse(club, 'planC', club.tried || []); if (!c.ok) return no('Plan C: ' + c.reason); }
+  if (planSlot === 'C') { const c = plans.canUse(club, 'planC', club.tried || []); if (!c.ok) return no('Plan C comes with the Club plan and above. You have had your free try: Plans A and B are yours to change any time.'); }
   // Injured or banned starters: the best fit available takes their place for this match (bot: "fields your best fit replacement").
   const fixed = coverAbsences(squad.lineup, players, now);
   if (!fixed.ok) return no(fixed.reason + ' Change your lineup in Squad first.');
@@ -68,20 +82,23 @@ function teamCfg({ club, squad, planSlot, players, now = Date.now(), approach = 
   const form = plan.shape && plan.shape.length === 3 ? { ...base, name: 'Custom · ' + base.name, spots: plan.shape } : base;
   const gk = byId.get(lineup.gk);
   // Chemistry and the captain lift (or drag) everyone; PlayStyles and behaviours go in as pf.
-  const rating = C.teamRating(lineup, players, now, form.spots.map((s) => s[0]));
+  const rating = C.teamRating(lineup, players, now, form.spots.map((s) => s[0]), club.bonds || null);
   const lead = rating.captain ? rating.captain.leadership : 0;
   const boost = (p) => ({ mult: PS.chemMult(rating.chemistry) * (p.id === lineup.captain ? 1 : PS.captainMult(lead)), composure: p.id === lineup.captain ? 0 : PS.captainComposure(lead) });
-  const mk = (p, spot, i) => ({ id: p.id, name: p.nickname || p.name, short: p.short || (p.nickname || p.name).split(' ').pop(), num: [1, 4, 8, 9][i], role: i === 0 ? 'GK' : spot[0], x: i === 0 ? 50 : spot[1], y: i === 0 ? 88 : spot[2], ovr: P.matchDayOvr({ ...p, captain: p.id === lineup.captain }, now), style: PS.shotStyle(p), pf: PS.effects(p), captain: p.id === lineup.captain || undefined, stats: engineStats(p, now, boost(p)) });
+  // out of position: his stats and OVR drop in a slot that isn't his position (P.posFit)
+  const fitOf = (p, spot, i) => (i === 0 || !spot ? 1 : P.posFit(p.pos, spot[0]));
+  const mk = (p, spot, i) => { const fit = fitOf(p, spot, i), b = boost(p); return { id: p.id, name: p.nickname || p.name, short: p.short || (p.nickname || p.name).split(' ').pop(), num: [1, 4, 8, 9][i], role: i === 0 ? 'GK' : spot[0], x: i === 0 ? 50 : spot[1], y: i === 0 ? 88 : spot[2], ovr: Math.round(P.matchDayOvr({ ...p, captain: p.id === lineup.captain }, now) * fit), style: PS.shotStyle(p), pf: PS.effects(p), psn: PS.names(p), captain: p.id === lineup.captain || undefined, pk: (i > 0 && p.id === lineup.pkTaker) || undefined, fk: (i > 0 && p.id === lineup.fkTaker) || undefined, oop: fit < 1 ? { pos: p.pos, fit } : undefined, stats: engineStats(p, now, { ...b, mult: b.mult * fit }) }; };
   const team = {
     name: club.name, short: club.short || club.name.slice(0, 3).toUpperCase(), manager: club.managerName || '',
     kit: kitFor(club.kits && club.kits.home), awayKit: kitFor(club.kits && club.kits.away), gkKit: club.kits && club.kits.gk ? kitFor(club.kits.gk) : { ...DEFAULT_GK },
-    sliders: { ...plan.sliders }, tactic: approach || plan.approach, style: plan.style, formName: form.name,
+    sliders: { ...plan.sliders }, tactic: approach || plan.approach, style: plan.style, styles: tactics.styles.filter((x) => C.ownsTactic(club, 'style', x.key) || x.key === plan.style).map((x) => x.key), formName: plan.title || form.name, instr: (plan.instr || []).slice(),
     players: [mk(gk, null, 0), ...lineup.outfield.map((id, i) => mk(byId.get(id), form.spots[i], i + 1))],
     bench: lineup.bench.map((id) => byId.get(id)).filter((p) => p && !P.isInjured(p, now) && !(p.suspended > 0)).map((p, i) => ({ ...mk(p, [p.pos === 'GK' ? 'MID' : p.pos || 'MID', 50, 46], 1), num: 12 + i })),
+    chant: club.chant || null, crowd: crowdOf(club.ground), chants: Math.min(CHANTS_PER_MATCH_MAX, chantsLeft(club)),
     stadium: club.ground ? { tier: club.ground.tier || 0, name: club.ground.name, deco: club.ground.decos || [] } : null,
   };
   if (words && ['respect', 'win', 'wind', 'hex'].includes(words)) team.words = words;
-  team.chem = rating.chemistry; team.lead = lead;
+  team.chem = rating.chemistry; team.lead = lead; team.und = (rating.understanding || 0) / 100;
   return ok({ team, lineup, swaps: fixed.swaps, rating });
 }
 
@@ -114,6 +131,17 @@ function coverAbsences(lineup, players, now = Date.now()) {
 }
 
 /** An AI opponent around a level. Same name always plays the same players. */
+/* The owner's AI difficulty dial (Analysis page, Dogara phase 10): 1 = full strength, 0.4 = much easier.
+   A generated AI side loses levels; an AI manager's real squad plays below its stats. Its in-match decisions get slower too. */
+function easeAuto(team, dial) {
+  if (!team || !(dial < 1)) return team;
+  return { ...team, level: clamp(Math.round(team.level - (1 - dial) * 20), 40, 95), aiDial: dial };
+}
+function easeTeam(team, dial) {
+  if (!team || !(dial < 1)) return team;
+  const f = 1 - (1 - dial) * 0.25, ease = (p) => ({ ...p, ovr: Math.round((p.ovr || 65) * f), stats: (p.stats || []).map(([k, v]) => [k, Math.round(v * f)]) });
+  return { ...team, aiDial: dial, players: team.players.map(ease), bench: (team.bench || []).map(ease) };
+}
 function aiTeam({ name, short, c1, c2, level }) {
   return { auto: true, name, short, level: clamp(Math.round(level), 45, 95), kit: { c1, c2, trim: c2 }, gkKit: { c1: '#C9A24A', c2: '#7A5E22', trim: '#141A26' }, manager: 'AI' };
 }
@@ -147,7 +175,7 @@ const resultOf = (gf, ga) => (gf > ga ? 'win' : gf === ga ? 'draw' : 'loss');
  * The bot pays AI matches in full for the first 20 a day, 40% up to 40, then 10% (stops !play farming).
  * Division matches always pay in full. rewardPct = the economy meter's reward lever (85–115, 100 = normal).
  */
-function rewards({ kind, result, motmMine, aiCountToday = 1, rewardPct = 100, stadiumBonusPct = 0 }) {
+function rewards({ kind, result, motmMine, aiCountToday = 1, rewardPct = require('./economyMeter').levers().rewardPct, stadiumBonusPct = 0 }) {
   const E = B.ECONOMY;
   const base = result === 'win' ? E.WIN_REWARD : result === 'draw' ? E.DRAW_REWARD : E.LOSS_REWARD;
   const ai = kind === 'quick';
@@ -288,4 +316,9 @@ function scout(opp, mine, level = null) {
   };
 }
 
-module.exports = { coverAbsences, KINDS, DIFFICULTY, OPPONENTS, teamCfg, aiTeam, quickOpponent, divisionOpponent, matchCfg, resultOf, rewards, mmrDelta, rankFor, afterMatch, scout, YELLOW_LIMIT, engineStats, hexDist };
+/** The Fourside Stadium: the public home of every cup and tournament final (Dogara, pre-phase 10). Neutral: both ends are split between the two sets of fans. */
+const FOURSIDE_STADIUM = { fourside: true, tier: 5, name: 'Fourside Stadium', cap: '60,000', deco: ['lights', 'screen', 'flags'] };
+/** A final's pre-match show on both pages before kick-off (walk-out, the trophy, the countdown). */
+const FINAL_SHOW_MS = 24_000;
+
+module.exports = { CHANTS_PER_MATCH_MAX, easeAuto, easeTeam, chantsLeft, FOURSIDE_STADIUM, FINAL_SHOW_MS, coverAbsences, KINDS, DIFFICULTY, OPPONENTS, teamCfg, aiTeam, quickOpponent, divisionOpponent, matchCfg, resultOf, rewards, mmrDelta, rankFor, afterMatch, scout, YELLOW_LIMIT, engineStats, hexDist };

@@ -18,17 +18,35 @@ const CURRENCIES = {
 // MW bundles. NGN prices are the agreed ones (6,000 at ₦2,450 stays under Paystack's ₦2,500 flat-fee line).
 // Others: my suggested round prices at about the same value (check before switching a currency on).
 const BUNDLES = [
-  { mw: 1000, price: { NGN: 500, GHS: 4, ZAR: 6, KES: 45, USD: 0.5 } },
-  { mw: 2500, price: { NGN: 1150, GHS: 9, ZAR: 14, KES: 105, USD: 1 } },
-  { mw: 6000, price: { NGN: 2450, GHS: 20, ZAR: 30, KES: 220, USD: 2 } },
-  { mw: 15000, price: { NGN: 5500, GHS: 45, ZAR: 68, KES: 500, USD: 4.5 } },
+  // Phase 9 (Dogara): paid things a bit dearer (~10-13%). 6,000 MW stays just under Paystack's ₦2,500 line.
+  { mw: 1000, price: { NGN: 550, GHS: 4.5, ZAR: 7, KES: 50, USD: 0.55 } },
+  { mw: 2500, price: { NGN: 1300, GHS: 10, ZAR: 16, KES: 118, USD: 1.15 } },
+  { mw: 6000, price: { NGN: 2490, GHS: 22, ZAR: 34, KES: 248, USD: 2.3 } },
+  { mw: 15000, price: { NGN: 6200, GHS: 50, ZAR: 76, KES: 560, USD: 5 } },
+];
+
+// Extra Study opponent reports: real money only (Dogara, phase 10). Kept in the club's inventory, never expire.
+const STUDY_PACKS = [
+  { n: 1, price: { NGN: 200, GHS: 1.6, ZAR: 2.5, KES: 18, USD: 0.2 } },
+  { n: 3, price: { NGN: 500, GHS: 4, ZAR: 6.5, KES: 45, USD: 0.5 } },
+  { n: 5, price: { NGN: 750, GHS: 6, ZAR: 9.5, KES: 68, USD: 0.75 } },
+  { n: 10, price: { NGN: 1300, GHS: 10.5, ZAR: 16.5, KES: 118, USD: 1.3 } },
+];
+
+// Manager XP: real money only (Dogara, phase 10). Goes straight onto the manager's level.
+const XP_PRICE = [
+  { xp: 100, price: { NGN: 250, GHS: 2, ZAR: 3, KES: 23, USD: 0.2 } },
+  { xp: 250, price: { NGN: 600, GHS: 4.8, ZAR: 7.3, KES: 55, USD: 0.5 } },
+  { xp: 500, price: { NGN: 1150, GHS: 9.3, ZAR: 14, KES: 105, USD: 0.95 } },
+  { xp: 1000, price: { NGN: 2250, GHS: 18, ZAR: 27.5, KES: 205, USD: 1.85 } },
+  { xp: 1500, price: { NGN: 3300, GHS: 26.5, ZAR: 40, KES: 300, USD: 2.7 } },
 ];
 
 // Plans: paid for a month or a year at a time (no automatic renewal; a reminder 3 days before the end).
 const PLAN_PRICES = {
-  1: { month: { NGN: 1500, GHS: 12, ZAR: 18, KES: 130, USD: 1.5 }, year: { NGN: 15000, GHS: 120, ZAR: 180, KES: 1300, USD: 15 } },
-  2: { month: { NGN: 3500, GHS: 28, ZAR: 42, KES: 300, USD: 3 }, year: { NGN: 35000, GHS: 280, ZAR: 420, KES: 3000, USD: 30 } },
-  3: { month: { NGN: 7500, GHS: 60, ZAR: 90, KES: 650, USD: 6 }, year: { NGN: 75000, GHS: 600, ZAR: 900, KES: 6500, USD: 60 } },
+  1: { month: { NGN: 1700, GHS: 14, ZAR: 20, KES: 150, USD: 1.7 }, year: { NGN: 17000, GHS: 140, ZAR: 200, KES: 1500, USD: 17 } },
+  2: { month: { NGN: 3900, GHS: 32, ZAR: 48, KES: 340, USD: 3.4 }, year: { NGN: 39000, GHS: 320, ZAR: 480, KES: 3400, USD: 34 } },
+  3: { month: { NGN: 8500, GHS: 68, ZAR: 100, KES: 740, USD: 6.8 }, year: { NGN: 85000, GHS: 680, ZAR: 1000, KES: 7400, USD: 68 } },
 };
 const PERIOD_DAYS = { month: 30, year: 365 };
 const RENEW_REMINDER_DAYS = 3;
@@ -52,6 +70,16 @@ function product(id, currency) {
     if (!bundle || bundle.price[currency] == null) return null;
     return { id: `mw:${bundle.mw}`, kind: 'mw', mw: bundle.mw, currency, price: bundle.price[currency], minor: Math.round(bundle.price[currency] * cur.minor), label: `${bundle.mw.toLocaleString('en')} MW` };
   }
+  if (kind === 'study') {
+    const pk = STUDY_PACKS.find((x) => x.n === Number(a));
+    if (!pk || pk.price[currency] == null) return null;
+    return { id: `study:${pk.n}`, kind: 'study', studies: pk.n, currency, price: pk.price[currency], minor: Math.round(pk.price[currency] * cur.minor), label: `${pk.n} Study opponent ${pk.n === 1 ? 'report' : 'reports'}` };
+  }
+  if (kind === 'xp') {
+    const pk = XP_PRICE.find((x) => x.xp === Number(a));
+    if (!pk || pk.price[currency] == null) return null;
+    return { id: `xp:${pk.xp}`, kind: 'xp', xp: pk.xp, currency, price: pk.price[currency], minor: Math.round(pk.price[currency] * cur.minor), label: `${pk.xp.toLocaleString('en')} manager XP` };
+  }
   if (kind === 'plan') {
     const tier = Number(a), period = b;
     const p = PLAN_PRICES[tier] && PLAN_PRICES[tier][period];
@@ -71,6 +99,8 @@ function catalogue(currency) {
   return {
     currency, symbol: CURRENCIES[currency].symbol,
     bundles: BUNDLES.map((b) => product(`mw:${b.mw}`, currency)).filter(Boolean).map((p) => ({ ...p, text: format(p.price, currency), per1000: Math.round(p.price / (p.mw / 1000) * 100) / 100 })),
+    studies: STUDY_PACKS.map((x) => product(`study:${x.n}`, currency)).filter(Boolean).map((p) => ({ ...p, text: format(p.price, currency) })),
+    xp: XP_PRICE.map((x) => product(`xp:${x.xp}`, currency)).filter(Boolean).map((p) => ({ ...p, text: format(p.price, currency) })),
     plans: [1, 2, 3].map((t) => ({ tier: t, name: PLAN_NAMES[t], month: product(`plan:${t}:month`, currency), year: product(`plan:${t}:year`, currency) }))
       .map((x) => ({ ...x, monthText: x.month && format(x.month.price, currency), yearText: x.year && format(x.year.price, currency) })),
   };
@@ -99,4 +129,4 @@ function checkCodeSpec({ code, kind, mw, tier, days, maxUses = 1, expiresAt = nu
   return { ok: true, spec: { code, kind, mw: kind === 'mw' ? mw : null, tier: kind === 'plan' ? tier : null, days: kind === 'plan' ? days : null, maxUses, expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null } };
 }
 
-module.exports = { CURRENCIES, BUNDLES, PLAN_PRICES, PERIOD_DAYS, RENEW_REMINDER_DAYS, REDEEM, currencyFor, product, format, catalogue, planAfter, checkCodeSpec };
+module.exports = { CURRENCIES, BUNDLES, STUDY_PACKS, XP_PRICE, PLAN_PRICES, PERIOD_DAYS, RENEW_REMINDER_DAYS, REDEEM, currencyFor, product, format, catalogue, planAfter, checkCodeSpec };

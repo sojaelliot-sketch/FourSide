@@ -48,6 +48,7 @@ class JsonStore {
     this.keepBackups = keepBackups;
     this.data = {};              // name -> Map(id -> doc)
     this.queue = Promise.resolve();
+    this.clock = () => Date.now();   // the server may set its game clock here, so stamps follow it
     this.opened = false;
     this.lockFile = path.join(this.dir, '.lock');
     this.journalFile = path.join(this.dir, 'journal.json');
@@ -209,7 +210,7 @@ class JsonStore {
         guard(this);
         id = String(id);
         if (current(name, id)) throw new StoreError('exists', `${name}/${id} already exists.`);
-        const now = new Date().toISOString();
+        const now = new Date(store.clock()).toISOString();
         const full = { ...structuredClone(doc), id, createdAt: doc.createdAt || now, updatedAt: now };
         stage(name).set(id, full);
         return structuredClone(full);
@@ -219,7 +220,7 @@ class JsonStore {
         id = String(id);
         const cur = current(name, id);
         if (!cur) throw new StoreError('missing', `${name}/${id} does not exist.`);
-        const next = { ...cur, ...structuredClone(patch), id, createdAt: cur.createdAt, updatedAt: new Date().toISOString() };
+        const next = { ...cur, ...structuredClone(patch), id, createdAt: cur.createdAt, updatedAt: new Date(store.clock()).toISOString() };
         stage(name).set(id, next);
         return structuredClone(next);
       },

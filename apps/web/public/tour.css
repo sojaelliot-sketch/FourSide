@@ -25,3 +25,4 @@
 .t-skip{position:absolute;top:10px;right:10px;border:0;background:none;color:#6F7890;font:13px Inter,system-ui,sans-serif;cursor:pointer;padding:6px 8px;border-radius:8px}
 .t-skip:hover{color:#EDEFF3}
 @media (prefers-reduced-motion: reduce){.t-spot,.t-card,.t-shade{transition:none}.t-text.t-typing::after{display:none}}
+@media (max-width:720px){.t-card{left:12px !important;right:12px;width:auto}}

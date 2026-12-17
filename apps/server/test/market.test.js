@@ -168,8 +168,8 @@ test('packs: bot odds, players come from the free agents, refunds if the pool ru
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.ok(r.body.cards.length >= 1 && r.body.cards.length <= 2, 'only what the pool had');
   assert.ok(r.body.cards.every((c) => pool.includes(c.id)));
-  const refund = Math.round(350 * (4 - r.body.cards.length) / 4);
-  assert.equal(s.clubOf('ada').coins - s.missionMW('ada'), c0 - 350 + refund);
+  const refund = Math.round(400 * (4 - r.body.cards.length) / 4);
+  assert.equal(s.clubOf('ada').coins - s.missionMW('ada'), c0 - 400 + refund);
   s.app.roster.setMaking(true);
   const before = s.squad('ada').length;
   const r2 = await a.post('/api/packs/open', { kind: 'elite' });
@@ -338,5 +338,42 @@ test('the 1,000-player roster: loaded once into the free agents, packs and the h
   assert.ok(info.playstyles.length >= 30 && info.traits.length >= 10);
   const card = (await a.get('/api/club')).body;
   assert.ok(card.squad || card.players || card, 'club view works with roster players');
+  await s.close();
+});
+
+test('Legendary is scarce by supply: only a few reach managers a day, the rest roll down to Elite', async () => {
+  const s = await boot();
+  const a = await s.manager('ada', 50000);
+  await s.manager('bola');
+  const { legendRelease } = require('@volta/game-core').balance;
+  const cap = legendRelease(2);
+  assert.equal(cap, 1);
+  const draw = () => s.db.store.transaction((tx) => s.app.roster.drawTx(tx, { rarity: 'Legendary' }).rarity);
+  const got = [];
+  for (let i = 0; i < 5; i++) got.push(await draw());
+  assert.equal(got.filter((r) => r === 'Legendary').length, cap, got.join(','));
+  assert.ok(got.slice(cap).every((r) => r === 'Elite'));
+  const pk = (await a.get('/api/packs')).body;
+  assert.deepEqual(pk.legend, { left: 0, cap });
+  s.clock.t += 86400_000;   // a new Lagos day: a new release
+  assert.equal(await draw(), 'Legendary');
+  await s.close();
+});
+
+test('wages: paid weekly, never more than 30% of the week\'s match income or what the club has', async () => {
+  const s = await boot();
+  const a = await s.manager('ada');
+  const c = s.clubOf('ada');
+  const bill = s.squad('ada').reduce((t, p) => t + ((p.contract && p.contract.wage) || 0), 0);
+  assert.ok(bill > 0);
+  const view = (await a.get('/api/club')).body;
+  assert.equal(view.wageWeek.full, bill);
+  s.clock.t += 8 * 86400_000;
+  await s.db.coins.addCoins(c.id, 100, 'match_reward');   // earned 100 this week: at most 30 in wages
+  const before = s.clubOf('ada').coins;
+  const r = await s.app.club.chargeWages();
+  assert.equal(r.paid, 1);
+  assert.equal(before - s.clubOf('ada').coins, Math.min(bill, 30));
+  assert.equal((await s.app.club.chargeWages()).paid, 0, 'once a week');
   await s.close();
 });

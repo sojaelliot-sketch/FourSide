@@ -1,8 +1,12 @@
 [
-  { "title": "Tease Me", "artist": "Zaylevelten", "file": "/music/zaylevelten-tease-me.mp3", "seconds": 178 },
-  { "title": "Inferno", "artist": "Peruzzi, Zlatan & Shoday", "file": "/music/peruzzi-zlatan-shoday-inferno.mp3", "seconds": 151 },
-  { "title": "Ice Cream", "artist": "Mavo", "file": "/music/mavo-ice-cream.mp3", "seconds": 147 },
-  { "title": "Guap Up", "artist": "Unknown artist", "file": "/music/guap-up.mp3", "seconds": 112 },
-  { "title": "Chanel", "artist": "Blaqbonez feat. Asake", "file": "/music/blaqbonez-asake-chanel.mp3", "seconds": 170 },
-  { "title": "Gratitude", "artist": "Asake", "file": "/music/asake-gratitude.mp3", "seconds": 189 }
+  {"title": "Tease Me", "artist": "Zaylevelton", "file": "/music/zaylevelten-tease-me.mp3", "seconds": 178},
+  {"title": "Inferno", "artist": "Zlatan", "file": "/music/peruzzi-zlatan-shoday-inferno.mp3", "seconds": 151},
+  {"title": "Ice Cream", "artist": "Mavo", "file": "/music/mavo-ice-cream.mp3", "seconds": 147},
+  {"title": "Guap Up", "artist": "Zaylevelton", "file": "/music/guap-up.mp3", "seconds": 112},
+  {"title": "Chanel", "artist": "Blaqbonez", "file": "/music/blaqbonez-asake-chanel.mp3", "seconds": 170},
+  {"title": "Gratitude", "artist": "Asake", "file": "/music/asake-gratitude.mp3", "seconds": 189},
+  {"title": "Manya", "artist": "scottyolorin", "file": "/music/scottyolorin-manya.mp3", "seconds": 39},
+  {"title": "Big Drop", "artist": "Zaylevelton", "file": "/music/zaylevelton-big-drop.mp3", "seconds": 141},
+  {"title": "Jaiye", "artist": "Txmmyily", "file": "/music/txmmyily-jaiye.mp3", "seconds": 134},
+  {"title": "Money Constant", "artist": "Mavo", "file": "/music/mavo-money-constant.mp3", "seconds": 379}
 ]

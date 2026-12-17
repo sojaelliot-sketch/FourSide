@@ -153,7 +153,7 @@ const collections = {
   // or to nobody (clubId null = free agent, the pool that the market, packs and the agent draw from).
   // Moving a player changes clubId on this one record; nothing ever copies him.
   // Names are unique, and rosterId (the fixed id of a hand-made roster player, last touches) too.
-  // academy: set = youth prospect. lock: { kind: 'listing'|'auction'|'agent', id } while he's in a deal.
+  // academy: set = youth prospect. lock: { kind: 'listing'|'auction'|'agent'|'loan' (pledged as collateral), id } while he's in a deal.
   players: {
     unique: ['name', 'rosterId'],
     repair: repairPlayerNames,
@@ -167,7 +167,7 @@ const collections = {
       level: (v) => is.int(v) && v >= 1 && v <= 30,
       condition: (v) => is.num(v) && v >= 0 && v <= 100,
       morale: (v) => is.num(v) && v >= 0 && v <= 100,
-      lock: (v) => v == null || (typeof v === 'object' && ['listing', 'auction', 'agent'].includes(v.kind) && is.str(v.id)),
+      lock: (v) => v == null || (typeof v === 'object' && ['listing', 'auction', 'agent', 'loan'].includes(v.kind) && is.str(v.id)),
     }),
   },
 
@@ -200,7 +200,7 @@ const collections = {
   sales: {
     validate: shape({
       playerId: is.str, fromClubId: is.strOrNull, toClubId: is.strOrNull, price: is.int,
-      via: is.oneOf('listing', 'house', 'quick_sell', 'ai_club', 'offer', 'auction', 'pack', 'agent', 'release', 'gift'),
+      via: is.oneOf('listing', 'house', 'quick_sell', 'ai_club', 'offer', 'auction', 'pack', 'agent', 'release', 'gift', 'seized'),
     }),
   },
 
@@ -218,7 +218,7 @@ const collections = {
   matches: {
     validate: shape({
       clubId: is.str, accountId: is.str,
-      kind: is.oneOf('quick', 'division', 'tutorial', 'online', 'shootout'),
+      kind: is.oneOf('quick', 'division', 'tutorial', 'online', 'shootout', 'comeback', 'gauntlet', 'draft'),
       status: is.oneOf('live', 'done'),
       seed: is.int, day: is.str,
       startedAt: is.date,
@@ -295,7 +295,7 @@ const collections = {
 
   // ─── club life (rebuild phase 4) ───
   // Loans: from the Fourside Bank (lenderId null) or from a friend. owed = amount + fee or interest.
-  loans: { validate: shape({ borrowerId: is.str, lenderId: is.strOrNull, amount: is.int, owed: is.int, paid: is.int, status: is.oneOf('offered', 'active', 'overdue', 'paid', 'declined', 'expired') }) },
+  loans: { validate: shape({ borrowerId: is.str, lenderId: is.strOrNull, amount: is.int, owed: is.int, paid: is.int, status: is.oneOf('offered', 'active', 'overdue', 'paid', 'declined', 'expired', 'seized') }) },
   // A player's matches for one club (id = clubId:playerId); the Hall of Fame reads these.
   careers: { validate: shape({ clubId: is.str, playerId: is.str, name: is.str, apps: is.int, goals: is.int, motm: is.int }) },
 
@@ -318,6 +318,29 @@ const collections = {
   aiActions: { validate: shape({ accountId: is.str, kind: is.str, text: is.str, at: is.date }) },
   // The market balance bot's runs (how big the pool was, what it added and why).
   balanceRuns: { validate: shape({ at: is.date, poolSize: is.int, target: is.int, added: is.int }) },
+  // The inflation thermostat's levers and memory (one doc, id 'current').
+  economyState: {
+    validate: shape({ auto: is.bool }),
+  },
+  // Owner game settings (one doc per setting): 'aiDial' = AI difficulty 0.4 to 1 (phase 10).
+  gameSettings: { validate: shape({ at: is.date }) },
+
+  // Security watch: suspicious activity, one row per kind + address + account + Lagos day (count goes up).
+  // Addresses are kept only as a hash plus a masked form (102.89.x.x), never in full.
+  secEvents: { validate: shape({ kind: is.str, day: is.str, count: is.int, first: is.date, last: is.date }) },
+  // The networks each account signs in from (hashes only), to spot a sign-in from somewhere new.
+  knownDevices: { validate: shape({ accountId: is.str, at: is.date }) },
+  // Which parts of the game are used, per Lagos day (owner analysis "What people use").
+  usageDays: { unique: ['day'], validate: shape({ day: is.str, at: is.date }) },
+
+  // Ballon d'Or nights (phase 9), id = 'YYYY-MM': nominees (winner first), invitations, status.
+  ceremonies: { validate: shape({ month: is.str, status: is.oneOf('scheduled', 'voting', 'live', 'done', 'none') }) },
+  // Legendary players released to managers each Lagos day (packs, the agent, house listings): scarce by supply.
+  legendReleases: {
+    unique: ['day'],
+    validate: shape({ day: is.str, released: is.int }),
+  },
+
   economySnapshots: {
     unique: ['day'],
     validate: shape({ day: is.str, totalMW: is.int, made: is.int, spent: is.int, activeClubs: is.int }),

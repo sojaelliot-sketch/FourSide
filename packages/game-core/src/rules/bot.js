@@ -8,8 +8,8 @@ module.exports = Object.freeze({
   },
   PACKS: {
     STARTER: { cost: 350, count: 4, weights: { Common: 70, Rare: 25, Elite: 5, Legendary: 0 } },
-    PRO: { cost: 800, count: 4, weights: { Common: 40, Rare: 40, Elite: 18, Legendary: 2 } },
-    ELITE: { cost: 2000, count: 5, weights: { Common: 10, Rare: 40, Elite: 38, Legendary: 12 } },
+    PRO: { cost: 800, count: 4, weights: { Common: 40, Rare: 41, Elite: 18, Legendary: 1 } },
+    ELITE: { cost: 2000, count: 5, weights: { Common: 10, Rare: 42, Elite: 43, Legendary: 5 } },
   },
   RARITY: {
     Common: { bonus: 400, statMin: 40, statMax: 70 },

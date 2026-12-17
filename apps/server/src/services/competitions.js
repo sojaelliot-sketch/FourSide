@@ -18,8 +18,10 @@ const must = (r) => { if (!r.ok) fail(r.reason); return r; };
 const DAY = 86400_000, HOUR = 3600_000;
 const iso = (t) => new Date(t).toISOString();
 const READY_MS = 3 * 60_000;
+const FINAL_COUNT_MS = 60_000;     // a final: once one manager presses Play, it kicks off 60 s later (at once if both press)
+const FINAL_CALL_EVERY = 15 * 60_000;   // on final day, both online: the pop-up comes back every 15 minutes until it's played
 
-function createCompetitionsService({ db, live, club: CS, match: MS, online: ON, rng = Math.random, now = () => Date.now(), log = console, tickMs = 5000 }) {
+function createCompetitionsService({ db, live, club: CS, match: MS, online: ON, rng = Math.random, now = () => Date.now(), log = console, tickMs = 5000, liveShow = false }) {
   const act = (account, key, fn) => CS.act(account, key, fn);
   const note = (tx, clubId, n) => { const c = clubId && tx.get('clubs', clubId); if (c && c.accountId) db.notifications.addTx(tx, c.accountId, n); };
   const pay = (tx, clubId, amt, reason) => { if (amt > 0 && clubId && tx.get('clubs', clubId)) addCoinsTx(tx, clubId, amt, reason); };
@@ -33,6 +35,7 @@ function createCompetitionsService({ db, live, club: CS, match: MS, online: ON, 
     if (fx.comp === 'league') { const lg = leagueOf(tx, fx.compId); const slot = lg.slots[s.slot]; return slot.clubId ? { clubId: slot.clubId } : { ai: slot.ai }; }
     return { clubId: s.clubId };
   }
+  const isAiClub = (tx, clubId) => { const c = tx.get('clubs', clubId); const a = c && tx.get('accounts', c.accountId); return !!(a && a.role === 'ai'); };
   const nameOf = (tx, side) => (!side ? 'Bye' : side.ai ? side.ai.name : (tx.get('clubs', side.clubId) || {}).name || 'A club');
   const sideIndex = (tx, fx, clubId) => [0, 1].find((i) => { const s = sideOf(tx, fx, i); return s && s.clubId === clubId; });
   const ratingOf = (tx, side) => {
@@ -120,7 +123,44 @@ function createCompetitionsService({ db, live, club: CS, match: MS, online: ON, 
     const played = fx.status !== 'open';
     if (opp.ai) return { away: aiTeam(opp.ai), fixtureId: fx.id, played, flipped: me === 1 };
     const oc = tx.get('clubs', opp.clubId);
-    return { away: { name: oc.name, level: ratingOf(tx, opp) }, fixtureId: fx.id, played, real: true, block: played ? null : `Today's division match is against ${oc.name}, a real manager. Play it live from Competitions when you're both on, or simulate it. If neither of you plays, it's simulated at midnight.` };
+    const oppOnline = !!live.isOnline(oc.accountId);
+    return { away: { name: oc.name, level: ratingOf(tx, opp) }, oppClubId: oc.id, fixtureId: fx.id, played, real: true, oppOnline, waiting: !!(fx.ready && fx.ready[1 - me] && now() - Date.parse(fx.ready[1 - me]) < READY_MS),
+      block: played ? null : oppOnline ? `${oc.name}'s manager is online. Kick off and the game starts as soon as they press Play too.` : `${oc.name}'s manager is not online. Play their assistant now, remind them, or simulate it.` };
+  }
+  /** Ties a club can kick off now against another manager: today's division match, an open cup round, a tournament round. */
+  function openTiesOf(clubId) {
+    const t = now();
+    return db.store.find('fixtures', (f) => f.status === 'open' && f.sides.some(Boolean)).filter((f) => {
+      if (f.comp === 'league' && f.round !== K.matchdayOf(t)) return false;
+      if (f.comp === 'cup' && Date.parse(f.opensAt || 0) > t) return false;
+      if (f.comp === 'tourn' && Date.parse(f.startBy || 0) < t) return false;
+      return true;
+    }).map((f) => {
+      const tx = db.store;   // read-only lookups
+      const me = sideIndex(tx, f, clubId);
+      if (me == null) return null;
+      const them = sideOf(tx, f, 1 - me);
+      if (!them || them.ai || !them.clubId) return null;
+      return { fixtureId: f.id, comp: f.comp, oppClubId: them.clubId, theyReady: !!(f.ready && f.ready[1 - me] && t - Date.parse(f.ready[1 - me]) < READY_MS), iReady: !!(f.ready && f.ready[me] && t - Date.parse(f.ready[me]) < READY_MS) };
+    }).filter(Boolean);
+  }
+  /** "Fourside Cup #3 final" / "Daily Cup final" when f is a final, else null. Finals are always played live. */
+  function finalTitle(tx, f) {
+    if (!f || f.name !== 'Final' || (f.comp !== 'cup' && f.comp !== 'tourn')) return null;
+    if (f.comp === 'cup') return `Fourside Cup #${K.seasonNumber(f.season)} final`;
+    const tr = tx.get('tournaments', f.compId);
+    return tr && tr.mode !== 'shootout' ? `${tr.name} final` : null;
+  }
+  /** "Play their assistant now": the other manager is offline, so their assistant takes their saved lineup and plan, live. */
+  function assistTx(tx, club, fixtureId) {
+    const { f, me, them } = myFixtureTx(tx, club, fixtureId);
+    if (!them || them.ai) fail('Play AI clubs from the Play page.');
+    if (f.comp === 'tourn') fail('Tournament games are played live by both managers.');
+    if (f.comp === 'cup' && Date.parse(f.opensAt || 0) > now()) fail('This round hasn\'t started.');
+    if (f.comp === 'league' && f.round !== K.matchdayOf(now())) fail('That division match isn\'t today.');
+    const oc = tx.get('clubs', them.clubId);
+    if (live.isOnline(oc.accountId)) fail(`${oc.name}'s manager is online now: kick off and it starts when they press Play too.`, 'opp_online');
+    return { fixtureId: f.id, oppClubId: oc.id, flipped: me === 1, comp: f.comp, final: finalTitle(tx, f) };
   }
 
   // ─── results ───
@@ -138,7 +178,7 @@ function createCompetitionsService({ db, live, club: CS, match: MS, online: ON, 
       for (const scope of scopes) {
         const id = `${t.id}:${scope}`;
         const cur = tx.get('statLines', id);
-        const line = { playerId: t.id, clubId: p.clubId, scope, name: p.name, apps: (cur ? cur.apps : 0) + 1, goals: (cur ? cur.goals : 0) + (t.goals || 0), ratingSum: Math.round(((cur ? cur.ratingSum : 0) + (t.rating || 6)) * 10) / 10, wins: (cur ? cur.wins : 0) + (won ? 1 : 0), motm: (cur ? cur.motm : 0) + (motm ? 1 : 0), leagueId: fx.comp === 'league' ? fx.compId : (cur && cur.leagueId) || null };
+        const line = { playerId: t.id, clubId: p.clubId, scope, name: p.name, apps: (cur ? cur.apps : 0) + 1, goals: (cur ? cur.goals : 0) + (t.goals || 0), ratingSum: Math.round(((cur ? cur.ratingSum : 0) + (t.rating || 6)) * 10) / 10, wins: (cur ? cur.wins : 0) + (won ? 1 : 0), cs: (cur ? cur.cs || 0 : 0) + (p.pos === 'GK' && fixScore[1 - si] === 0 ? 1 : 0), motm: (cur ? cur.motm : 0) + (motm ? 1 : 0), leagueId: fx.comp === 'league' ? fx.compId : (cur && cur.leagueId) || null };
         if (cur) tx.update('statLines', id, line); else tx.insert('statLines', id, line);
       }
     }
@@ -156,9 +196,11 @@ function createCompetitionsService({ db, live, club: CS, match: MS, online: ON, 
       }
       winner = pens[0] > pens[1] ? 0 : 1;
     }
-    tx.update('fixtures', f.id, { status: 'done', score, pens, winner, how, matchId: matchId || f.matchId || null, doneAt: iso(now()) });
+    // worked out by the server: shown live over a few minutes, and bets settle when it ends
+    const show = liveShow && (how === 'ai' || how === 'sim') && !pens && (f.comp === 'league' || f.comp === 'cup') ? { from: iso(now()), tl: K.goalTimeline(score, rng) } : null;
+    tx.update('fixtures', f.id, { status: 'done', score, pens, winner, how, matchId: matchId || f.matchId || null, doneAt: iso(now()), ...(show ? { show, betsDue: iso(now() + K.SHOW_MINUTES * 60000), betsDone: false } : {}) });
     addStatsTx(tx, f, sum, score);
-    settleBetsTx(tx, f.id);
+    if (!show) settleBetsTx(tx, f.id);
     scorePredictionsTx(tx, f.id, score);
     if (f.comp === 'cup') advanceCupTx(tx, f.compId);
     if (f.comp === 'tourn') advanceTournTx(tx, f.compId);
@@ -190,12 +232,18 @@ function createCompetitionsService({ db, live, club: CS, match: MS, online: ON, 
     // the match record has the club that started it first; turn the score round to the fixture's order
     const i0 = sideIndex(tx, f, m.clubId);
     const fixScore = i0 === 1 ? [score[1], score[0]] : score.slice();
-    const pens = m.kind === 'shootout' ? fixScore : null;
-    recordTx(tx, f, fixScore, { how: 'live', matchId: m.id, sum, pens });
+    const pens = m.kind === 'shootout' ? fixScore : sum && sum.pens ? (i0 === 1 ? [sum.pens[1], sum.pens[0]] : sum.pens.slice()) : null;   // a level knockout tie went to penalties on the pitch
+    recordTx(tx, f, fixScore, { how: m.assistOf ? 'assistant' : 'live', matchId: m.id, sum, pens });
+    if (m.assistOf) {
+      const won = score[0] > score[1] ? 'lost' : score[1] > score[0] ? 'won' : 'drew';
+      note(tx, m.assistOf, { kind: 'comps', title: `Your assistant ${won} ${score[1]}–${score[0]} v ${m.home}`, body: `You weren't online, so your assistant played your ${f.comp === 'cup' ? 'cup tie' : 'division match'} with your saved lineup and plan. Watch the replay from Play.`, link: '/play' });
+    }
   };
   MS.onSettledTx(settled);
   ON.onShootoutSettledTx(settled);
   MS.setDivisionSource((tx, club) => divisionToday(tx, club));
+  MS.setAssistSource(assistTx);
+  const waitHooks = [];
 
   // ─── playing a fixture against another manager ───
   function myFixtureTx(tx, club, fixtureId) {
@@ -221,37 +269,52 @@ function createCompetitionsService({ db, live, club: CS, match: MS, online: ON, 
       if (theirs && t - Date.parse(theirs) < READY_MS && live.isOnline(oc.accountId)) {
         const mode = f.comp === 'tourn' ? tx.get('tournaments', f.compId).mode : 'match';
         const [h, a] = [sideOf(tx, f, 0).clubId, sideOf(tx, f, 1).clubId];
-        started = ON.startFixtureTx(tx, { fixtureId: f.id, mode, homeClubId: h, awayClubId: a });
+        started = ON.startFixtureTx(tx, { fixtureId: f.id, mode, homeClubId: h, awayClubId: a, knockout: f.comp !== 'league', final: mode === 'match' ? finalTitle(tx, f) : null });
         tx.update('fixtures', f.id, { ready: readyNow });
-        return { started: true, matchId: started.matchId, mode };
+        return { started: true, matchId: started.matchId, mode, $go: oc.accountId, $from: club.name, fixtureId: f.id, $final: mode === 'match' ? finalTitle(tx, f) : null, $names: [nameOf(tx, sideOf(tx, f, 0)), nameOf(tx, sideOf(tx, f, 1))] };
       }
-      tx.update('fixtures', f.id, { ready: readyNow });
-      db.notifications.addTx(tx, oc.accountId, { kind: 'comps', title: `${club.name} is ready to play`, body: 'Your game kicks off as soon as you press Play too (within 3 minutes).', link: '/comps' });
-      return { waiting: true, $to: oc.accountId, fixtureId: f.id };
+      const fin = finalTitle(tx, f), countAt = fin ? (f.countAt && Date.parse(f.countAt) > t ? f.countAt : iso(t + FINAL_COUNT_MS)) : null;
+      tx.update('fixtures', f.id, { ready: readyNow, ...(fin ? { countAt } : {}) });
+      db.notifications.addTx(tx, oc.accountId, { kind: 'comps', title: `${club.name} is ready to play`, body: fin ? `${fin}: they pressed Play. It kicks off in a minute, at once if you press Play too.` : 'Your game kicks off as soon as you press Play too (within 3 minutes).', link: '/comps' });
+      return { waiting: true, oppOnline: !!live.isOnline(oc.accountId), mgr: oc.name, $to: oc.accountId, $from: club.name, fixtureId: f.id, final: fin, countAt, readyN: Object.keys(readyNow).length };
     });
+    // an AI manager answers a waiting opponent: it comes online and kicks off within a few seconds
+    if (out.waiting) for (const fn of waitHooks) if (fn(out.$to, out.fixtureId)) out.oppOnline = true;
+    // the manager who was waiting sees "<club> pressed Play" just before the kick-off countdown
+    if (out.$go) { live.toAccount(out.$go, { t: 'comps.go', fixtureId: out.fixtureId, from: out.$from }); delete out.$go; delete out.$from; }
     if (started) ON.bootFixture(started);
-    if (out.$to) { live.toAccount(out.$to, { t: 'comps.ready', fixtureId: out.fixtureId }); delete out.$to; }
+    // a final: everyone online is asked if they want to watch it
+    if (out.$final) live.broadcast({ t: 'final.live', matchId: out.matchId, title: out.$final, home: out.$names[0], away: out.$names[1], kickoffInMs: (started && started.kickoffInMs) || 5000 });
+    delete out.$final; delete out.$names;
+    if (out.$to) { live.toAccount(out.$to, { t: 'comps.ready', fixtureId: out.fixtureId, from: out.$from, final: out.final || null, countAt: out.countAt || null }); delete out.$to; delete out.$from; }
     return out;
   };
   /** "Simulate now": either manager can have a real-manager league or cup game worked out now, at full strength. */
   const simulateNow = (account, { fixtureId } = {}) => act(account, null, (tx, club) => {
     const { f, them } = myFixtureTx(tx, club, fixtureId);
     if (f.comp === 'tourn') fail('Tournament games are played live.');
+    if (finalTitle(tx, f)) fail('Finals are played live: kick off, or it kicks off live at the deadline and everyone can watch.', 'final_live');
     if (!them || them.ai) fail('Play AI clubs from the Play page.');
     if (f.comp === 'cup' && Date.parse(f.opensAt || 0) > now()) fail('This round hasn\'t started.');
     resolveTx(tx, f, { how: 'sim' });
     const done = tx.get('fixtures', f.id);
     return { score: done.score, pens: done.pens, winner: done.winner };
   });
-  const remind = (account, { fixtureId } = {}) => act(account, null, (tx, club) => {
+  // the final-day pop-up: what each side needs to show it
+  const calls = [];
+  const callEv = (tx, f, i, opp, reminded = false) => ({ t: 'final.call', fixtureId: f.id, title: finalTitle(tx, f), opp, side: i, deadlineAt: f.deadlineAt, countAt: f.countAt || null, ready: Object.keys(f.ready || {}).length, reminded });
+  const flushCalls = () => { while (calls.length) { const c = calls.shift(); live.toAccount(c.to, c.ev); } };
+  const remind0 = (account, { fixtureId } = {}) => act(account, null, (tx, club) => {
     const { f, me, them } = myFixtureTx(tx, club, fixtureId);
     if (!them || them.ai) fail('No manager to remind.');
-    const last = (f.reminded || {})[me];
-    if (last && now() - Date.parse(last) < HOUR) fail('You reminded them less than an hour ago.');
+    const last = (f.reminded || {})[me], fin = finalTitle(tx, f);
+    if (last && now() - Date.parse(last) < (fin ? 60_000 : HOUR)) fail(fin ? 'You reminded them a moment ago.' : 'You reminded them less than an hour ago.');
+    if (fin) { const oc = tx.get('clubs', them.clubId); tx.update('fixtures', f.id, { reminded: { ...(f.reminded || {}), [me]: iso(now()) } }); calls.push({ to: oc.accountId, ev: callEv(tx, f, 1 - me, club.name, true) }); return { reminded: true, final: fin }; }
     tx.update('fixtures', f.id, { reminded: { ...(f.reminded || {}), [me]: iso(now()) } });
     note(tx, them.clubId, { kind: 'comps', title: `${club.name} wants to play your game`, body: `Deadline ${new Date(f.deadlineAt).toLocaleString('en-GB', { timeZone: 'Africa/Lagos', weekday: 'short', hour: 'numeric', minute: '2-digit' })}. If you don't play, it's simulated with you 5% weaker.`, link: '/comps' });
     return { reminded: true };
   });
+  const remind = async (account, body) => { const r = await remind0(account, body); flushCalls(); return r; };
 
   // ─── the Fourside Cup ───
   const cupOf = (tx) => tx.get('cups', ensureSeasonTx(tx));
@@ -266,24 +329,35 @@ function createCompetitionsService({ db, live, club: CS, match: MS, online: ON, 
   function cupRoundTx(tx, cup, pairs, round, startAt) {
     const left = pairs.length * 2;
     const byes = [];
+    // the final is on its fixed date (Sunday 12 noon to 9 PM Lagos); earlier rounds share the time before it
+    const final = left === 2, hrs = K.cupRoundHours(cup.season, cup.size || left);
+    const opens = final ? Math.max(startAt, K.cupFinalAt(cup.season)) : startAt, due = final ? Math.max(opens + 3 * HOUR, K.cupFinalDeadline(cup.season)) : startAt + hrs * HOUR;
     for (const [a, b] of pairs) {
       const id = newId();
-      tx.insert('fixtures', id, { comp: 'cup', compId: cup.id, season: cup.season, round, name: K.roundName(left), sides: [a ? { clubId: a } : null, b ? { clubId: b } : null], opensAt: iso(startAt), deadlineAt: iso(startAt + K.CUP.ROUND_HOURS * HOUR), status: 'open', score: null, ready: {} });
+      tx.insert('fixtures', id, { comp: 'cup', compId: cup.id, season: cup.season, round, name: K.roundName(left), sides: [a ? { clubId: a } : null, b ? { clubId: b } : null], opensAt: iso(opens), deadlineAt: iso(due), status: 'open', score: null, ready: {} });
       if (!a || !b) byes.push([id, a ? [1, 0] : [0, 1]]);
     }
     for (const [id, sc] of byes) recordTx(tx, tx.get('fixtures', id), sc, { how: 'bye' });   // after the whole round exists
   }
   function cupDrawTx(tx, cup) {
+    // not enough managers by the draw: AI managers fill the bracket up to 8 (or the next full bracket)
+    if (cup.entries.length > 0) {
+      const target = K.bracketSize(Math.max(K.CUP.FILL_TO, cup.entries.length));
+      const aiClubs = tx.find('accounts', (a) => a.role === 'ai' && a.clubId && !cup.entries.includes(a.clubId) && tx.get('clubs', a.clubId)).map((a) => a.clubId).sort(() => rng() - 0.5);
+      const add = aiClubs.slice(0, Math.max(0, target - cup.entries.length));
+      if (add.length) { tx.update('cups', cup.id, { entries: [...cup.entries, ...add], aiFilled: add }); cup = tx.get('cups', cup.id); }
+    }
     if (cup.entries.length < K.CUP.MIN_ENTRIES) {
       tx.update('cups', cup.id, { status: 'cancelled' });
-      for (const c of cup.entries) { addCoinsTx(tx, c, K.CUP.ENTRY, 'cup:refund'); note(tx, c, { kind: 'comps', title: 'Fourside Cup called off', body: `Fewer than ${K.CUP.MIN_ENTRIES} clubs entered. Your ${K.CUP.ENTRY} MW is back.` }); }
+      for (const c of cup.entries.filter((x) => !(cup.aiFilled || []).includes(x))) { addCoinsTx(tx, c, K.CUP.ENTRY, 'cup:refund'); note(tx, c, { kind: 'comps', title: 'Fourside Cup called off', body: `Fewer than ${K.CUP.MIN_ENTRIES} clubs entered. Your ${K.CUP.ENTRY} MW is back.` }); }
       return;
     }
     const seeds = cup.entries.map((id) => tx.get('clubs', id)).filter(Boolean).sort((a, b) => (b.mmr || 0) - (a.mmr || 0)).map((c) => c.id);
     const ties = K.draw(seeds, rng);
     tx.update('cups', cup.id, { status: 'running', round: 1, size: K.bracketSize(seeds.length) });
     cupRoundTx(tx, tx.get('cups', cup.id), ties, 1, K.cupDrawAt(cup.season));
-    for (const c of seeds) note(tx, c, { kind: 'comps', title: 'The Fourside Cup draw is out', body: 'Play your tie within 12 hours. A draw goes to penalties.', link: '/comps?tab=cup' });
+    const fin = new Date(K.cupFinalAt(cup.season) + time.OFFSET_MS).toISOString().slice(0, 10);
+    for (const c of seeds) note(tx, c, { kind: 'comps', title: 'The Fourside Cup draw is out', body: `Play your tie within ${K.cupRoundHours(cup.season, K.bracketSize(seeds.length))} hours. A draw goes to penalties. The final is on Sunday ${fin}, 12 noon to 9 PM.`, link: '/comps?tab=cup' });
   }
   function advanceCupTx(tx, cupId) {
     const cup = tx.get('cups', cupId);
@@ -332,6 +406,50 @@ function createCompetitionsService({ db, live, club: CS, match: MS, online: ON, 
     const recent = tx.find('tournaments', (x) => x.status === 'done').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6);
     const mine = tx.find('fixtures', (f) => f.comp === 'tourn' && f.status !== 'done' && f.sides.some((s) => s && s.clubId === club.id)).map((f) => fixtureView(tx, f, club));
     return { tournaments: list.map((x) => tournView(tx, x, club)), recent: recent.map((x) => tournView(tx, x, club)), myTies: mine, host: plans.canUse(club, 'customTournament', club.tried || []), options: { sizes: K.TOURNAMENT.SIZES, entries: K.TOURNAMENT.ENTRY_FEES } };
+  });
+  /** The Play page's live cards: your cup tie, the tournament to join, and today's derby to predict (all real). */
+  const playCards = (account) => act(account, null, (tx, club) => {
+    dailyTx(tx);
+    const t = now(), key = ensureSeasonTx(tx);
+    const cup = cupOf(tx);
+    const myTie = tx.find('fixtures', (f) => f.comp === 'cup' && f.compId === cup.id && f.status !== 'done' && f.sides.some((x) => x && x.clubId === club.id))[0] || null;
+    const lost = !myTie && cup.status === 'running' && cup.entries.includes(club.id) && tx.find('fixtures', (f) => f.comp === 'cup' && f.compId === cup.id && f.status === 'done' && f.sides.some((x) => x && x.clubId === club.id)).length > 0;
+    const cupCard = { n: K.seasonNumber(cup.season), status: cup.status, entered: cup.entries.includes(club.id), entries: cup.entries.length, entry: K.CUP.ENTRY, pool: cup.pool, drawAt: iso(K.cupDrawAt(cup.season)), champion: cup.champion ? (tx.get('clubs', cup.champion) || {}).name : null, out: lost, tie: myTie ? fixtureView(tx, myTie, club) : null };
+    const tl = tx.find('tournaments', (x) => ['joining', 'running'].includes(x.status) && (x.kind === 'daily' || x.entries.includes(club.id))).map((x) => tournView(tx, x, club))
+      .sort((a, b) => (b.joined - a.joined) || (a.status === 'joining' ? -1 : 1) || String(a.startsAt).localeCompare(String(b.startsAt)));
+    // the derby: today's league game between two real managers (the closest on the table), else the top game of the day
+    const md = K.matchdayOf(t);
+    const today = tx.find('fixtures', (f) => f.comp === 'league' && f.season === key && f.round === md && sideIndex(tx, f, club.id) == null);
+    const realBoth = (f) => { const a = sideOf(tx, f, 0), b = sideOf(tx, f, 1); return !!(a && b && a.clubId && b.clubId); };
+    const score = (f) => (realBoth(f) ? 1000 : 0) + ratingOf(tx, sideOf(tx, f, 0)) + ratingOf(tx, sideOf(tx, f, 1)) + (f.status === 'live' ? 500 : f.status === 'open' ? 200 : 0);
+    const df = today.sort((a, b) => score(b) - score(a))[0] || null;
+    let derby = null;
+    if (df) {
+      const mgr = (side) => { if (!side || !side.clubId) return null; const c = tx.get('clubs', side.clubId); return c && (c.managerName || null); };
+      const pk = tx.find('predictions', (p) => p.fixtureId === df.id);
+      const mine = pk.find((p) => p.clubId === club.id) || null;
+      let st = showing(df, t);
+      const run = !st && df.status === 'live' && df.matchId && MS.runs && MS.runs.get(df.matchId);
+      if (run && run.run) st = { minute: Math.floor(run.run.m.min), score: run.run.m.score.slice() };
+      const cnt = { H: 0, D: 0, A: 0 }; for (const p of pk) cnt[p.result] = (cnt[p.result] || 0) + 1;
+      derby = { fixtureId: df.id, home: nameOf(tx, sideOf(tx, df, 0)), away: nameOf(tx, sideOf(tx, df, 1)), homeMgr: mgr(sideOf(tx, df, 0)), awayMgr: mgr(sideOf(tx, df, 1)), real: realBoth(df),
+        status: st ? 'live' : df.status, minute: st ? st.minute : null, score: st ? st.score : df.score || null, matchId: df.matchId || null, kickoffAt: df.kickoffAt || null, deadlineAt: df.deadlineAt,
+        open: df.status === 'open' && !st && (!df.kickoffAt || Date.parse(df.kickoffAt) > t || realBoth(df)), myPick: mine ? mine.result : null, myPoints: mine ? mine.points : null, picks: cnt, total: pk.length };
+    }
+    // rivalries: the real managers you've met most (live online matches, plus league and cup games), with your record
+    const h2h = new Map();
+    const add = (oppId, mine, theirs) => { if (!oppId || oppId === club.id) return; const r = h2h.get(oppId) || { w: 0, d: 0, l: 0 }; r[mine > theirs ? 'w' : mine === theirs ? 'd' : 'l']++; h2h.set(oppId, r); };
+    for (const m of tx.find('matches', (x) => x.status === 'done' && x.awayClubId && (x.clubId === club.id || x.awayClubId === club.id) && Array.isArray(x.score))) {
+      const me0 = m.clubId === club.id; add(me0 ? m.awayClubId : m.clubId, m.score[me0 ? 0 : 1], m.score[me0 ? 1 : 0]);
+    }
+    for (const f of tx.find('fixtures', (x) => x.status === 'done' && x.how !== 'live' && x.comp !== 'tourn' && Array.isArray(x.score))) {
+      const i = sideIndex(tx, f, club.id); if (i == null) continue;
+      const o = sideOf(tx, f, 1 - i); if (!o || !o.clubId) continue;
+      add(o.clubId, f.score[i], f.score[1 - i]);
+    }
+    const rivals = [...h2h.entries()].map(([id, r]) => { const c = tx.get('clubs', id); return c ? { clubId: id, club: c.name, manager: c.managerName || null, ...r, n: r.w + r.d + r.l } : null; })
+      .filter(Boolean).sort((a, b) => b.n - a.n).slice(0, 3);
+    return { cup: cupCard, tournament: tl[0] || null, tournaments: tl.length, derby, rivals };
   });
   const tournCreate = (account, b = {}, key) => act(account, key, (tx, club) => {
     const spec = { name: String(b.name || '').trim(), size: Number(b.size), mode: b.mode || 'match', entry: Number(b.entry || 0), startsInMin: Number(b.startsInMin || 30) };
@@ -444,12 +562,21 @@ function createCompetitionsService({ db, live, club: CS, match: MS, online: ON, 
   }
   const limitOf = (club) => { const b = club.bets || {}; return b.limitFrom && b.limitFrom <= time.lagosDay(now()) ? b.nextLimit : (b.limit || K.BETS.DEFAULT_LIMIT); };
   const stakedToday = (tx, club) => tx.find('bets', (b) => b.clubId === club.id && b.day === time.lagosDay(now())).reduce((t, b) => t + b.stake, 0);
+  // a fixture playing out live now: its minute and score so far (never the final score)
+  const showing = (f, t = now()) => (f && f.show && !K.liveState(f.show, t).over ? K.liveState(f.show, t) : null);
+  function liveOddsOf(tx, f, st) { const [a, b] = [sideOf(tx, f, 0), sideOf(tx, f, 1)]; return st.minute >= K.INPLAY_LAST_MINUTE ? { H: null, D: null, A: null } : K.liveOdds(ratingOf(tx, a), ratingOf(tx, b), st.score, st.minute); }
   const betsView = (account) => act(account, null, (tx, club) => {
     ensureSeasonTx(tx);
+    const t = now();
+    const live = tx.find('fixtures', (f) => (f.status === 'live' && f.comp !== 'tourn') || (f.show && f.betsDone === false && !K.liveState(f.show, t).over))
+      .filter((f) => sideOf(tx, f, 0) && sideOf(tx, f, 1)).slice(0, 12)
+      .map((f) => { const st = f.status === 'live' ? null : K.liveState(f.show, t); const mineIn = sideIndex(tx, f, club.id) != null;
+        return { fixtureId: f.id, comp: f.comp, home: nameOf(tx, sideOf(tx, f, 0)), away: nameOf(tx, sideOf(tx, f, 1)), real: !st, matchId: f.matchId || null, minute: st ? st.minute : null, score: st ? st.score : null, odds: st && !mineIn ? liveOddsOf(tx, f, st) : null, yours: mineIn }; });
     const open = tx.find('fixtures', (f) => f.status === 'open' && f.comp !== 'tourn' && bettable(tx, f)).filter((f) => sideIndex(tx, f, club.id) == null).slice(0, 40);
     const markets = open.map((f) => ({ fixtureId: f.id, comp: f.comp, home: nameOf(tx, sideOf(tx, f, 0)), away: nameOf(tx, sideOf(tx, f, 1)), odds: oddsFor(tx, f), closesAt: f.kickoffAt && sideOf(tx, f, 0).ai && sideOf(tx, f, 1).ai ? f.kickoffAt : f.deadlineAt }));
     const mine = tx.find('bets', (b) => b.clubId === club.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 20);
-    return { markets, bets: mine, limit: limitOf(club), stakedToday: stakedToday(tx, club), limits: K.BETS.LIMITS, min: K.BETS.MIN, max: K.BETS.MAX, earnedOnly: Math.max(0, club.coins - (club.boughtUnspent || 0)) };
+    const pickLive = (p) => { const f = tx.get('fixtures', p.fixtureId); const st = showing(f, t); return st ? { ...p, live: { minute: st.minute, score: st.score } } : f && f.status === 'live' ? { ...p, live: { minute: null, score: null } } : p; };
+    return { markets, live, bets: mine.map((b) => (b.status === 'open' ? { ...b, picks: b.picks.map(pickLive) } : b)), limit: limitOf(club), stakedToday: stakedToday(tx, club), limits: K.BETS.LIMITS, min: K.BETS.MIN, max: K.BETS.MAX, earnedOnly: Math.max(0, club.coins - (club.boughtUnspent || 0)) };
   });
   const placeBet = (account, { picks = [], stake } = {}, key) => act(account, key, (tx, club) => {
     must(K.checkSlip(picks, Number(stake)));
@@ -459,12 +586,14 @@ function createCompetitionsService({ db, live, club: CS, match: MS, online: ON, 
     let odds = 1;
     const out = picks.map((p) => {
       const f = tx.get('fixtures', String(p.fixtureId || ''));
-      if (!f || !bettable(tx, f)) fail('One of those games is closed for bets.');
+      const st = showing(f);
+      if (!f || (!bettable(tx, f) && !st)) fail('One of those games is closed for bets.');
       if (sideIndex(tx, f, club.id) != null) fail('You can\'t bet on your own games.');
       if (!['H', 'D', 'A'].includes(p.pick)) fail('Pick home, draw or away.');
-      const o = oddsFor(tx, f)[p.pick];
+      const o = st ? liveOddsOf(tx, f, st)[p.pick] : oddsFor(tx, f)[p.pick];
+      if (!o) fail('Betting on that is closed now.');
       odds *= o;
-      return { fixtureId: f.id, pick: p.pick, odds: o, label: `${nameOf(tx, sideOf(tx, f, 0))} v ${nameOf(tx, sideOf(tx, f, 1))}: ${p.pick === 'H' ? 'home win' : p.pick === 'A' ? 'away win' : 'draw'}`, result: null };
+      return { fixtureId: f.id, pick: p.pick, odds: o, label: `${nameOf(tx, sideOf(tx, f, 0))} v ${nameOf(tx, sideOf(tx, f, 1))}: ${p.pick === 'H' ? 'home win' : p.pick === 'A' ? 'away win' : 'draw'}${st ? ` (in play, ${st.score.join('–')} at ${st.minute}')` : ''}`, result: null };
     });
     odds = Math.min(K.BETS.MAX_ODDS, Math.round(odds * 100) / 100);
     addCoinsTx(tx, club.id, -st, 'bet:stake');
@@ -534,14 +663,26 @@ function createCompetitionsService({ db, live, club: CS, match: MS, online: ON, 
   }
 
   // ─── Player of the Month ───
-  function potmTx(tx, month) {
-    if (tx.get('awards', `potm:${month}`)) return;
+  /** The Player of the Month race, best first: points from ratings, goals, wins, MOTMs, plus managers' votes. */
+  function potmRaceTx(tx, month) {
     const votes = new Map();
     for (const v of tx.find('awards', (a) => a.kind === 'potm-vote' && a.month === month)) votes.set(v.playerId, (votes.get(v.playerId) || 0) + 1);
-    const best = tx.find('statLines', (x) => x.scope === `month:${month}`).map((x) => ({ x, pts: K.potmPoints(x) + (votes.get(x.playerId) || 0) * K.POTM.VOTE_POINTS })).sort((a, b) => b.pts - a.pts)[0];
-    tx.insert('awards', `potm:${month}`, { kind: 'potm', key: month, playerId: best ? best.x.playerId : null, points: best ? best.pts : 0 });
-    if (!best) return;
-    const p = tx.get('players', best.x.playerId);
+    return tx.find('statLines', (x) => x.scope === `month:${month}`).map((x) => ({ ...x, pts: K.potmPoints(x) + (votes.get(x.playerId) || 0) * K.POTM.VOTE_POINTS })).sort((a, b) => b.pts - a.pts || a.playerId.localeCompare(b.playerId));
+  }
+  // defer: the Ballon d'Or night announces and pays it (so nobody hears the winner before the ceremony)
+  function potmTx(tx, month, { defer = false } = {}) {
+    if (tx.get('awards', `potm:${month}`)) return;
+    const best = potmRaceTx(tx, month).map((x) => ({ x, pts: x.pts }))[0];
+    tx.insert('awards', `potm:${month}`, { kind: 'potm', key: month, playerId: best ? best.x.playerId : null, points: best ? best.pts : 0, deferred: !!defer });
+    if (!best || defer) return;
+    payPotmTx(tx, month);
+  }
+  /** Pay Player of the Month (straight away, or when the Ballon d'Or night hands it out). */
+  function payPotmTx(tx, month) {
+    const a = tx.get('awards', `potm:${month}`);
+    if (!a || !a.playerId || a.paid) return null;
+    tx.update('awards', a.id, { paid: true });
+    const p = tx.get('players', a.playerId);
     if (p && p.clubId) {
       pay(tx, p.clubId, K.POTM.PRIZE, 'award:potm');
       tx.insert('trophies', newId(), { clubId: p.clubId, kind: 'potm', name: `Player of the Month ${month}: ${p.name}` });
@@ -562,36 +703,65 @@ function createCompetitionsService({ db, live, club: CS, match: MS, online: ON, 
 
   // ─── the clock: deadlines, AI kick-offs, cup draw and rounds, tournaments, season end, month end ───
   let lastMonth = time.lagosMonth(now());
+  const monthHooks = [];   // the Ballon d'Or night (phase 9) plans itself when a month ends
   async function tick() {
-    return db.store.transaction((tx) => {
+    const res = await db.store.transaction((tx) => {
       const t = now();
-      const out = { resolved: 0 };
+      const out = { resolved: 0, finals: [], kicks: [] };
+      // a final nobody kicked off: it kicks off live on the server instead of being worked out
+      const liveFinal = (f) => {
+        const title = finalTitle(tx, f);
+        if (!title || !MS.startFinalTx) return false;
+        let id = null;
+        try { id = MS.startFinalTx(tx, { fixtureId: f.id, clubIds: [sideOf(tx, f, 0).clubId, sideOf(tx, f, 1).clubId], title }); } catch (e) { id = null; }   // a side can't field a team: worked out instead
+        if (id) out.finals.push(id);
+        return !!id;
+      };
       const key = K.seasonKey(t);
       for (const s of tx.find('seasons', (x) => x.status === 'running' && x.key !== key)) endSeasonTx(tx, s.key);
       ensureSeasonTx(tx);
       dailyTx(tx);
+      for (const f of tx.find('fixtures', (x) => x.betsDone === false && Date.parse(x.betsDue) <= t)) { tx.update('fixtures', f.id, { betsDone: true }); settleBetsTx(tx, f.id); }
       for (const f of tx.find('fixtures', (x) => x.status === 'open')) {
         const sides = [sideOf(tx, f, 0), sideOf(tx, f, 1)];
         if (!sides[0] || !sides[1]) continue;
+        const fin = sides[0].clubId && sides[1].clubId && Date.parse(f.opensAt || 0) <= t && Date.parse(f.deadlineAt) > t ? finalTitle(tx, f) : null;
+        if (fin) {
+          const cl = sides.map((s) => tx.get('clubs', s.clubId)), on = cl.map((c) => !!(c && (live.isOnline(c.accountId) || isAiClub(tx, c.id))));
+          // the countdown after one pressed Play ran out: kick off now, both sides
+          if (f.countAt && Date.parse(f.countAt) <= t && on[0] && on[1]) {
+            try { const st = ON.startFixtureTx(tx, { fixtureId: f.id, mode: 'match', homeClubId: cl[0].id, awayClubId: cl[1].id, knockout: true, final: fin }); out.kicks.push({ st, accounts: cl.map((c) => c.accountId), title: fin, names: [cl[0].name, cl[1].name] }); continue; } catch (e) { /* one of them is busy: try on the next tick */ }
+          }
+          // final day and both online (an AI manager is always reachable): the pop-up on both screens
+          if (on[0] && on[1] && (!f.calledAt || t - Date.parse(f.calledAt) >= FINAL_CALL_EVERY) && cl.some((c) => !isAiClub(tx, c.id))) {
+            tx.update('fixtures', f.id, { calledAt: iso(t) });
+            for (const i of [0, 1]) if (!isAiClub(tx, cl[i].id)) calls.push({ to: cl[i].accountId, ev: callEv(tx, tx.get('fixtures', f.id), i, cl[1 - i].name) });
+          }
+        }
         const bothAi = sides[0].ai && sides[1].ai;
         if (bothAi && Date.parse(f.kickoffAt) <= t) { resolveTx(tx, f, { how: 'ai' }); out.resolved++; continue; }
+        if (f.comp === 'cup' && f.name !== 'Final' && Date.parse(f.opensAt) + HOUR <= t && sides.every((s) => s.clubId && isAiClub(tx, s.clubId))) { resolveTx(tx, f, { how: 'sim' }); out.resolved++; continue; }
         if (f.comp === 'tourn' && Date.parse(f.startBy) <= t) {
           // 3 minutes to kick off: whoever pressed Play goes through; nobody: worked out
           const r = f.ready || {};
           if (r[0] && !r[1]) recordTx(tx, f, [1, 0], { how: 'walkover' });
           else if (r[1] && !r[0]) recordTx(tx, f, [0, 1], { how: 'walkover' });
-          else resolveTx(tx, f, { how: 'sim' });
+          else if (!liveFinal(f)) resolveTx(tx, f, { how: 'sim' });
           out.resolved++; continue;
         }
-        if (Date.parse(f.deadlineAt) <= t) { resolveTx(tx, f, { how: 'sim', weakFor: [0, 1] }); out.resolved++; }
+        if (Date.parse(f.deadlineAt) <= t) { if (!liveFinal(f)) resolveTx(tx, f, { how: 'sim', weakFor: [0, 1] }); out.resolved++; }
       }
       const cup = tx.get('cups', key);
       if (cup && cup.status === 'entries' && t >= K.cupDrawAt(key)) cupDrawTx(tx, cup);
       for (const tr of tx.find('tournaments', (x) => x.status === 'joining' && Date.parse(x.startsAt) <= t)) startTournTx(tx, tr);
       const month = time.lagosMonth(t);
-      if (month !== lastMonth) { potmTx(tx, lastMonth); lastMonth = month; }
+      if (month !== lastMonth) { potmTx(tx, lastMonth, { defer: monthHooks.length > 0 }); for (const fn of monthHooks) fn(tx, lastMonth); lastMonth = month; }
       return out;
     });
+    for (const id of res.finals) MS.bootFinal(id);
+    for (const k of res.kicks) { ON.bootFixture(k.st); live.broadcast({ t: 'final.live', matchId: k.st.matchId, title: k.title, home: k.names[0], away: k.names[1], kickoffInMs: k.st.kickoffInMs || 5000 }); }
+    flushCalls();
+    return res;
   }
   let busy = false;
   const timer = setInterval(() => { if (busy) return; busy = true; tick().catch((e) => log.error('[comps]', e)).finally(() => { busy = false; }); }, tickMs);
@@ -605,8 +775,11 @@ function createCompetitionsService({ db, live, club: CS, match: MS, online: ON, 
       id: f.id, comp: f.comp, round: f.round, name: f.name || null, status: f.status, score: f.score, pens: f.pens || null, how: f.how || null, deadlineAt: f.deadlineAt, kickoffAt: f.kickoffAt || null, startBy: f.startBy || null,
       home: nameOf(tx, sides[0]), away: nameOf(tx, sides[1]), homeClubId: sides[0] && sides[0].clubId || null, awayClubId: sides[1] && sides[1].clubId || null,
       mine: me != null, side: me, vsManager: me != null && !!(sides[1 - me] && sides[1 - me].clubId), waiting: me != null && f.ready && f.ready[1 - me] && now() - Date.parse(f.ready[1 - me]) < READY_MS, matchId: f.matchId || null,
+      oppOnline: me != null && sides[1 - me] && sides[1 - me].clubId ? !!live.isOnline((tx.get('clubs', sides[1 - me].clubId) || {}).accountId) : null,
     };
   }
+  // a club's colours for the stadium's away end: home kit, else badge, else the AI club's colours
+  const kitCols = (c, ai) => { const k = c && c.kits && c.kits.home; if (k && k.c1) return [k.c1, k.c2 || k.c1]; const b = c && c.badge; if (b && b.c1) return [b.c1, b.c2 || b.c1]; return ai && ai.c1 ? [ai.c1, ai.c2 || ai.c1] : null; };
   function leagueView(tx, lg, club) {
     const fixtures = tx.find('fixtures', (f) => f.comp === 'league' && f.compId === lg.id);
     const rows = K.table(lg.slots, fixtures);
@@ -615,7 +788,7 @@ function createCompetitionsService({ db, live, club: CS, match: MS, online: ON, 
       id: lg.id, tier: lg.tier, n: lg.n, name: D.name, sub: D.sub, prizes: D.prizes, boot: D.boot,
       table: rows.map((r, i) => {
         const slot = lg.slots[r.slot]; const c = slot.clubId && tx.get('clubs', slot.clubId);
-        return { pos: i + 1, club: c ? c.name : slot.ai.name, clubId: slot.clubId || null, you: !!(club && slot.clubId === club.id), ai: !slot.clubId, p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, gd: r.gd, pts: r.pts, form: r.form, zone: K.movement(lg.tier, i) < lg.tier ? 'up' : K.movement(lg.tier, i) > lg.tier ? 'down' : '' };
+        return { pos: i + 1, club: c ? c.name : slot.ai.name, clubId: slot.clubId || null, you: !!(club && slot.clubId === club.id), ai: !slot.clubId, kit: kitCols(c, slot.ai), p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, gd: r.gd, pts: r.pts, form: r.form, zone: K.movement(lg.tier, i) < lg.tier ? 'up' : K.movement(lg.tier, i) > lg.tier ? 'down' : '' };
       }),
       fixtures: fixtures.sort((a, b) => a.round - b.round).map((f) => fixtureView(tx, f, club)),
       scorers: tx.find('statLines', (x) => x.scope === `league:${lg.season}` && x.leagueId === lg.id && x.goals > 0).sort((a, b) => b.goals - a.goals).slice(0, 5).map((x) => ({ name: x.name, club: (tx.get('clubs', x.clubId) || {}).name || '', goals: x.goals })),
@@ -680,9 +853,10 @@ function createCompetitionsService({ db, live, club: CS, match: MS, online: ON, 
   }));
 
   return {
+    onWaiting: (fn) => waitHooks.push(fn), openTiesOf, playCards,
     overview, cupView, cupEnter, ready, simulateNow, remind, tournaments, tournCreate, tournJoin, tournLeave, predict, betsView, placeBet, setLimit, vote, awards, honours,
     onFixtureDoneTx: (fn) => doneHooks.push(fn), sideOf, fixtureView,
-    tick, stop: () => clearInterval(timer), ensureSeason: () => db.store.transaction((tx) => ensureSeasonTx(tx)), potm: (month) => db.store.transaction((tx) => potmTx(tx, month)),
+    tick, stop: () => clearInterval(timer), ensureSeason: () => db.store.transaction((tx) => ensureSeasonTx(tx)), potm: (month) => db.store.transaction((tx) => potmTx(tx, month)), potmTx, potmRaceTx, payPotmTx, onMonth: (fn) => monthHooks.push(fn),
     jobs: [],
   };
 }

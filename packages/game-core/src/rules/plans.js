@@ -17,7 +17,9 @@ const PERKS = {
 };
 
 const LIMITS = {
-  studyPerDay:     [3, 5, 8, Infinity],
+  studyPerDay:     [1, 3, 5, 7],   // Dogara, phase 10: Free 1, Club 3, Pro 5, Legend 7 (more from the + sheet)
+  instructions:    [2, 3, 5, 8],
+  chantsPerDay:    [6, 8, 10, 12],   // the chants a new club starts with (a stock: never refilled, Chant pack in the shop adds 5)   // advanced instructions per game plan
   marketListings:  [8, 12, 16, 24],
   dailySpins:      [1, 2, 3, 4],
   trainingPerDay:  [3, 4, 5, 6],
@@ -29,6 +31,17 @@ const LIMITS = {
   auctionJoinsPerDay: [1, 3, 10, Infinity],
 };
 
+// Site themes by plan (Dogara): Free has the classic look; Club adds one; Pro two good ones; Legend three legendary ones.
+const THEMES = [
+  { key: 'classic', name: 'Classic', tier: 0, about: 'The Fourside navy and cream.' },
+  { key: 'pitch', name: 'Night Pitch', tier: 1, about: 'Deep green, like a floodlit pitch after dark.' },
+  { key: 'floodlights', name: 'Floodlights', tier: 2, about: 'Cool steel and bright white, stadium lights on.' },
+  { key: 'dusk', name: 'Derby Dusk', tier: 2, about: 'Plum and warm sand, kick-off at sunset.' },
+  { key: 'obsidian', name: 'Obsidian Gold', tier: 3, about: 'Black and gold. Trophy-cabinet quiet.' },
+  { key: 'royal', name: 'Royal Eko', tier: 3, about: 'Royal blue with cream and gold trim.' },
+  { key: 'emerald', name: 'Emerald Crown', tier: 3, about: 'Rich emerald with gold, for champions.' },
+];
+const themeOk = (club, key) => { const t = THEMES.find((x) => x.key === key); return !!t && tierOf(club) >= t.tier; };
 function tierOf(club) { const t = club && club.subTier; return Number.isInteger(t) && t >= 0 && t <= 3 ? t : 0; }
 
 /** Can this club use the perk? Returns { ok, viaFreeTry, reason }. tried = set/array of perks already tried. */
@@ -41,6 +54,6 @@ function canUse(club, perk, tried = []) {
   return { ok: false, reason: 'Needs ' + NAMES[p.min] + (p.min < 3 ? ' or above' : '') };
 }
 
-function limit(club, name) { const row = LIMITS[name]; if (!row) throw new Error('Unknown limit: ' + name); return row[tierOf(club)]; }
+function limit(club, name) { const row = LIMITS[name]; if (!row) throw new Error('Unknown limit: ' + name); const L = require('./levels'); return row[tierOf(club)] + (club && club.id ? L.perkAdd(L.mgrLevel(club), name) : 0); }
 
-module.exports = { TIER, NAMES, PERKS, LIMITS, tierOf, canUse, limit };
+module.exports = { THEMES, themeOk, TIER, NAMES, PERKS, LIMITS, tierOf, canUse, limit };

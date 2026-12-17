@@ -10,7 +10,7 @@ const LOGIC = path.join(__dirname, '../../../design/source/main/logic');
 const OUT = path.join(__dirname, '../src/data');
 const files = ['players-sample', 'tactics', 'stadium-tiers', 'squads-styles-daily', 'plans-and-prices', 'stadium-and-kits']
   .map((f) => fs.readFileSync(path.join(LOGIC, 'data', f + '.js'), 'utf8')).join('\n');
-const v = new Function(files + '\nreturn { FORMS, APPROACHES, STYLES, SLIDERS, BASE_SLIDERS, TIERS, CAPS, DECOS, PITCHES, BALLS, CELEBS, PLAN_NAMES, PLANS, PLAN_ROWS, STUDY_LIMIT, COIN_PACKS, SHOP_ITEMS, SQUAD_NAMES };')();
+const v = new Function(files + '\nreturn { FORMS, APPROACHES, STYLES, SLIDERS, BASE_SLIDERS, INSTRUCTIONS, INSTR_CLASH, INSTR_LIMIT, TIERS, CAPS, DECOS, PITCHES, BALLS, CELEBS, PLAN_NAMES, PLANS, PLAN_ROWS, STUDY_LIMIT, COIN_PACKS, SHOP_ITEMS, SQUAD_NAMES };')();
 
 // the spin wheel lives inside a component: read its array literal
 const spinSrc = fs.readFileSync(path.join(LOGIC, 'component/01-club-overview-spin-missions.js'), 'utf8');
@@ -26,6 +26,9 @@ const out = {
     styles: v.STYLES,
     sliders: v.SLIDERS,
     baseSliders: v.BASE_SLIDERS,
+    instructions: v.INSTRUCTIONS.map(([key, name, about, group]) => ({ key, name, about, group })),
+    instructionClash: v.INSTR_CLASH,
+    instructionsPerPlan: v.INSTR_LIMIT,
   },
   'stadium.json': {
     tiers: v.TIERS.map((t, i) => ({ ...t, capacity: num(v.CAPS[i]) })),

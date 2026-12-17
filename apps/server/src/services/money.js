@@ -72,7 +72,7 @@ function createMoneyService({ db, live, club: CS, roster, mailer, paystack = nul
       if (p.kind === 'plan') { const r = K.planAfter({ tier: plans.tierOf(club), until: club.subUntil }, p, now()); if (!r.ok) fail(r.reason); }
       const recent = tx.find('payments', (x) => x.accountId === account.id && x.status === 'pending' && now() - Date.parse(x.createdAt) < 3600_000);
       if (recent.length >= 5) fail('You have several payments waiting. Finish one or try again in an hour.');
-      return tx.insert('payments', newId(), { accountId: account.id, clubId: club.id, product: p.id, label: p.label, currency: cur, amount: p.minor, reference, status: 'pending', mw: p.mw || null, tier: p.tier || null, days: p.days || null });
+      return tx.insert('payments', newId(), { accountId: account.id, clubId: club.id, product: p.id, label: p.label, currency: cur, amount: p.minor, reference, status: 'pending', mw: p.mw || null, studies: p.studies || null, xp: p.xp || null, tier: p.tier || null, days: p.days || null });
     });
     // The address Paystack sends the player back to. Set PUBLIC_URL in production; the Host header
     // is only a fallback and must look like a plain host name (no tricks in it).
@@ -96,6 +96,13 @@ function createMoneyService({ db, live, club: CS, roster, mailer, paystack = nul
     if (p.mw) {
       addCoinsTx(tx, club.id, p.mw, 'purchase', { refType: 'payment', refId: p.id });
       note(tx, club.accountId, { kind: 'reward', title: `+${p.mw.toLocaleString('en')} MW`, body: 'Thanks for your purchase. Your Metaworks are in.' });
+    } else if (p.xp) {
+      tx.update('clubs', club.id, { mxp: (club.mxp || 0) + p.xp });
+      note(tx, club.accountId, { kind: 'reward', title: `+${p.xp.toLocaleString('en')} manager XP`, body: 'Thanks for your purchase. Your level and perks are updated.' });
+    } else if (p.studies) {
+      const inv = club.inventory || {};
+      tx.update('clubs', club.id, { inventory: { ...inv, scoutReports: (inv.scoutReports || 0) + p.studies } });
+      note(tx, club.accountId, { kind: 'reward', title: `+${p.studies} Study opponent ${p.studies === 1 ? 'report' : 'reports'}`, body: 'Thanks for your purchase. They are used once your daily Studies run out, and never expire.' });
     } else {
       const r = K.planAfter({ tier: plans.tierOf(club), until: club.subUntil }, { tier: p.tier, days: p.days }, now());
       const until = r.ok ? r.until : new Date(Math.max(now(), Date.parse(club.subUntil || 0)) + p.days * DAY).toISOString();
@@ -128,9 +135,10 @@ function createMoneyService({ db, live, club: CS, roster, mailer, paystack = nul
         const club = tx.get('clubs', pay.clubId);
         let took = 0;
         if (club && pay.mw) { took = Math.min(pay.mw, club.coins); if (took) addCoinsTx(tx, club.id, -took, 'refund_reversal', { refType: 'payment', refId: pay.id }); }
+        if (club && pay.studies) { const inv = club.inventory || {}; took = Math.min(pay.studies, inv.scoutReports || 0); if (took) tx.update('clubs', club.id, { inventory: { ...inv, scoutReports: inv.scoutReports - took } }); }
         if (club && pay.tier && plans.tierOf(club) === pay.tier) tx.update('clubs', club.id, { subTier: 0, subUntil: null });
         tx.update('payments', pay.id, { status: 'refunded', refundedAt: iso(now()), tookBack: took });
-        tellOwner(tx, 'A payment was refunded', `${pay.reference} (${pay.label}). ${pay.mw ? `Took back ${took} of ${pay.mw} MW.` : 'Plan ended.'}`);
+        tellOwner(tx, 'A payment was refunded', `${pay.reference} (${pay.label}). ${pay.mw ? `Took back ${took} of ${pay.mw} MW.` : pay.studies ? `Took back ${took} of ${pay.studies} Studies.` : pay.xp ? 'XP stays (levels never go down).' : 'Plan ended.'}`);
         return { status: 'refunded' };
       }
       return { ignored: true };
@@ -199,12 +207,22 @@ function createMoneyService({ db, live, club: CS, roster, mailer, paystack = nul
       const club = tx.findOne('clubs', (c) => c.accountId === account.id);
       if (!club) fail('No club to retire.', 'not_found');
       if (String(clubName || '').trim().toLowerCase() !== club.name.toLowerCase()) fail('Type your club\'s name exactly to confirm.');
-      // nothing half-done may be left behind
-      if (tx.findOne('matches', (m) => m.status === 'live' && (m.clubId === club.id || m.awayClubId === club.id))) fail('Finish your match first.');
-      if (tx.findOne('listings', (l) => l.status === 'active' && l.sellerClubId === club.id)) fail('Take your players off the market first.');
-      if (tx.findOne('auctions', (a) => ['gathering', 'live'].includes(a.status) && (a.sellerClubId === club.id || a.bidderClubId === club.id))) fail('Wait for your auctions to end first.');
-      if (tx.findOne('offers', (o) => ['open', 'countered'].includes(o.status) && (o.fromClubId === club.id || o.toClubId === club.id))) fail('Answer or cancel your open offers first.');
-      if (tx.findOne('groups', (g) => g.status === 'active' && g.ownerClubId === club.id && g.members.length > 1)) fail('Hand your group to another member first.');
+      // Only a match you are playing yourself, or a live auction where coins are held, has to finish first.
+      // Everything else is tidied up here, so the button just works (Dogara, 2026-12-17).
+      if (tx.findOne('matches', (m) => m.status === 'live' && (m.accountId === account.id || m.awayAccountId === account.id) && m.assistOf !== club.id)) fail('Finish the match you are playing first, then retire.');
+      if (tx.findOne('auctions', (a) => a.status === 'live' && (a.sellerClubId === club.id || a.bidderClubId === club.id))) fail('One of your auctions is live with bids on it. Wait for it to end (a few minutes), then retire.');
+      const free = (pid) => { const p = tx.get('players', pid); if (p && p.lock) tx.update('players', p.id, { lock: null }); };
+      for (const l of tx.find('listings', (x) => x.status === 'active' && x.sellerClubId === club.id)) { tx.update('listings', l.id, { status: 'cancelled' }); free(l.playerId); }
+      for (const a of tx.find('auctions', (x) => x.status === 'gathering' && x.sellerClubId === club.id)) { tx.update('auctions', a.id, { status: 'cancelled' }); free(a.playerId); }
+      for (const o of tx.find('offers', (x) => ['open', 'countered'].includes(x.status) && (x.fromClubId === club.id || x.toClubId === club.id))) {
+        tx.update('offers', o.id, { status: o.fromClubId === club.id ? 'cancelled' : 'declined', closedAt: iso(now()) });
+        for (const pid of [...(o.give || []), ...(o.want || []), ...(o.playerIds || [])]) { const p = tx.get('players', pid); if (p && p.lock && p.lock.kind === 'offer') free(pid); }
+      }
+      // a group they lead passes to the longest-standing member
+      for (const g of tx.find('groups', (x) => x.status === 'active' && x.ownerClubId === club.id && x.members.length > 1)) {
+        const next = g.members.find((m) => m.clubId !== club.id);
+        tx.update('groups', g.id, { ownerClubId: next.clubId });
+      }
       // players go back to the free-agent pool (each player exists once in the game)
       for (const p of tx.find('players', (x) => x.clubId === club.id)) roster.moveTx(tx, p.id, null, { via: 'release', price: 0 });
       for (const g of tx.find('groups', (x) => x.status === 'active' && x.members.some((m) => m.clubId === club.id))) {

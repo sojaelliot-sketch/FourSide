@@ -1,4 +1,5 @@
 // Coins (MW): match rewards, the daily streak, shop prices and fees. Values from the bot unless marked.
+const lever = (k) => require('./economyMeter').levers()[k] || 100;
 const plans = require('./plans');
 
 const MATCH = { entry: 10, win: 80, draw: 40, loss: 20, motm: 50 }; // bot values
@@ -40,7 +41,15 @@ function claimDaily(streak, today, { savers = 0, club } = {}) {
 function daysBetween(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000); }
 
 /** Shop price after the plan discount (Pro 5%, Legend 10%). Coin packs are never discounted. */
-function shopPrice(price, club) { return Math.round(price * (1 - plans.limit(club, 'shopDiscountPct') / 100)); }
+function shopPrice(price, club) { return Math.round(price * (1 - plans.limit(club, 'shopDiscountPct') / 100) * lever('shopPricePct') / 100); }
+/** Club costs (training, stadium, academy, entry fees, surgery) follow the thermostat's cost lever. */
+function costPrice(price) { return Math.round(price * lever('costPct') / 100); }
+/** Player values follow the thermostat's player-value lever. */
+const marketScale = () => lever('marketPricePct') / 100;
+/** Luxuries (decorations, pitch patterns, seats, balls, celebrations): the thermostat's last-resort lever applies. */
+function luxuryPrice(price, club) { return Math.round(shopPrice(price, club) * require('./economyMeter').levers().luxuryPricePct / 100); }
+/** Rewards printed from nothing (daily, hustle): the thermostat's reward lever applies. */
+function scaledReward(coins) { return Math.round(coins * require('./economyMeter').levers().rewardPct / 100); }
 
 /* my suggested prices (not confirmed by Dogara) */
 const GROUP_COST = 6000;
@@ -57,4 +66,4 @@ const SCOUT_REPORT = 150;       // one extra Study report
 const CLUB_RENAME = 1500;       // first rename free
 const BADGE_CHANGE = 200;       // first design free (bot)
 
-module.exports = { MATCH, SHOOTOUT_PAYOUT, SHOOTOUT_STAKES, matchReward, dailyAmount, dailyGivesPack, claimDaily, daysBetween, shopPrice, GROUP_COST, groupCost, STUDY_APPLY_COST, applyPlanCost, SCOUT_REPORT, CLUB_RENAME, BADGE_CHANGE };
+module.exports = { costPrice, marketScale, MATCH, SHOOTOUT_PAYOUT, SHOOTOUT_STAKES, matchReward, dailyAmount, dailyGivesPack, claimDaily, daysBetween, shopPrice, luxuryPrice, scaledReward, GROUP_COST, groupCost, STUDY_APPLY_COST, applyPlanCost, SCOUT_REPORT, CLUB_RENAME, BADGE_CHANGE };

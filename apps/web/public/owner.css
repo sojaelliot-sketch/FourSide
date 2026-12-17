@@ -108,3 +108,134 @@ html{scrollbar-color:#3A4660 #0F1522;scrollbar-width:thin}
 ::-webkit-scrollbar-thumb{background:#3A4660;border-radius:999px;border:2px solid #0F1522}
 ::-webkit-scrollbar-thumb:hover{background:#F1E6CF}
 ::-webkit-scrollbar-corner{background:#0F1522}
+
+/* Bot logs */
+.o-logfilter{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.o-logfilter button{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
+.o-logfilter button[aria-pressed="true"]{background:var(--cream);color:#141A26;border-color:var(--cream)}
+.o-log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.o-log li{display:grid;grid-template-columns:92px 1fr auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px;align-items:start}
+.o-log li:first-child{border-top:0}
+.o-log .o-bot{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+.o-log .o-bad{color:var(--bad)}
+.o-log time{font-size:12px;color:var(--muted);white-space:nowrap}
+.o-log details{grid-column:2/-1;font-size:13px;color:var(--muted)}
+.o-log details summary{cursor:pointer;color:var(--cream);font-size:12px}
+.o-log .o-made{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.o-log .o-made li{display:block;border:0;padding:0;font-size:13px}
+@media (max-width:640px){.o-log li{grid-template-columns:1fr auto}.o-log .o-bot{grid-column:1/-1}}
+
+/* inflation thermostat */
+.o-heatbar{position:relative;height:64px;margin:22px 0 6px}
+.o-heatbar .bar{position:absolute;left:0;right:0;top:18px;height:12px;border-radius:6px;background:linear-gradient(90deg,#338ced 0%,#5fa4e8 30%,#9FD3A8 42%,#9FD3A8 58%,#d28e05 70%,#E8A9A0 100%)}
+.o-heatbar .zones{position:absolute;left:0;right:0;top:38px;display:flex;justify-content:space-between;font-size:11px;color:var(--faint);letter-spacing:.06em;text-transform:uppercase}
+.o-heatbar .mark{position:absolute;top:6px;width:2px;height:36px;background:var(--cream);transform:translateX(-1px);transition:left .6s cubic-bezier(.2,.7,.2,1)}
+.o-heatbar .mark b{position:absolute;top:-6px;left:50%;transform:translate(-50%,-100%);font:500 13px 'Space Grotesk',sans-serif;color:var(--cream);white-space:nowrap}
+.o-auto{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:6px}
+.o-levers{display:grid;gap:14px}
+@media(min-width:900px){.o-levers{grid-template-columns:repeat(3,1fr)}}
+.o-lever{border:1px solid var(--line);border-radius:12px;padding:12px}
+.o-lever h3{margin:0;font:500 14px Inter,sans-serif;color:#EDEFF3}
+.o-lever .v{font:500 26px 'Space Grotesk',sans-serif;color:var(--cream);margin:4px 0}
+.o-lever .track{position:relative;height:6px;border-radius:3px;background:rgba(241,230,207,.08);margin:10px 0 4px}
+.o-lever .fill{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--cream)}
+.o-lever .start{position:absolute;top:-4px;width:2px;height:14px;background:var(--faint)}
+.o-lever .ends{display:flex;justify-content:space-between;font-size:11px;color:var(--faint)}
+.o-lever .acts{display:flex;gap:6px;margin-top:8px}
+.o-lever .acts .o-btn{min-height:32px;padding:0 12px}
+.o-flows{display:grid;gap:8px}
+.o-flow{display:grid;grid-template-columns:96px 1fr 64px;gap:8px;align-items:center;font-size:13px}
+.o-flow .t{height:10px;border-radius:0 5px 5px 0;background:rgba(241,230,207,.06);overflow:hidden}
+.o-flow .t i{display:block;height:100%;border-radius:0 5px 5px 0}
+.o-flow .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.o-how{margin-top:12px;color:var(--muted);font-size:13px}
+.o-how summary{cursor:pointer;color:var(--cream)}
+.o-chart-s{height:180px}
+.o-pill[data-level="warm"],.o-pill[data-level="cool"]{color:#d28e05;border-color:currentColor}
+.o-pill[data-level="calm"]{color:var(--good);border-color:currentColor}
+.o-pill[data-level="cold"]{color:#5fa4e8;border-color:currentColor}
+
+/* ── Phase 9: the owner area in the prototype's style (same tokens as the game: navy, cream, gold) ── */
+body{color:#EDEFF3;font-size:15px;line-height:1.5;position:relative}
+.o-pitch{position:fixed;inset:0;width:100%;height:100%;opacity:.07;pointer-events:none;z-index:0}
+.o-d1{animation:o-drift 18s ease-in-out infinite}.o-d2{animation:o-drift2 22s ease-in-out infinite}
+@keyframes o-drift{0%,100%{transform:translate(0,0)}50%{transform:translate(40px,-26px)}}
+@keyframes o-drift2{0%,100%{transform:translate(0,0)}50%{transform:translate(-34px,30px)}}
+.o-main{position:relative}
+.o-tabs{position:sticky}
+.o-top{position:sticky;height:auto;min-height:64px;padding:12px max(28px,env(safe-area-inset-left));gap:18px;background:rgba(15,21,34,.7);border-bottom:1px solid rgba(255,255,255,.08)}
+.o-word{font-size:20px;letter-spacing:.42em;color:#EDEFF3}
+.o-badge{border-color:rgba(226,203,149,.5);color:#E2CB95}
+.o-tabs{top:64px;padding:8px 22px 12px;background:rgba(15,21,34,.7);border-bottom:1px solid rgba(255,255,255,.08)}
+.o-tabs button{min-height:40px;padding:0 14px;font-size:14px;color:#A7B0C2;transition:background .2s ease,color .2s ease}
+.o-tabs button:hover{color:#F1E6CF}
+.o-tabs button[aria-selected="true"]{background:#F1E6CF;color:#141A26;font-weight:500}
+.o-main{width:min(1280px,100%);padding:28px 28px 64px}
+.o-hero{display:flex;flex-direction:column;gap:6px;padding:8px 0 24px}
+.o-lbl,.o-head h2,.o-kpi dt{margin:0;font:400 12px Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#A7B0C2}
+.o-hero h1{margin:0;font:500 40px/1.1 'Space Grotesk',sans-serif;color:#EDEFF3}
+.o-sub{margin:0;color:#A7B0C2;font-size:14px;max-width:640px}
+.o-page{gap:20px;animation:o-pagein .45s cubic-bezier(.2,.7,.2,1) both}
+@keyframes o-pagein{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.o-card,.o-kpi{background:rgba(20,26,38,.86);border:1px solid rgba(255,255,255,.08);border-radius:16px;transition:border-color .25s ease,transform .25s cubic-bezier(.2,.7,.2,1)}
+.o-card{padding:22px}
+.o-card:hover{border-color:rgba(241,230,207,.16)}
+.o-kpi{padding:16px 18px}
+.o-kpi dd{font:500 28px/1.15 'Space Grotesk',sans-serif;color:#F1E6CF}
+.o-head{margin-bottom:14px}
+.o-btn{min-height:44px;padding:0 18px;border:1px solid rgba(241,230,207,.35);color:#F1E6CF;transition:background .2s ease,transform .18s cubic-bezier(.2,.7,.2,1),box-shadow .2s ease}
+.o-btn:hover{background:rgba(241,230,207,.08);transform:translateY(-1px)}
+.o-btn:active{transform:scale(.97)}
+.o-primary{background:#F1E6CF;color:#141A26;border-color:#F1E6CF}
+.o-primary:hover{background:#FFF6E3;box-shadow:0 6px 18px rgba(241,230,207,.18)}
+.o-ghost,.o-small{min-height:36px;padding:0 14px;font-size:13px}
+.o-pill,.o-tag{border-radius:999px;border:1px solid rgba(255,255,255,.14);color:#A7B0C2;background:none}
+.o-form input,.o-form select,.o-form textarea{background:rgba(15,21,34,.8);border-color:rgba(255,255,255,.12);border-radius:12px}
+.o-lever{border-color:rgba(255,255,255,.08);border-radius:14px;background:rgba(15,21,34,.5)}
+.o-lever .v,.o-meter b{color:#F1E6CF}
+@media(max-width:720px){.o-top{padding:10px 16px;gap:12px}.o-word{font-size:17px;letter-spacing:.34em}.o-tabs{top:58px;padding:6px 10px 10px}.o-main{padding:18px 14px 48px}.o-hero h1{font-size:32px}.o-card{padding:16px}}
+
+/* Overview pulse (pre-phase 10): the Inflation thermostat's look for the whole game */
+.o-pulsebar .bar{background:linear-gradient(90deg,#3a4458 0%,#5fa4e8 30%,#9FD3A8 55%,#E2CB95 80%,#F1E6CF 100%)}
+.o-pill[data-level="thriving"]{color:#E2CB95;border-color:currentColor}.o-pill[data-level="growing"]{color:var(--good);border-color:currentColor}
+.o-pill[data-level="quiet"],.o-pill[data-level="slow"]{color:#d28e05;border-color:currentColor}
+.o-signals{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}@media(max-width:900px){.o-signals{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.o-signals{grid-template-columns:1fr}}
+.o-signals li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);font-size:13px;color:var(--muted,#A7B0C2)}
+.o-signals li b{display:block;color:#EDEFF3;font:500 15px 'Space Grotesk',sans-serif}
+.o-signals .ar{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:1px solid currentColor}
+.o-signals .ar.up{color:var(--good)}.o-signals .ar.down{color:#E8A9A0}.o-signals .ar.flat{color:#E2CB95}
+.o-pulse{background:radial-gradient(120% 140% at 0% 0%,rgba(226,203,149,.10),transparent 55%)}
+
+/* AI difficulty dial (phase 10) */
+.o-dial{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:6px 0 2px}
+.o-dial .v{font:500 30px 'Space Grotesk',sans-serif;color:var(--cream);min-width:84px}
+.o-dial input[type=range]{flex:1 1 220px;min-width:0;accent-color:#E2CB95;height:6px}
+.o-dial-ends{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-bottom:8px}
+
+/* habits + security watch (2026-12-17) */
+.o-hbars{display:grid;gap:10px}
+.o-hbar{display:grid;grid-template-columns:minmax(110px,38%) 1fr auto;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.o-hbar b{font-weight:500;color:#EDEFF3;overflow-wrap:anywhere}
+.o-hbar .t{height:10px;border-radius:5px;background:rgba(241,230,207,.06);overflow:hidden}
+.o-hbar .t i{display:block;height:100%;border-radius:5px;background:var(--s1)}
+.o-hbar .v{font-variant-numeric:tabular-nums;color:#EDEFF3;white-space:nowrap}
+.o-hbar small{grid-column:1/-1;margin-top:-6px;font-size:12px;color:var(--faint)}
+.o-risk{display:inline-block;font-size:11px;padding:2px 8px;border-radius:6px;border:1px solid currentColor}
+.o-risk.high{color:var(--bad)}.o-risk.medium{color:#d28e05}.o-risk.low{color:var(--good)}
+.o-pill[data-level="calm"]{color:var(--good);border-color:currentColor}.o-pill[data-level="high"]{color:var(--bad);border-color:currentColor}.o-pill[data-level="medium"]{color:#d28e05;border-color:currentColor}
+.o-guards{margin:0;padding:0 0 0 18px;display:grid;gap:8px;font-size:13px;color:var(--muted)}
+.o-guards li::marker{color:var(--good);content:'✓  '}
+.o-kpis-in{margin-top:12px}
+@media (max-width:560px){.o-hbar{grid-template-columns:1fr auto}.o-hbar .t{grid-column:1/-1;order:3}}
+/* Feedback tab */
+.o-fbbar{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.o-fbbar input,.o-fbbar select{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid rgba(241,230,207,.18);background:rgba(15,21,34,.8);color:#EDEFF3;font:14px Inter,system-ui,sans-serif}
+.o-fbbar input{flex:1 1 220px}
+.o-fbbar input:focus,.o-fbbar select:focus{outline:none;border-color:var(--cream)}
+.o-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.o-chip{min-height:30px;padding:0 10px;border-radius:999px;border:1px solid rgba(241,230,207,.16);background:none;color:var(--muted);font:13px Inter,system-ui,sans-serif;cursor:pointer}
+.o-chip:hover,.o-chip[aria-pressed="true"]{border-color:#E2CB95;color:#EDEFF3}
+.o-chip small{color:#7D879A;margin-left:4px}
+.o-item mark{background:rgba(226,203,149,.28);color:#EDEFF3;border-radius:3px;padding:0 2px}
+.o-tag.bug{background:rgba(240,179,160,.14);color:#F0B3A0}
+.o-tag.idea{background:rgba(226,203,149,.14);color:#E2CB95}

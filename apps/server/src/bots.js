@@ -7,7 +7,7 @@
 //   Alt watch    flags many new clubs made from one place in a day
 //   Match watch  checks results for win trading and odd scores (starts in group 3, when matches move to the server)
 //   Timekeeper   lifts mutes and suspensions when their time is up
-const { moderation: rules, economyMeter, time } = require('@volta/game-core');
+const { moderation: rules, economyMeter, inflation, time } = require('@volta/game-core');
 
 const NOT_FARMING = ['starting_coins', 'purchase', 'subscription_grant', 'refund', 'market:refund'];
 
@@ -116,7 +116,20 @@ function createBots({ db, log = console }) {
     return { places: byPlace.size, raised };
   }
 
-  // ─── Economy meter (watching only) ───
+  // ─── Economy thermostat (phase 9): measures, then moves the levers by itself ───
+  const econState = () => db.store.get('economyState', 'current') || { auto: true, levers: economyMeter.startLevers(), mem: {} };
+  async function saveEcon(st) {
+    await db.store.transaction((tx) => (tx.get('economyState', 'current') ? tx.update('economyState', 'current', st) : tx.insert('economyState', 'current', st)));
+    economyMeter.setLevers(st.levers);
+  }
+  /** Player sales of the last 2 weeks for the price index (same-quality baskets). */
+  function salesSince(fromMs) {
+    const from = new Date(fromMs).toISOString();
+    return db.store.find('listings', (l) => l.status === 'sold' && l.soldAt && l.soldAt >= from).map((l) => {
+      const p = db.store.get('players', l.playerId) || {};
+      return { at: Date.parse(l.soldAt), price: l.price, rarity: p.rarity, ovr: p.ovr || 0 };
+    });
+  }
   async function meter(now = Date.now()) {
     const end = time.lagosAt(now, 0);           // midnight Lagos today
     const start = end - 86400_000;
@@ -124,11 +137,21 @@ function createBots({ db, log = console }) {
     const f = db.economy.flows(start, end);
     const t = db.economy.totals();
     const bought = (f.byReason.purchase || { made: 0 }).made;
-    const snap = { day, totalMW: t.totalMW, made: f.made, spent: f.spent, activeClubs: f.activeClubs, clubs: t.clubs, median: t.median, top: t.top, boughtMW: bought, byReason: f.byReason };
-    const prior = db.economy.snapshots();
-    snap.analysis = economyMeter.analyse([...prior.filter((s) => s.day !== day), snap]);
+    const pc = inflation.priceChange(salesSince(end - 14 * 86400_000), end);
+    const snap = { day, totalMW: t.totalMW, made: f.made, spent: f.spent, activeClubs: f.activeClubs, clubs: t.clubs, median: t.median, top: t.top, boughtMW: bought, byReason: f.byReason, priceWeeklyPct: pc.pct, priceSales: pc.sales, ...inflation.flowsByKind(f.byReason) };
+    const prior = db.economy.snapshots().filter((s) => s.day !== day).sort((a, b) => a.day.localeCompare(b.day));
+    const st = econState();
+    const r = inflation.thermostat([...prior, snap], st.levers, st.mem);
+    const applied = st.auto !== false;
+    snap.analysis = { ...r, applied, mem: undefined, leversBefore: st.levers };
     await db.economy.saveSnapshot(snap);
-    return { day, status: snap.analysis.status };
+    await saveEcon({ auto: st.auto !== false, levers: applied ? r.levers : st.levers, mem: r.mem, lastDay: day, history: [...(st.history || []), ...(applied ? r.moves.map((m) => ({ ...m, day })) : [])].slice(-60) });
+    await db.store.transaction((tx) => {
+      for (const m of r.moves) db.moderation.logTx(tx, { actor: 'bot:economy', action: 'note', reason: `${applied ? '' : '(suggested, auto is off) '}${inflation.LEVER_TEXT[m.lever].name}: ${m.from}% → ${m.to}%. ${m.why}.`, data: { ...m, day, applied } });
+      if (!r.moves.length) db.moderation.logTx(tx, { actor: 'bot:economy', action: 'note', reason: `Economy ${r.status} (heat ${r.heat}/100): no change. ${r.say}`, data: { day, status: r.status } });
+    });
+    if (r.spike) await tellOwner('MW spike', `Yesterday ${snap.made.toLocaleString('en-US')} MW were made, over 3 times the usual. Check the Economy tab.`, '/owner#economy');
+    return { day, status: r.status, moves: r.moves.length };
   }
 
   async function housekeeping(now = Date.now()) {
@@ -138,15 +161,17 @@ function createBots({ db, log = console }) {
     return { sessions, keys, notes };
   }
 
+  economyMeter.setLevers(econState().levers);   // levers in force from the start
+
   const jobs = [
     { name: 'timekeeper', everyMinutes: 5, about: 'Lift mutes and suspensions whose time is up', run: () => db.moderation.expire() },
     { name: 'coin-watch', everyMinutes: 60, about: 'Flag clubs earning unusual MW in 24h', run: () => coinWatch() },
     { name: 'alt-watch', everyMinutes: 60, about: 'Flag many new clubs from one place', run: () => altWatch() },
-    { name: 'economy-meter', at: '00:05', about: 'Record yesterday\'s MW made, spent and inflation', run: () => meter() },
+    { name: 'economy-meter', at: '00:05', about: 'Inflation thermostat: measure yesterday, move the levers', run: () => meter() },
     { name: 'housekeeping', at: '03:00', about: 'Clear old sessions, one-time keys and read notifications', run: () => housekeeping() },
   ];
 
-  return { onReport, coinWatch, altWatch, meter, housekeeping, jobs, tellOwner, owners, log };
+  return { onReport, coinWatch, altWatch, meter, econState, saveEcon, housekeeping, jobs, tellOwner, owners, log };
 }
 
 module.exports = { createBots };

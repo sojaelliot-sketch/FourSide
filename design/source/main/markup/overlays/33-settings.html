@@ -1,0 +1,53 @@
+<sc-if value="{{stOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-start; justify-content: center; padding: 80px 20px 20px; overflow-y: auto; animation: fadein .25s ease both">
+<button type="button" aria-label="Close" onClick="{{stClose}}" style="position: fixed; inset: 0; border: 0; background: rgba(8,11,18,.72); backdrop-filter: blur(4px); cursor: default"></button>
+<div role="dialog" aria-label="Settings" class="card st-sheet" style="position: relative; width: min(560px, 100%); padding: 28px; display: flex; flex-direction: column; gap: 18px; background: #141A26; animation: sheetin .35s cubic-bezier(.2,.7,.2,1) both">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+<div><p class="lbl">Settings</p><h2 style="margin: 4px 0 0; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 26px">Your account</h2><p style="margin: 4px 0 0; font-size: 14px; color: #A7B0C2">Signed in as {{stEmail}}</p></div>
+<button type="button" class="btn small" onClick="{{stClose}}">Close</button>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p class="lbl" style="margin: 0">Change password</p>
+<input type="password" autocomplete="current-password" placeholder="Current password" aria-label="Current password" value="{{stCur}}" onInput="{{stSetCur}}" style="height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241,230,207,.25); background: rgba(15,21,34,.6); color: #EDEFF3; font: inherit; font-size: 14px; width: 100%; box-sizing: border-box">
+<input type="password" autocomplete="new-password" placeholder="New password (8 or more characters)" aria-label="New password" value="{{stNew}}" onInput="{{stSetNew}}" style="height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241,230,207,.25); background: rgba(15,21,34,.6); color: #EDEFF3; font: inherit; font-size: 14px; width: 100%; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><button type="button" class="btn solid small" onClick="{{stPw}}">Change password</button><span style="font-size: 13px; color: #A7B0C2">Changing it signs you out on your other devices.</span></div>
+<sc-if value="{{stHasMsg}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; color: #F1E6CF">{{stMsg}}</p></sc-if>
+</div>
+
+<sc-if value="{{stHasInv}}" hint-placeholder-val="{{ false }}">
+<div style="border-top: 1px solid rgba(255,255,255,.08); padding-top: 16px; display: flex; flex-direction: column; gap: 10px">
+<p class="lbl" style="margin: 0">Invite friends · your code <span style="color: #E2CB95; letter-spacing: .12em">{{stInvCode}}</span></p>
+<div style="display: flex; gap: 8px"><input type="text" readonly aria-label="Invite link" value="{{stInvLink}}" style="height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241,230,207,.25); background: rgba(15,21,34,.6); color: #EDEFF3; font: inherit; font-size: 14px; width: 100%; box-sizing: border-box; flex: 1; width: auto; min-width: 0"><button type="button" class="btn solid small" onClick="{{stCopy}}">Copy</button></div>
+<p style="margin: 0; font-size: 13px; color: #A7B0C2">{{stInvText}}</p>
+</div>
+</sc-if>
+
+<sc-if value="{{stHasMusic}}" hint-placeholder-val="{{ false }}">
+<div style="border-top: 1px solid rgba(255,255,255,.08); padding-top: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><div><p class="lbl" style="margin: 0">Sound effects</p><p style="margin: 2px 0 0; font-size: 13px; color: #A7B0C2">Taps, coins, level-ups, finals and votes. The match has its own.</p></div><button type="button" class="btn small" onClick="{{stSfxToggle}}" aria-pressed="{{stSfxOn}}">{{stSfxText}}</button></div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><div><p class="lbl" style="margin: 0">Music in menus</p><p style="margin: 2px 0 0; font-size: 13px; color: #A7B0C2">Never plays during a match.</p></div><button type="button" class="btn small" onClick="{{stMusicToggle}}" aria-pressed="{{stMusicOn}}">{{stMusicText}}</button></div>
+<label style="display: flex; align-items: center; gap: 12px; font-size: 13px; color: #A7B0C2">Volume <input type="range" min="0" max="100" value="{{stVol}}" onChange="{{stSetVol}}" aria-label="Music volume" style="flex: 1; accent-color: #F1E6CF"></label>
+</div>
+</sc-if>
+
+<div style="border-top: 1px solid rgba(255,255,255,.08); padding-top: 16px; display: flex; flex-direction: column; gap: 10px">
+<p class="lbl" style="margin: 0">Help</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="btn small" onClick="{{stTour}}">Take the tour again</button><button type="button" class="btn small" onClick="{{stFeedback}}">Send feedback</button><a class="btn small" href="/terms" target="_blank" rel="noopener" style="text-decoration: none; display: inline-flex; align-items: center">Terms</a><a class="btn small" href="/privacy" target="_blank" rel="noopener" style="text-decoration: none; display: inline-flex; align-items: center">Privacy</a><a class="btn small" href="https://whatsapp.com/channel/0029Vb90OFZIiRp2JhO7yo3m" target="_blank" rel="noopener" style="text-decoration: none; display: inline-flex; align-items: center">WhatsApp channel</a></div>
+</div>
+
+<div style="border-top: 1px solid rgba(255,255,255,.08); padding-top: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px"><span style="font-size: 14px; color: #A7B0C2">Done for today?</span><button type="button" class="btn small" onClick="{{logOut}}">Log out</button></div>
+
+<details id="st-retire" style="border-top: 1px solid rgba(255,255,255,.08); padding-top: 16px">
+<summary style="cursor: pointer; font-size: 14px; color: #A7B0C2">Retire your club</summary>
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 12px">
+<p style="margin: 0; font-size: 13px; color: #A7B0C2">Your club closes for good. Your players go back to the free agents and your email is freed so you can start again. Coins, plans and trophies are lost. This can't be undone.</p>
+<input type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" value="{{stRetPw}}" onInput="{{stSetRetPw}}" style="height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241,230,207,.25); background: rgba(15,21,34,.6); color: #EDEFF3; font: inherit; font-size: 14px; width: 100%; box-sizing: border-box">
+<input type="text" autocomplete="off" placeholder="Type your club's name to confirm" aria-label="Club name" value="{{stRetName}}" onInput="{{stSetRetName}}" style="height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241,230,207,.25); background: rgba(15,21,34,.6); color: #EDEFF3; font: inherit; font-size: 14px; width: 100%; box-sizing: border-box">
+<div><button type="button" class="btn small" onClick="{{stRetire}}" style="border-color: rgba(240,179,160,.5); color: #F0B3A0">{{stRetBtn}}</button></div>
+<sc-if value="{{stHasRetMsg}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; color: #F0B3A0">{{stRetMsg}}</p></sc-if>
+</div>
+</details>
+</div>
+</div>
+</sc-if>

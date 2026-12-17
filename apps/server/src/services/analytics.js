@@ -46,10 +46,17 @@ function createAnalytics({ db, live, now = () => Date.now() }) {
 
     const kinds = {};
     let goals = 0, played = 0;
-    for (const m of db.store.find('matches', (x) => !aiAcc.has(x.accountId))) {
+    const mCount = {}, hours = Array(24).fill(0), weekdays = Array(7).fill(0), from30 = t - 30 * DAY;
+    // a match counts when a person played in it, home or away (an AI manager hosting a person counts too)
+    const human = (id) => id && !aiAcc.has(id);
+    const humanMatch = (x) => human(x.accountId) || human(x.awayAccountId);
+    for (const m of db.store.find('matches', humanMatch)) {
       bump('matches', m.startedAt || m.createdAt);
-      seen(m.accountId, m.startedAt || m.createdAt); if (m.awayAccountId) seen(m.awayAccountId, m.startedAt || m.createdAt);
+      if (human(m.accountId)) seen(m.accountId, m.startedAt || m.createdAt); if (human(m.awayAccountId)) seen(m.awayAccountId, m.startedAt || m.createdAt);
       const k = KIND[m.kind] || 'Other'; kinds[k] = (kinds[k] || 0) + 1;
+      if (human(m.accountId)) mCount[m.accountId] = (mCount[m.accountId] || 0) + 1; if (human(m.awayAccountId)) mCount[m.awayAccountId] = (mCount[m.awayAccountId] || 0) + 1;
+      const at = Date.parse(m.startedAt || m.createdAt);
+      if (at >= from30) { const lag = new Date(at + time.OFFSET_MS); hours[lag.getUTCHours()]++; weekdays[(lag.getUTCDay() + 6) % 7]++; }
       if (m.status === 'done' && Array.isArray(m.score)) { goals += m.score[0] + m.score[1]; played++; bump('goals', m.endedAt || m.startedAt, m.score[0] + m.score[1]); }
     }
 
@@ -70,7 +77,8 @@ function createAnalytics({ db, live, now = () => Date.now() }) {
       const amt = p.amount / cur.minor, mo = (dayOf(p.paidAt || p.createdAt) || '').slice(0, 7);
       (revenue[p.currency] = revenue[p.currency] || {})[mo] = (revenue[p.currency][mo] || 0) + amt;
       if (p.currency === 'NGN') bump('revenueNGN', p.paidAt || p.createdAt, amt);
-      const kind = String(p.product || '').startsWith('plan') ? (PLAN_OF[p.tier] || 'Plans') : 'MW bundles';
+      const pr = String(p.product || '');
+      const kind = pr.startsWith('plan') ? (PLAN_OF[p.tier] || 'Plans') : pr.startsWith('xp') ? 'XP packs' : pr.startsWith('study') ? 'Study packs' : 'MW bundles';
       products[kind] = (products[kind] || 0) + 1; paidCount++;
     }
 
@@ -154,11 +162,46 @@ function createAnalytics({ db, live, now = () => Date.now() }) {
       monthly: { supply: supplyMonth, growthPct: growthMonth },
     };
 
+    // ─── insights: do people come back, how far they get, when they play, on what, and what they use ───
+    const accDays = {};
+    for (const [d, set] of Object.entries(activeDay)) for (const id of set) (accDays[id] = accDays[id] || []).push(d);
+    const retention = [1, 7, 30].map((n) => {
+      const cohort = managers.filter((a) => Date.parse(a.createdAt) <= t - n * DAY);
+      const back = cohort.filter((a) => { const sd = dayOf(a.createdAt); const target = time.lagosDay(Date.parse(a.createdAt) + n * DAY); return (accDays[a.id] || []).some((d) => d >= target && d > sd); }).length;
+      return { days: n, cohort: cohort.length, back, pct: cohort.length ? Math.round((back / cohort.length) * 100) : null };
+    });
+    const paidAcc = new Set(db.store.find('payments', (x) => x.status === 'paid').map((x) => x.accountId));
+    const funnel = [
+      ['Signed up', managers.length],
+      ['Played a match', managers.filter((a) => (mCount[a.id] || 0) >= 1).length],
+      ['Played 5 matches', managers.filter((a) => (mCount[a.id] || 0) >= 5).length],
+      ['Played 20 matches', managers.filter((a) => (mCount[a.id] || 0) >= 20).length],
+      ['Paid for something', managers.filter((a) => paidAcc.has(a.id)).length],
+    ].map(([label, value]) => ({ label, value, pct: managers.length ? Math.round((value / managers.length) * 100) : 0 }));
+    const latestUa = {};
+    for (const x of db.store.find('sessions', (y) => !aiAcc.has(y.accountId))) { const c = latestUa[x.accountId]; if (!c || (x.lastSeenAt || '') > (c.lastSeenAt || '')) latestUa[x.accountId] = x; }
+    const devices = { Phone: 0, Computer: 0, Tablet: 0 };
+    for (const x of Object.values(latestUa)) { const ua = String(x.userAgent || ''); devices[/iPad|Tablet/i.test(ua) ? 'Tablet' : /Mobi|Android|iPhone/i.test(ua) ? 'Phone' : 'Computer']++; }
+    const usageRows = db.store.find('usageDays', (u) => u.day >= days[days.length - 7]);
+    const useCount = {}, usePeople = {};
+    for (const u of usageRows) { for (const [k, v] of Object.entries(u.counts || {})) useCount[k] = (useCount[k] || 0) + v; for (const [k, ids] of Object.entries(u.people || {})) for (const id of ids) (usePeople[k] = usePeople[k] || new Set()).add(id); }
+    const usage = Object.keys(useCount).map((k) => ({ area: k, taps: useCount[k], people: (usePeople[k] || new Set()).size })).sort((a, b) => b.people - a.people || b.taps - a.taps);
+    const weekActive = new Set(days.slice(-7).flatMap((d) => [...(activeDay[d] || [])]));
+    const weekMatches = days.slice(-7).reduce((a, d) => a + (((series.matches || {}).day || {})[d] || 0), 0);
+    const newToday = managers.filter((a) => dayOf(a.createdAt) === today).length;
+    const peak = hours.indexOf(Math.max(...hours));
+    const insights = {
+      retention, funnel, hours, weekdays, devices: Object.entries(devices).map(([label, value]) => ({ label, value })).filter((r) => r.value > 0), usage,
+      matchesPerActive: weekActive.size ? Math.round((weekMatches / weekActive.size) * 10) / 10 : null,
+      newToday, returningToday: Math.max(0, (activeDay[today] || new Set()).size - newToday),
+      peakHour: hours.some((h) => h > 0) ? peak : null,
+    };
+
     return {
-      generatedAt: new Date(t).toISOString(), today, economy, month, lastMonth, days, months: monthList,
+      generatedAt: new Date(t).toISOString(), today, economy, insights, month, lastMonth, days, months: monthList,
       totals: {
         managers: managers.length, aiManagers: aiAcc.size, online: live ? live.onlineCount() : 0, clubs: clubs.length, players: players.length,
-        freeAgents: players.filter((p) => !p.clubId && !p.academy).length, matches: db.store.count('matches', (x) => !aiAcc.has(x.accountId)), avgGoals: played ? Math.round((goals / played) * 10) / 10 : 0,
+        freeAgents: players.filter((p) => !p.clubId && !p.academy).length, matches: db.store.count('matches', humanMatch), avgGoals: played ? Math.round((goals / played) * 10) / 10 : 0,
         paidPayments: paidCount, coinsInGame: clubs.reduce((s, c) => s + (c.coins || 0), 0),
         activeToday: (activeDay[today] || new Set()).size, activeWeek: new Set(days.slice(-7).flatMap((d) => [...(activeDay[d] || [])])).size,
       },

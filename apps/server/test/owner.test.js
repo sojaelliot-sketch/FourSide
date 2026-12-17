@@ -84,6 +84,22 @@ test('market balance bot: tops the free agents up with new unique players, never
   assert.equal(new Set(names).size, names.length, 'no duplicates');
   const st = (await boss.get('/api/owner/balance')).body;
   assert.equal(st.duplicates, 0); assert.ok(st.runs.length >= 2);
+  // scarcity (phase 9): take every forward out of the pool; the bot then makes forwards first and says why
+  await s.db.store.transaction((tx) => { for (const x of tx.find('players', (q) => !q.clubId && q.pos === 'FWD')) tx.update('players', x.id, { clubId: 'gone' }); const rest = tx.find('players', (q) => !q.clubId && q.pos !== 'FWD'); for (const x of rest.slice(100)) tx.update('players', x.id, { clubId: 'gone' }); });
+  r = (await boss.post('/api/owner/balance/run')).body;
+  const made = r.made || [];
+  assert.ok(made.length > 10, JSON.stringify(r).slice(0, 300));
+  const fwFirst = made.slice(0, 10).filter((m) => m.pos === 'FWD').length;
+  assert.ok(fwFirst >= 5, `forwards were missing, so the first new players are mostly forwards (${fwFirst} of 10)`);
+  const poolNow = s.db.store.find('players', (q) => !q.clubId && !q.lock && !q.academy);
+  const fwShare = poolNow.filter((q) => q.pos === 'FWD').length / poolNow.length;
+  assert.ok(fwShare > 0.15, `the market has forwards again (${Math.round(fwShare * 100)}%)`);
+  assert.ok(made.some((m) => /FWD short/.test(m.why)), 'each new player says why');
+  for (const m of made.filter((x) => x.focus)) { const pl = s.db.store.findOne('players', (q) => q.name === m.name); assert.ok(pl.stats[m.focus] >= Math.max(...Object.values(pl.stats)) - 8, 'his focus stat is one of his best'); }
+  // the owner's bot log shows it, with the players and the reasons; managers can't see it
+  const log = (await boss.get('/api/owner/botlog?bot=balance')).body;
+  assert.ok(log.items.length >= 3 && log.items[0].detail.made.length > 0);
+  assert.equal((await ada.get('/api/owner/botlog')).status, 404);
   await s.close();
 });
 
@@ -132,5 +148,79 @@ test('AI managers: ten join once, act like people, show on the owner page only, 
   const A = await boss.get('/api/owner/analytics');
   assert.equal(A.body.totals.managers, 1, 'AI managers are not counted as people (the owner is not a manager either)');
   assert.equal(A.body.totals.aiManagers, 10);
+  await s.close();
+});
+
+test('inflation thermostat: measures each night, moves a lever when MW piles up, owner can pause or set levers', async () => {
+  const s = await boot();
+  const boss = s.client(); await boss.signup('boss');
+  const ada = s.client(); await ada.signup('ada'); await ada.get('/api/club');
+  assert.equal((await ada.get('/api/owner/economy')).status, 404);
+  // two weeks where MW per manager grows 3% a day and prices climb
+  const ada0 = s.db.store.findOne('clubs', (c) => c.name === 'ada FC');
+  await s.db.store.transaction((tx) => {
+    for (let i = 0; i < 14; i++) tx.insert('economySnapshots', 'd' + i, { day: new Date(Date.UTC(2026, 10, 20 + i)).toISOString().slice(0, 10), totalMW: Math.round(100000 * Math.pow(1.03, i)), made: 9000, spent: 6000, activeClubs: 50, priceWeeklyPct: 8 });
+  });
+  const r = await s.app.bots.meter(Date.UTC(2026, 11, 6, 12));
+  assert.ok(r.moves >= 1, 'a hot economy moves a lever');
+  const e = (await boss.get('/api/owner/economy')).body;
+  assert.equal(e.auto, true);
+  assert.ok(['hot', 'warm'].includes(e.reading.status), e.reading.status);
+  assert.equal(e.levers.rewardPct, 95, 'rewards are cut first, not shop prices');
+  assert.ok(e.history.length && e.days.length >= 14 && e.reading.say);
+  // the lever really reaches the game
+  const { economyMeter } = require('@volta/game-core');
+  assert.equal(economyMeter.levers().rewardPct, 95);
+  // it's in the Bot logs as the economy bot
+  const logs = (await boss.get('/api/owner/botlog?bot=economy')).body;
+  assert.ok(logs.items.some((x) => /rewards/i.test(x.text || x.summary || JSON.stringify(x))));
+  // owner pauses it and sets a lever by hand
+  assert.equal((await boss.post('/api/owner/economy/auto', { auto: false })).body.auto, false);
+  assert.equal((await boss.post('/api/owner/economy/lever', { lever: 'marketTaxPct', value: 7 })).body.levers.marketTaxPct, 7);
+  assert.equal((await boss.post('/api/owner/economy/lever', { lever: 'marketTaxPct', value: 30 })).status, 400);
+  const r2 = await s.app.bots.meter(Date.UTC(2026, 11, 7, 12));
+  assert.equal(economyMeter.levers().rewardPct, 95, 'paused: it only suggests');
+  economyMeter.setLevers({});
+  void r2; void ada0;
+  await s.close();
+});
+
+test('analysis is in sync with the database: matches vs AI, payments by product, MW totals', async () => {
+  const s = await boot();
+  const boss = s.client(); await boss.signup('boss');
+  const ada = s.client(); await ada.signup('ada'); await ada.get('/api/club');
+  const st = s.db.store;
+  const ada0 = st.findOne('accounts', (a) => a.email === 'ada@volta.test');
+  const adaClub = st.findOne('clubs', (c) => c.accountId === ada0.id);
+  const at = new Date().toISOString();
+  await st.transaction((tx) => {
+    tx.insert('accounts', 'acc_ai1', { email: 'ai1@ai.local', role: 'ai', status: 'active', createdAt: at });
+    tx.insert('clubs', 'club_ai1', { accountId: 'acc_ai1', name: 'AI FC', coins: 999, mmr: 1000, rank: 'Bronze', wins: 0, draws: 0, losses: 0, createdAt: at });
+    // a person away at an AI manager's ground, a person at home, and an AI-only match
+    tx.insert('matches', 'm1', { clubId: 'club_ai1', seed: 1, day: at.slice(0, 10), accountId: 'acc_ai1', awayAccountId: ada0.id, kind: 'online', status: 'done', score: [1, 2], startedAt: at, endedAt: at });
+    tx.insert('matches', 'm2', { clubId: adaClub.id, seed: 1, day: at.slice(0, 10), accountId: ada0.id, kind: 'quick', status: 'done', score: [3, 0], startedAt: at, endedAt: at });
+    tx.insert('matches', 'm3', { clubId: 'club_ai1', seed: 1, day: at.slice(0, 10), accountId: 'acc_ai1', kind: 'online', status: 'done', score: [5, 5], startedAt: at, endedAt: at });
+    tx.insert('payments', 'p1', { reference: 'ref-p1', accountId: ada0.id, clubId: adaClub.id, product: 'xp:100', currency: 'NGN', amount: 25000, status: 'paid', paidAt: at, createdAt: at });
+    tx.insert('payments', 'p2', { reference: 'ref-p2', accountId: ada0.id, clubId: adaClub.id, product: 'study:1', currency: 'NGN', amount: 20000, status: 'paid', paidAt: at, createdAt: at });
+    tx.insert('payments', 'p3', { reference: 'ref-p3', accountId: ada0.id, clubId: adaClub.id, product: 'mw:1', currency: 'NGN', amount: 55000, status: 'pending', createdAt: at });
+  });
+  const A = (await boss.get('/api/owner/analytics')).body;
+  assert.equal(A.totals.managers, 1);
+  assert.equal(A.totals.aiManagers, 1);
+  assert.equal(A.totals.matches, 2, 'both matches a person played, not the AI-only one');
+  assert.equal(A.daily.matches.at(-1), 2);
+  assert.equal(A.daily.goals.at(-1), 6);
+  assert.equal(A.totals.avgGoals, 3);
+  assert.equal(A.totals.paidPayments, 2, 'pending payments are not counted');
+  assert.equal(A.daily.revenueNGN.at(-1), 450);
+  const pay = Object.fromEntries(A.pies.payments.map((r) => [r.label, r.value]));
+  assert.deepEqual(pay, { 'XP packs': 1, 'Study packs': 1 });
+  const humanMW = st.find('clubs', (c) => c.accountId !== 'acc_ai1').reduce((t, c) => t + (c.coins || 0), 0);
+  assert.equal(A.totals.coinsInGame, humanMW);
+  assert.equal(A.economy.people, humanMW);
+  assert.equal(A.economy.ai, 999);
+  assert.equal(A.economy.inCirculation, humanMW + 999);
+  assert.equal(A.insights.funnel.find((f) => f.label === 'Played a match').value, 1);
+  assert.equal(A.insights.funnel.find((f) => f.label === 'Paid for something').value, 1);
   await s.close();
 });

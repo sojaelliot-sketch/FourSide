@@ -34,7 +34,7 @@ const PLAYSTYLES = [
   { key: 'shadow', name: 'Shadow', group: 'Defending', about: 'Stays on his man and picks the moment: wins more, fouls less.', fx: { tackle: 0.16, clean: 0.25 } },
   { key: 'brick', name: 'Brick Wall', group: 'Defending', about: 'Throws himself in front of shots.', fx: { block: 0.3 } },
   { key: 'reader', name: 'Reader', group: 'Defending', about: 'Reads passes and steps in to cut them out.', fx: { intercept: 0.25 } },
-  { key: 'slider', name: 'Slider', group: 'Defending', about: 'Slide tackles from further away. Wins lots, gives some fouls.', fx: { tackle: 0.28, clean: -0.1 } },
+  { key: 'slider', name: 'Slider', group: 'Defending', about: 'Slide tackles from further away. Wins lots, gives some fouls.', fx: { tackle: 0.34, clean: 0 } },
   { key: 'enforcer', name: 'Enforcer', group: 'Defending', about: 'Strong in the duel, with or without the ball.', fx: { tackle: 0.12, resist: 0.12 } },
   { key: 'tower', name: 'Sky Tower', group: 'Defending', about: 'Owns the air at both ends.', fx: { header: 0.3 } },
   // Physical
@@ -88,6 +88,13 @@ function effects(p) {
   return out;
 }
 
+/** Which PlayStyle gives each effect, by name ('Curler+'), so the match can show it when it fires. */
+function names(p) {
+  const out = {};
+  for (const k of p.playstyles || []) { const s = BY_KEY.get(baseKey(k)); if (!s) continue; for (const n of Object.keys(s.fx)) if (!out[n] || isPlus(k)) out[n] = s.name + (isPlus(k) ? '+' : ''); }
+  return out;
+}
+
 /** How a player likes to shoot, from his PlayStyles (else the engine decides from his stats). */
 function shotStyle(p) {
   const e = effects(p);
@@ -124,11 +131,13 @@ const DAY = 86_400_000;
  *   behaviours: Team Player and Leader help; Selfish hurts; Big Ego hurts unless he's captain
  * Returns { value, parts } so pages can show why.
  */
-function chemistry(lineup, players, slots = [], now = Date.now()) {
+function chemistry(lineup, players, slots = [], now = Date.now(), bonds = null) {
   const byId = new Map(players.map((p) => [p.id, p]));
   const on = [lineup.gk, ...(lineup.outfield || [])].map((id) => byId.get(id)).filter(Boolean);
   if (!on.length) return { value: 0, parts: {} };
-  const played = on.reduce((t, p) => t + Math.min(100, p.chemistry || 0), 0) / on.length * 0.5;
+  const und = understanding(on.map((p) => p.id), bonds);
+  // a quarter from each man's own games for the club, the rest from games with THESE team-mates
+  const played = on.reduce((t, p) => t + Math.min(100, p.chemistry || 0), 0) / on.length * 0.2 + und * 0.35;
   let links = 0;
   const settled = (p) => p.joinedAt && now - Date.parse(p.joinedAt) >= 14 * DAY;
   for (let i = 0; i < on.length; i++) for (let j = i + 1; j < on.length; j++) {
@@ -145,14 +154,42 @@ function chemistry(lineup, players, slots = [], now = Date.now()) {
     const gap = Math.abs(LINE[p.pos] - LINE[want]);
     position += gap === 0 ? 5 : gap === 1 ? 1 : -4;
   });
+  // good passers knit a side together: the outfield's passing, against an average of 65 (-5 to +8)
+  const outf = on.filter((p) => p.role !== 'goalkeeper' && p.pos !== 'GK');
+  const passAvg = outf.length ? outf.reduce((t, p) => t + passOf(p), 0) / outf.length : 65;
+  const passing = Math.max(-5, Math.min(8, Math.round((passAvg - 65) * 0.3)));
   let traits = 0;
   for (const p of on) for (const k of p.traits || []) {
     const t = TRAIT.get(k); if (!t || !t.chem) continue;
     if (k === 'ego' && p.id === lineup.captain) continue;
     traits += t.chem;
   }
-  const value = Math.max(0, Math.min(100, Math.round(played + links + position + traits + 20)));
-  return { value, parts: { played: Math.round(played), links, position, traits } };
+  const value = Math.max(0, Math.min(100, Math.round(played + links + position + passing + traits + 20)));
+  return { value, understanding: und, parts: { played: Math.round(played), links, position, passing, traits } };
+}
+// ─── understanding: the same four, again and again ──────────────────────────
+// Every match two players start together their bond grows (+1, capped); a pair that stops playing
+// together slowly drifts apart. Understanding (0-100) is the average of the six pairs: about 15 games
+// together for full understanding. It feeds chemistry and, in the engine, passing and runs in behind.
+const BOND = { PER_GAME: 1, FULL: 15, MAX: 20, DRIFT: 0.5 };
+/** His passing stat (older saves: from skill and composure). */
+const passOf = (p) => { const s = p.stats || {}; return Number(s.passing) || Math.round(((Number(s.skill) || 60) + (Number(s.composure) || 60)) / 2); };
+const bondKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+function understanding(ids, bonds) {
+  if (!bonds || ids.length < 2) return 0;
+  let t = 0, n = 0;
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { t += Math.min(1, (bonds[bondKey(ids[i], ids[j])] || 0) / BOND.FULL); n++; }
+  return Math.round((t / n) * 100);
+}
+/**
+ * Bonds after a match: starters' pairs +1; other pairs that include a starter drift apart a little.
+ * passing (optional, id -> passing stat): two good passers click faster (up to +50%), two poor ones slower (down to -25%).
+ */
+function bondsAfter(bonds, starterIds, passing = null) {
+  const out = { ...(bonds || {}) }, on = new Set(starterIds);
+  for (const k of Object.keys(out)) { const [a, b] = k.split('|'); if ((on.has(a) || on.has(b)) && !(on.has(a) && on.has(b))) { out[k] = Math.round((out[k] - BOND.DRIFT) * 100) / 100; if (out[k] <= 0) delete out[k]; } }
+  for (let i = 0; i < starterIds.length; i++) for (let j = i + 1; j < starterIds.length; j++) { const k = bondKey(starterIds[i], starterIds[j]); const pa = passing ? ((passing[starterIds[i]] || 65) + (passing[starterIds[j]] || 65)) / 2 : 65; const gain = BOND.PER_GAME * (1 + Math.max(-0.25, Math.min(0.5, (pa - 65) / 50))); out[k] = Math.min(BOND.MAX, Math.round(((out[k] || 0) + gain) * 100) / 100); }
+  return out;
 }
 /** What chemistry does to every player's stats in a match: 0 → x0.94, 50 → x1.00, 100 → x1.06. */
 const chemMult = (chem) => 0.94 + Math.max(0, Math.min(100, chem)) * 0.0012;
@@ -184,11 +221,13 @@ const POOLS = {
 };
 const PS_CHANCE = { Legendary: 1, Elite: 1, Rare: 0.43, Common: 0.12 };
 const TRAIT_ODDS = { leader: 6, hothead: 8, icecold: 7, clutch: 7, workhorse: 9, walker: 5, selfish: 6, teamplayer: 9, entertainer: 7, ironman: 6, fragile: 5, loyal: 7, ego: 3 };
-function roll(rng, { rarity = 'Common', pos = 'MID' } = {}) {
+function roll(rng, { rarity = 'Common', pos = 'MID', favour = null } = {}) {
   const pickW = (w) => { const t = Object.values(w).reduce((a, b) => a + b, 0); let r = rng() * t; for (const [k, v] of Object.entries(w)) { r -= v; if (r < 0) return k; } return Object.keys(w)[0]; };
   const playstyles = [];
   if (rng() < (PS_CHANCE[rarity] ?? 0)) {
     const pool = { ...(POOLS[pos] || POOLS.MID) };
+    // favour (balance bot): PlayStyles the market is short of are more likely (weight x favour[key])
+    if (favour) for (const k of Object.keys(pool)) pool[k] *= favour[k] || 1;
     const n = rarity === 'Legendary' ? 2 + Math.floor(rng() * 3) : rarity === 'Elite' ? 1 + Math.floor(rng() * 3) : rarity === 'Rare' ? 1 + Math.floor(rng() * 2) : 1;
     const plus = { Legendary: 0.6, Elite: 0.3, Rare: 0.06, Common: 0 }[rarity] || 0;
     for (let i = 0; i < n && Object.keys(pool).length; i++) { const k = pickW(pool); delete pool[k]; playstyles.push(rng() < plus ? k + '+' : k); }
@@ -203,8 +242,8 @@ function roll(rng, { rarity = 'Common', pos = 'MID' } = {}) {
   return { playstyles, traits };
 }
 
-module.exports = {
+module.exports = { BOND, bondKey, understanding, bondsAfter,
   POOLS, roll,
-  PLAYSTYLES, TRAITS, PLUS, BY_KEY, TRAIT, REGION, baseKey, isPlus, describe, effects, shotStyle,
-  injuryMult, chemGain, chemistry, chemMult, leadership, captainMult, captainComposure,
+  PLAYSTYLES, TRAITS, PLUS, BY_KEY, TRAIT, REGION, baseKey, isPlus, describe, effects, names, shotStyle,
+  injuryMult, chemGain, chemistry, passOf, chemMult, leadership, captainMult, captainComposure,
 };

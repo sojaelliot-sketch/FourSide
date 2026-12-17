@@ -70,6 +70,7 @@
           const steps = [];
           if (nameChanged) steps.push(() => REAL.api('/api/club/rename', { name: nm, short: s.draftShort }, { idem: true }));
           if (badgeChanged) steps.push(() => REAL.api('/api/club/badge', { badge: REAL.badgeOut(d) }, { idem: true }));
+          if (!steps.length) { this.setState({ savedMsg: 'Nothing has changed yet. Change the name, colours or emblem, then save.' }); return; }
           this.setState({ savedMsg: 'Saving…' });
           (async () => { let spent = 0; try { for (const f of steps) { const r = await f(); spent += (r && r.price) || 0; } this.setState({ savedMsg: 'Saved. Your new look now shows across Fourside' + (spent ? ' · −' + spent + ' MW' : '') + '.' }); } catch (e) { this.setState({ savedMsg: (e && e.message) || 'Could not save.' }); } await this.realLoad().catch(() => {}); this.setState({ draft: this.state.badge, draftName: this.state.clubName, draftShort: this.state.shortName }); })();
           return;

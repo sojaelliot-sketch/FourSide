@@ -48,7 +48,18 @@ const dirOf = (side) => (side === 0 ? 1 : -1);
 const inBox = (x, y, side) => Math.abs(x - ownX(side)) < BOX && Math.abs(y - P.cy) < BOXH / 2;
 const live = (p) => !p.off;
 /* PlayStyles and behaviours: p.pf holds their effects (game-core rules/playstyles.js). 0 = none. */
-const pf = (p, k) => (p && p.pf && p.pf[k]) || 0;
+/* PlayStyle strength in the match (tuned with sims so each one visibly does its job) */
+const PF_SCALE = 2.1;
+const pf = (p, k) => ((p && p.pf && p.pf[k]) || 0) * PF_SCALE;
+/* a PlayStyle doing its job: a gold tag over the player for a moment, so you can see it work (looks only, no randomness) */
+function psFire(p, key) {
+  const n = p && p.psn && p.psn[key];
+  if (!n || !(pf(p, key) > 0) || typeof M === 'undefined' || !M) return;
+  M.psTags = (M.psTags || []).filter((q) => q.p !== p).concat([{ p, text: n, t: 80 }]).slice(-3);
+  M.psFired = M.psFired || [0, 0]; M.psFired[p.team]++;
+  p.psSaid = p.psSaid || {};
+  if (!p.psSaid[n] && typeof feed === 'function') { p.psSaid[n] = 1; feed('✦ ' + n + ' · ' + p.short + '\'s PlayStyle at work.'); }   /* the first time each one fires, the commentary names it */
+}
 /* Big Moment / Ice-cold: steadier from the 75th minute */
 const clutchK = (p) => (typeof M !== 'undefined' && M && M.min > 75 ? pf(p, 'clutch') : 0);
 const sigma = (n) => (n > 0 ? '+' + n : '' + n);
@@ -72,34 +83,72 @@ const LAST = ['Okoro', 'Balogun', 'Eze', 'Adeyemi', 'Lawal', 'Nwosu', 'Ibrahim',
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function seeded(seed) { let a = seed || 1; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
+/* advanced instructions (Tactics page) and what each one changes */
+const INSTR = { shootSight: { shoot: 0.2 }, workBox: { shoot: -0.15, risk: -0.05 }, playOut: { gkLong: -0.5, direct: -0.15 }, goLong: { gkLong: 0.5, direct: 0.1 }, stayWide: { width: 0.25, cross: 0.15 }, narrow: { width: -0.25 }, crossEarly: { cross: 0.3 }, dribbleMore: { dribble: 0.25 }, counterPress: { press: 0.12 }, offsideTrap: { line: 0.22 }, dropDeep: { line: -0.22, push: -0.1 }, getStuckIn: { aggression: 0.25 }, stayOnFeet: { aggression: -0.25 }, sweeperKeeper: { sweeper: 0.35 }, killGame: { tempo: -0.3, push: -0.3, risk: -0.2 } };
 /* tactics → dials (0..1). This is where tactics bite. */
+/* style families and who beats whom: press beats possession and compact, possession beats compact and direct,
+   compact beats direct and counter, direct beats counter and press, counter beats press and possession */
+const STYLE_FAMILY = { press: 'press', gegen: 'press', total: 'press', possession: 'possession', tiki: 'possession', flair: 'possession', compact: 'compact', lowblock: 'compact', setp: 'compact', counter: 'counter', cat: 'counter', rope: 'counter', direct: 'direct', route1: 'direct', wings: 'direct' };
+const EDGE_BEATS = { press: ['possession', 'compact'], possession: ['compact', 'direct'], compact: ['direct', 'counter'], direct: ['counter', 'press'], counter: ['press', 'possession'] };
+/* balance: how each family does on its own (tuned with sims so no style is simply best) */
+const STYLE_BASE = { possession: -0.6, press: 0.3, compact: 0.05, direct: 0.55, counter: 0.75 };
+const EDGE_NAME = { press: 'Pressing', possession: 'Possession', compact: 'A compact block', direct: 'Direct play', counter: 'Counter-attacking' };
+const edgeOf = (t) => (typeof M !== 'undefined' && M && M.tac && M.tac[t] && M.tac[t].edge) || 0;
 function dials(tc, min, score) {
   const s = tc.sliders || {};
   const v = (k) => (s[k] == null ? 2 : s[k]) / 4;
   const d = { line: v('line'), press: v('press'), tempo: v('tempo'), width: v('width'), direct: v('passing'), push: v('mentality'), shoot: 0.2 + v('mentality') * 0.5, risk: 0.25 + v('tempo') * 0.3 + v('mentality') * 0.15, aggression: 0.35, counter: 0.3, sweeper: 0.2 + v('line') * 0.55, dribble: 0.3, cross: 0.25, setp: 0, drain: 1, gkLong: 0.3, mind: 0, cpress: 0 };
   const add = (o) => { for (const k in o) d[k] += o[k]; };
   const AP = { attack: { shoot: 0.18, push: 0.32, line: 0.16, risk: 0.12, press: 0.1 }, bus: { line: -0.38, push: -0.4, press: -0.22, counter: 0.5, shoot: -0.06, width: -0.15 }, waste: { tempo: -0.32, aggression: 0.15, risk: -0.18, push: -0.15 }, mind: { aggression: 0.1, mind: 1 }, balanced: {}, siege: {} };
-  const ST = { press: { press: 0.26, line: 0.08, drain: 0.25 }, counter: { counter: 0.5, line: -0.12, direct: 0.18 }, possession: { direct: -0.3, risk: -0.15, tempo: -0.08, drain: -0.15 }, direct: { direct: 0.32, tempo: 0.1 }, compact: { width: -0.3 }, tiki: { direct: -0.45, risk: -0.25, tempo: 0.05, drain: -0.1 }, gegen: { press: 0.45, line: 0.15, drain: 0.45, cpress: 1 }, route1: { direct: 0.55, gkLong: 0.6 }, cat: { line: -0.4, counter: 0.45, press: -0.1 }, wings: { width: 0.36, cross: 0.5 }, total: { push: 0.15, press: 0.1, risk: 0.05, tempo: 0.05 }, flair: { dribble: 0.45, risk: 0.2 }, lowblock: { line: -0.45, press: -0.3, width: -0.15 }, setp: { setp: 1 }, rope: { line: -0.15, counter: 0.25 } };
+  const ST = { press: { press: 0.26, line: 0.08, drain: 0.25 }, counter: { counter: 0.5, line: -0.12, direct: 0.18 }, possession: { direct: -0.3, risk: -0.08, tempo: -0.08 }, direct: { direct: 0.32, tempo: 0.1 }, compact: { width: -0.3 }, tiki: { direct: -0.45, risk: -0.25, tempo: 0.05, drain: -0.1 }, gegen: { press: 0.45, line: 0.15, drain: 0.45, cpress: 1 }, route1: { direct: 0.55, gkLong: 0.6 }, cat: { line: -0.4, counter: 0.45, press: -0.1 }, wings: { width: 0.36, cross: 0.5 }, total: { push: 0.15, press: 0.1, risk: 0.05, tempo: 0.05 }, flair: { dribble: 0.45, risk: 0.2 }, lowblock: { line: -0.45, press: -0.3, width: -0.15 }, setp: { setp: 1 }, rope: { line: -0.15, counter: 0.25 } };
   add(AP[tc.tactic] || {});
   add(ST[tc.style] || {});
   const TALK = { fire: { aggression: 0.2, press: 0.12, push: 0.06 }, demand: { push: 0.16, shoot: 0.1, tempo: 0.06 }, calm: { aggression: -0.2, risk: -0.1, tempo: -0.06 }, praise: { risk: 0.06, dribble: 0.08 } };
   if (tc.talk) add(TALK[tc.talk] || {});
   const late = (tc.tactic === 'siege' && min > 75) || (tc.style === 'rope' && min > 70);
   if (late) add({ push: 0.45, shoot: 0.22, line: 0.2, press: 0.25, risk: 0.15 });
+  /* advanced instructions from the Tactics page */
+  for (const k of tc.instr || []) {
+    if (k === 'killGame') { const me = tc.side || 0, lead = score ? score[me] - score[1 - me] : 0; if (lead > 0 && min > 70) add(INSTR.killGame); }
+    else if (k === 'counterPress') { add(INSTR.counterPress); d.cpress = 1; }
+    else if (INSTR[k]) add(INSTR[k]);
+  }
   for (const k of ['line', 'press', 'tempo', 'width', 'direct', 'push', 'shoot', 'risk', 'aggression', 'counter', 'sweeper', 'dribble', 'cross', 'gkLong']) d[k] = clamp(d[k], 0, 1);
   d.shotPref = tc.shotPref || 'mixed';
+  d.und = tc.und || 0;   /* understanding: how long these four have played together */
   return d;
 }
 
+/* Quality gaps show on the pitch: below 70 a point of stat costs 1.6 points of play, above it a point
+   buys 1.35 (capped at 99). A 60 side is clearly slower, sloppier and weaker than an 80 side. */
+const STAT_AMP = { MID: 70, LOW: 1.3, HIGH: 1.2 };
+const amp = (v) => Math.round(v < STAT_AMP.MID ? Math.max(20, STAT_AMP.MID - (STAT_AMP.MID - v) * STAT_AMP.LOW) : Math.min(99, STAT_AMP.MID + (v - STAT_AMP.MID) * STAT_AMP.HIGH));
+/* keepers: a softer drop below 70 (a weak keeper is beatable, not a sieve: weak sides were shipping 7 a game) */
+const gkAmp = (v) => (v < STAT_AMP.MID ? Math.round(STAT_AMP.MID - (STAT_AMP.MID - v) / STAT_AMP.LOW * 1.1) : v);
 function statsOf(p, role) {
-  const st = {}; (p.stats || []).forEach(([k, val]) => { st[k] = val; });
-  const o = p.ovr || 65;
-  const pfx = p.pf && typeof p.pf === 'object' ? { pf: p.pf } : {};
-  if (role === 'GK') return { ...pfx, pace: 52, shoot: 30, pass: st.Composure || o - 8, tech: 42, def: 50, gk: Math.round(((st.Reflex || o) + (st.Positioning || o) + (st.Anticipation || o)) / 3), fit: 80, tac: st.Anticipation || o };
+  const st = {}; (p.stats || []).forEach(([k, val]) => { st[k] = amp(val); });
+  const o = amp(p.ovr || 65);
+  const pfx = p.pf && typeof p.pf === 'object' ? { pf: p.pf, psn: p.psn && typeof p.psn === 'object' ? p.psn : undefined } : {};
+  if (role === 'GK') return { ...pfx, pace: 52, shoot: 30, pass: st.Composure || o - 8, tech: 42, def: 50, gk: gkAmp(Math.round(((st.Reflex || o) + (st.Positioning || o) + (st.Anticipation || o)) / 3)), fit: 80, tac: st.Anticipation || o };
   const sk = st.Skill || o, sh = st.Shooting || o, sty = String(p.style || '').toLowerCase();
   /* how this player likes to shoot: from his type, then his stats */
   const shotStyle = /finisher|poacher|target|power|striker|bull/.test(sty) ? 'power' : /finesse|curl|playmaker|winger|inside|trick|maestro|magician|creator/.test(sty) ? 'finesse' : sk - sh >= 6 ? 'finesse' : sh - sk >= 6 ? 'power' : 'all-round';
-  return { ...pfx, pace: st.Pace || o, shoot: sh, pass: Math.round((sk + (st.Composure || o)) / 2), tech: sk, def: role === 'DF' ? o + 6 : role === 'MF' ? o - 2 : o - 14, gk: 18, fit: st.Stamina || o, tac: st.Composure || o, shotStyle };
+  return { ...pfx, pace: st.Pace || o, shoot: sh, pass: st.Passing || Math.round((sk + (st.Composure || o)) / 2), tech: sk, def: Math.min(99, role === 'DF' ? o + 6 : role === 'MF' ? o - 2 : o - 14), gk: 18, fit: st.Stamina || o, tac: st.Composure || o, shotStyle };
+}
+/* A player's character, from his stats, his PlayStyles and a fixed roll from his name (no match randomness used):
+   calm (keeps his head), ego (shoots before he passes), flair (tries things), work (runs for the team), aggr (goes to ground). 0 to 1. */
+function personality(pl, role, st) {
+  const h = hashStr(String(pl.name || 'P') + '#pers');
+  const r = (k) => ((h >>> (k * 5)) & 31) / 31;
+  const c = (v) => clamp(v, 0, 1);
+  const f = (k) => (pl.pf && pl.pf[k]) || 0;
+  return {
+    calm: c(((st.tac - 50) / 45) * 0.7 + r(0) * 0.3 + f('resist') * 0.5),
+    ego: c((role === 'FW' ? 0.35 : role === 'MF' ? 0.15 : 0.02) + ((st.shoot - st.pass) / 40) * 0.4 + r(1) * 0.35 + f('shootMore') * 0.5 - f('passBias') * 0.4),
+    flair: c(((st.tech - 55) / 40) * 0.7 + r(2) * 0.3 + f('dribbleMore') * 0.5),
+    work: c(((st.fit - 50) / 45) * 0.7 + r(3) * 0.3 + f('pressMore') * 0.4),
+    aggr: c(r(4) * 0.6 + (role === 'DF' ? 0.25 : role === 'MF' ? 0.12 : 0) + f('aggro') * 0.6 - f('clean') * 0.5),
+  };
 }
 const toHome = (x, y) => ({ hx: 0.055 + ((88 - y) / 66) * 0.6, hy: 0.5 + (x - 50) * 0.0095 });
 
@@ -107,10 +156,11 @@ function teamFrom(t, side) {
   const players = (t.players || []).map((pl, i) => {
     const role = i === 0 ? 'GK' : ROLE[pl.role] || 'MF';
     const h = i === 0 ? { hx: 0.04, hy: 0.5 } : toHome(pl.x, pl.y);
-    return { name: pl.name, short: pl.short || pl.name, num: pl.num || [1, 4, 8, 9][i], role, hx: h.hx, hy: h.hy, ...statsOf(pl, role) };
+    const st = statsOf(pl, role);
+    return { name: pl.name, short: pl.short || pl.name, num: pl.num || [1, 4, 8, 9][i], role, hx: h.hx, hy: h.hy, ...st, pers: personality(pl, role, st), pk: !!pl.pk || undefined, fk: !!pl.fk || undefined, oop: pl.oop || undefined };
   });
   const bench = (t.bench || []).map((pl) => ({ ...pl }));
-  return { name: t.name, short: t.short || t.name.slice(0, 3).toUpperCase(), kit: t.kit, gkKit: t.gkKit, players, bench, tc: { sliders: { ...(t.sliders || {}) }, tactic: t.tactic || 'balanced', style: t.style || 'possession', shotPref: 'mixed' }, form: t.formName || '', manager: t.manager || '' };
+  return { name: t.name, short: t.short || t.name.slice(0, 3).toUpperCase(), kit: t.kit, gkKit: t.gkKit, players, bench, tc: { sliders: { ...(t.sliders || {}) }, tactic: t.tactic || 'balanced', style: t.style || 'possession', shotPref: 'mixed', side, instr: Array.isArray(t.instr) ? t.instr.filter((k) => INSTR[k]) : [], marks: t.marks && typeof t.marks === 'object' ? { ...t.marks } : {}, und: clamp(Number(t.und) || 0, 0, 1), chant: t.chant ? String(t.chant).slice(0, 80) : null, crowd: clamp(t.crowd == null ? 0.3 : Number(t.crowd) || 0, 0, 1), chantUses: clamp(Math.round(t.chants == null ? 2 : Number(t.chants) || 0), 0, 10), styles: Array.isArray(t.styles) && t.styles.length ? t.styles.filter((k) => ST_NAMES[k]) : null }, form: t.formName || '', manager: t.manager || '' };
 }
 
 function aiTeam(a) {
@@ -131,7 +181,7 @@ function aiTeam(a) {
   const players = [mk('GK', 50, 88, 0), ...spots.map(([r, x, y], i) => mk(r, x, y, i + 1))];
   const bench = [mk('MID', 50, 46, 5), mk('FWD', 50, 22, 6)].map((b, i) => ({ ...b, num: 12 + i }));
   const sl = { mentality: 1 + Math.floor(R() * 3), press: 1 + Math.floor(R() * 3), tempo: 1 + Math.floor(R() * 3), width: 1 + Math.floor(R() * 3), line: 1 + Math.floor(R() * 3), passing: 1 + Math.floor(R() * 3) };
-  return { name: a.name, short: a.short, kit: a.kit, gkKit: a.gkKit, players, bench, sliders: { ...sl, ...(a.sliders || {}) }, tactic: a.tactic || pick(['attack', 'balanced', 'bus']), style: a.style || pick(['press', 'counter', 'possession', 'direct', 'compact']), formName: fk, manager: a.manager };
+  return { name: a.name, short: a.short, kit: a.kit, gkKit: a.gkKit, players, bench, sliders: { ...sl, ...(a.sliders || {}) }, tactic: a.tactic || pick(['attack', 'balanced', 'bus']), style: a.style || pick(['press', 'counter', 'possession', 'direct', 'compact']), formName: fk, manager: a.manager, und: a.und || 0, chant: a.chant || null, crowd: a.crowd };
 }
 
 function demoCfg() {
@@ -150,8 +200,46 @@ function demoCfg() {
 // ── 02-match-state.js ──
 /* ═══ match state ═══ */
 let M = null;
-const tacOf = (t) => M.tac[t];
-function refreshTac(t) { M.tac[t] = dials(M.teams[t].tc, M.min, M.score); }
+const tacOf = (t) => (M.lift && M.min < M.lift[t] ? liftedTac(t) : M.tac[t]);
+/* while their end sings, the team plays on the front foot: higher, quicker, braver (cached per dials object) */
+function liftedTac(t) {
+  const src = M.tac[t], c = M.tacL && M.tacL[t];
+  if (c && c.src === src && c.k === M.liftAmt[t]) return c.d;
+  const k = M.liftAmt[t], d = { ...src };
+  d.push = clamp(d.push + 0.2 * k, 0, 1); d.press = clamp(d.press + 0.25 * k, 0, 1); d.tempo = clamp(d.tempo + 0.2 * k, 0, 1); d.shoot = clamp(d.shoot + 0.15 * k, 0, 1); d.risk = clamp(d.risk + 0.1 * k, 0, 1); d.line = clamp(d.line + 0.1 * k, 0, 1);
+  M.tacL = M.tacL || [null, null]; M.tacL[t] = { src, k, d };
+  return d;
+}
+function refreshTac(t) {
+  const was = M.tac[t] ? M.tac[t].edge : null, wasStyle = M.tac[t] ? M.tac[t].styleKey : null;
+  M.tac[t] = dials(M.teams[t].tc, M.min, M.score); M.tac[t].edge = styleEdge(M.teams[t].tc.style, M.teams[1 - t] && M.teams[1 - t].tc.style); M.tac[t].styleKey = M.teams[t].tc.style;
+  /* say it when a change of style swings the tactical battle, so you can see your tactics working */
+  const cls = (e) => (e > 0.4 ? 1 : e < -0.4 ? -1 : 0);
+  if (was != null && wasStyle != null && wasStyle !== M.teams[t].tc.style && M.min > 1 && M.teams[1 - t]) {
+    const a = EDGE_NAME[STYLE_FAMILY[M.teams[t].tc.style] || 'possession'], b = EDGE_NAME[STYLE_FAMILY[M.teams[1 - t].tc.style] || 'possession'].toLowerCase(), e = M.tac[t].edge;
+    feed('Tactics: ' + M.teams[t].short + ' switch to ' + a.toLowerCase() + '. ' + (e > 0.4 ? 'That beats ' + b + ': edge ' + M.teams[t].short + '.' : e < -0.4 ? b.charAt(0).toUpperCase() + b.slice(1) + ' has the answer: edge ' + M.teams[1 - t].short + '.' : 'Even battle now.') + (cls(was) !== cls(e) ? ' The game turns.' : ''), 'tip');
+    M.edgeLog = (M.edgeLog || []).concat([{ min: Math.floor(M.min), t, e: Math.round(e * 10) / 10 }]);
+  }
+}
+/* The club chant has a job: the manager starts it (twice a match), the stand sings it and for CHANT.MINS match
+   minutes the team plays lifted: sharper passing and shooting, fresher legs, a harder press, and the rival a little
+   rattled. A bigger ground and ultras make it louder; a team that is behind feels it more. */
+const CHANT = { USES: 2, MINS: 6, BASE: 0.45, CROWD: 0.4, BEHIND: 0.15 };
+function liftOf(t) { return M.lift && M.min < M.lift[t] ? M.liftAmt[t] : 0; }
+function chantText(t) { return M.teams[t].tc.chant || 'Come on ' + M.teams[t].name + ', come on!'; }
+function doChant(t) {
+  if (!M.chants || M.chants[t] <= 0 || liftOf(t) > 0 || M.ended || M.shootout || M.min >= 90) return false;
+  const tc = M.teams[t].tc, behind = M.score[t] < M.score[1 - t];
+  M.chants[t]--; M.liftAmt[t] = clamp(CHANT.BASE + (tc.crowd == null ? 0.3 : tc.crowd) * CHANT.CROWD + (behind ? CHANT.BEHIND : 0), 0, 1); M.lift[t] = M.min + CHANT.MINS;
+  M.chantEv = { t, txt: chantText(t), min: M.min };
+  feed('The ' + M.teams[t].short + ' end sings: "' + chantText(t) + '" ' + (behind ? 'They want the comeback.' : 'The players feel it.') + ' (' + CHANT.MINS + ' minutes of lift)', t === 0 ? 'tip' : 'opp');
+  if (typeof sfx === 'function') sfx('roar', 0.7);
+  return true;
+}
+/* the base style that does best against theirs */
+function counterStyle(opp) { let best = 'possession', bv = -9; ['press', 'counter', 'possession', 'direct', 'compact'].forEach((s) => { const v = styleEdge(s, opp); if (v > bv) { bv = v; best = s; } }); return best; }
+/* tactics are rock-paper-scissors: each style family beats two others and loses to two (see EDGE in 01) */
+function styleEdge(a, b) { const fa = STYLE_FAMILY[a] || 'possession', fb = STYLE_FAMILY[b] || 'possession'; if (fa === fb) return 0; const m = EDGE_BEATS[fa].includes(fb) ? 1 : EDGE_BEATS[fb].includes(fa) ? -1 : 0; return clamp(m + (STYLE_BASE[fa] - STYLE_BASE[fb]), -2, 2); }
 
 function mkPlayers(team, side) {
   return team.players.map((pl, i) => ({ ...pl, team: side, idx: i, x: 0, y: 0, vx: 0, vy: 0, fx: side ? -1 : 1, fy: 0, cd: 0, think: rint(1, 18), hold: 0, dive: 0, wind: null, card: 0, fouls: 0, off: false, stam: 100, rat: 6, goals: 0, tgt: null, marked: false, wall: false, run: 0 }));
@@ -164,16 +252,24 @@ function newMatch(cfg) {
     cfg, teams: [home, away], score: [0, 0], min: 0, half: 1, state: cfg.online ? 'countdown' : 'kickoff', cdMs: cfg.online ? 5000 : 0, hold: 70, stoppage: 0,
     ball: { x: P.cx, y: P.cy, vx: 0, vy: 0, z: 0, vz: 0, spin: 0, owner: null, lastTouch: null, trail: [], cross: false, shot: null },
     players: mkPlayers(home, 0).concat(mkPlayers(away, 1)),
-    tac: [null, null], poss: [0, 0], shots: [0, 0], sot: [0, 0], xg: [0, 0], corners: [0, 0], fouls: [0, 0], cards: [0, 0], yel: [0, 0], red: [0, 0], booked: [], ref: { x: P.cx, y: P.y + 70, fx: 1, fy: 0 }, cardEv: null, pendingRestart: null, subsLeft: [3, 3], subbed: [[], []], htWait: false, htMs: 0, talk: [null, null], mgr: [{ x: P.cx - 120, y: P.b + 30 }, { x: P.cx + 120, y: P.b + 30 }], bg: null, saves: [0, 0],
+    tac: [null, null], poss: [0, 0], shots: [0, 0], sot: [0, 0], xg: [0, 0], pass: [0, 0], passOk: [0, 0], drib: [0, 0], dribOk: [0, 0], corners: [0, 0], fouls: [0, 0], cards: [0, 0], yel: [0, 0], red: [0, 0], booked: [], ref: { x: P.cx, y: P.y + 70, fx: 1, fy: 0 }, cardEv: null, pendingRestart: null, subsLeft: [3, 3], subbed: [[], []], htWait: false, htMs: 0, talk: [null, null], lift: [0, 0], liftAmt: [0, 0], chants: [home.tc.chantUses, away.tc.chantUses], chantEv: null, mgr: [{ x: P.cx - 120, y: P.b + 30 }, { x: P.cx + 120, y: P.b + 30 }], bg: null, saves: [0, 0],
     feed: [], kickoffTeam: Math.random() < 0.5 ? 0 : 1, set: null, pen: null, counter: null, lastPasser: null, banner: null, label: null, over: false, ended: false, aiCheck: 5, flash: 0, ripples: [],
     shootout: cfg.mode === 'shootout' ? { round: 0, kicks: [[], []], turn: cfg.firstTurn || 0, phase: 'aim', choice: null, t: 0, done: false } : null,
   };
   if (cfg.startMin) { M.min = cfg.startMin; M.half = cfg.startMin >= 45 ? 2 : 1; M.score = (cfg.startScore || [0, 0]).slice(); M.aiCheck = Math.ceil(cfg.startMin / 5) * 5; M.state = 'kickoff'; M.hold = 30; }
+  /* AI managers read the opponent: a better one (higher level) is likelier to start with the style that beats yours */
+  [0, 1].forEach((t) => {
+    const c = t ? cfg.away : cfg.home;
+    M.teams[t].aiSkill = c && c.auto ? clamp(((c.level || 65) - 40) / 70, 0.15, 0.85) * (c.aiDial == null ? 1 : clamp(c.aiDial, 0.2, 1)) : 0;
+    if (c && c.auto && !c.style && rnd(1) < M.teams[t].aiSkill) M.teams[t].tc.style = counterStyle(M.teams[1 - t].tc.style);
+  });
+  M.aiSwitch = [0, 0];
   refreshTac(0); refreshTac(1);
   if (M.shootout) { M.state = 'shootout'; setupShootKick(); feed('Penalty shootout. Five kicks each, then sudden death.', 'big'); return M; }
   resetPositions(M.kickoffTeam);
   feed(home.name + ' vs ' + away.name + '. ' + (cfg.kind || 'Match') + '.', 'big');
   feed(away.short + ' line up ' + (away.form || 'their usual shape') + ' · ' + (AP_NAMES[away.tc.tactic] || '') + ', ' + (ST_NAMES[away.tc.style] || '') + '.');
+  for (const t of [0, 1]) if (M.tac[t].edge > 0.4) { const a = STYLE_FAMILY[M.teams[t].tc.style] || 'possession', b = STYLE_FAMILY[M.teams[1 - t].tc.style] || 'possession'; feed('Tactics: ' + EDGE_NAME[a] + ' should trouble ' + EDGE_NAME[b].toLowerCase() + '. Edge ' + M.teams[t].short + '.', 'tip'); }
   if (cfg.tutorial) feed('Tip: change Mentality and Pressing below at any time. Your players react within seconds.', 'tip');
   return M;
 }
@@ -217,17 +313,18 @@ function resetPositions(kickTeam) {
 function seek(p, tx, ty, boost) {
   const T = tacOf(p.team);
   const dx = tx - p.x, dy = ty - p.y, d = dHypot(dx, dy) || 1;
-  const stam = 0.84 + 0.16 * (p.stam / 100);
+  const stam = 0.7 + 0.3 * (p.stam / 100);   /* tired legs are slow legs */
   const counter = M.counter && M.counter.team === p.team && M.counter.t > 0 ? 1.06 + T.counter * 0.16 : 1;
-  const max = (1.8 + (p.pace / 99) * 1.8) * (boost || 1) * stam * counter * (1 + (d > 60 ? pf(p, 'speed') : 0));
-  const acc = (0.085 + (p.pace / 99) * 0.085) * (1 + pf(p, 'accel'));
+  const max = (1.8 + (p.pace / 99) * 1.8) * (boost || 1) * stam * counter * (1 + (d > 60 ? pf(p, 'speed') : 0)) * (1 + edgeOf(p.team) * 0.04) * (1 + liftOf(p.team) * 0.07);
+  const acc = (0.085 + (p.pace / 99) * 0.085) * (1 + pf(p, 'accel')) * (p.role === 'GK' && p.dive > 0 ? 0.6 + (p.gk / 99) * 1.4 + pf(p, 'reflex') : 1);   /* a keeper's spring comes from his keeping */
   const want = Math.min(max, d * 0.26);
   p.vx += ((dx / d) * want - p.vx) * acc * 2.2; p.vy += ((dy / d) * want - p.vy) * acc * 2.2;
   const sp = dHypot(p.vx, p.vy);
   if (sp > max) { p.vx *= max / sp; p.vy *= max / sp; }
   p.run = sp;
-  const drain = (sp > 2.5 ? 0.012 : 0.004) * (1 + T.press * 0.4) * T.drain;
-  p.stam = clamp(p.stam - drain * (1 - p.fit / 240) * clamp(1 - pf(p, 'stamina'), 0.4, 1.3) + 0.0035, 22, 100);
+  const chase = M.ball.owner && M.ball.owner.team !== p.team ? 1.35 : 1;   /* chasing the ball wears you down: the side without it tires first */
+  const drain = (sp > 2.5 ? 0.012 : 0.004) * chase * (1 + T.press * 0.4) * T.drain * (1 - liftOf(p.team) * 0.45);
+  p.stam = clamp(p.stam - drain * clamp(1.5 - p.fit / 80, 0.25, 0.95) * clamp(1 - pf(p, 'stamina'), 0.4, 1.3) + 0.0013, 22, 100);
 }
 function integrate(p) {
   p.x = clamp(p.x + p.vx, P.x - 14, P.r + 14); p.y = clamp(p.y + p.vy, P.y - 14, P.b + 14);
@@ -263,17 +360,20 @@ function lastLine(team) { /* deepest outfield defender of the other side, in our
 // ── 04-actions-pass-shoot.js ──
 /* ═══ actions ═══ */
 function kickBall(p, vx, vy, vz, spin) {
-  const b = M.ball; b.owner = null; b.lastTouch = p; b.vx = vx; b.vy = vy; b.vz = vz || 0; b.spin = spin || 0; b.cross = false; b.shot = null;
+  const b = M.ball; b.owner = null; b.lastTouch = p; b.vx = vx; b.vy = vy; b.vz = vz || 0; b.spin = spin || 0; b.cross = false; b.shot = null; b.pq = 0; b.passBy = null;
   p.cd = 18; p.wall = false;
 }
 function xgOf(x, y, team) {
   const gx = goalX(team), d = dHypot(gx - x, P.cy - y);
   const ang = 1 - clamp(Math.abs(y - P.cy) / (GH * 2.2), 0, 1);
-  return clamp((1 - d / 430) * (0.35 + 0.65 * ang), 0.01, 0.92) * 0.55;
+  return clamp((1 - d / 430) * (0.35 + 0.65 * ang), 0.01, 0.92) * 0.3;
 }
 function shotType(p, T, dg) {
   /* the player decides, by his type and the chance in front of him */
   const ss = p.shotStyle || 'all-round', r = Math.random();
+  /* a Curler leans to finesse shots and a Rocket to power shots: they play to their PlayStyle */
+  if (pf(p, 'finesse') > 0 && r < pf(p, 'finesse') * 1.6) return 'finesse';
+  if (pf(p, 'power') > 0 && r > 1 - pf(p, 'power') * 1.6) return 'power';
   const wide = Math.abs(p.y - P.cy) > GH * 0.45;
   if (dg > 260) return ss === 'finesse' ? (r < 0.75 ? 'finesse' : 'power') : ss === 'power' ? (r < 0.85 ? 'power' : 'finesse') : (r < 0.55 ? 'power' : 'finesse');
   if (ss === 'finesse') return wide || r < 0.55 ? 'finesse' : r < 0.85 ? 'placed' : 'power';
@@ -281,31 +381,42 @@ function shotType(p, T, dg) {
   if (wide && p.tech > 64 && r < 0.6) return 'finesse';
   return r < 0.28 ? 'power' : r < 0.58 ? 'finesse' : 'placed';
 }
+/* shot power, picked by the manager during the match (Dogara, phase 10): 0 soft and placed, 1 normal, 2 hard, 3 full power.
+   Harder = a faster ball the keeper has less time for, but a longer wind-up and a wilder strike, far wilder for a poor finisher. */
+const SHOT_ACC = { MIN: 0.03, K: 0.22, D: 46 };   /* shot error in radians: a top finisher's floor, and how fast it grows as shooting drops */
+const SHOT_POW = { NAMES: ['Placed', 'Normal', 'Hard', 'Full power'], K: [0.82, 1, 1.14, 1.28], ERR: [0.7, 1, 1.3, 1.75], WIND: [-1, 0, 2, 5] };
+function shotPowOf(t) { const v = M.teams[t] && M.teams[t].tc ? M.teams[t].tc.shotPow : null; return v == null ? 1 : clamp(Math.round(v), 0, 3); }
 function beginShot(p, forced) {
-  const T = tacOf(p.team);
+  const T = tacOf(p.team), lv = shotPowOf(p.team);
   const dg = dHypot(goalX(p.team) - p.x, P.cy - p.y);
-  const type = forced || shotType(p, T, dg);
+  let type = forced || shotType(p, T, dg);
+  if (!forced && lv === 0 && type === 'power') type = Math.random() < 0.5 ? 'placed' : 'finesse';
+  if (!forced && lv === 3 && type === 'placed') type = 'power';
   const power = clamp(0.55 + p.shoot / 160 + T.shoot * 0.2 + rnd(0.15, -0.05), 0.4, 1.25);
   const base = Math.round(13 - p.shoot / 16 - T.tempo * 3);
-  p.wind = { t: 0, max: Math.max(5, base + (type === 'power' ? 7 : type === 'finesse' ? 2 : 0)), power, bar: 0, type };
+  p.wind = { t: 0, max: Math.max(5, base + (type === 'power' ? 7 : type === 'finesse' ? 2 : 0) + SHOT_POW.WIND[lv]), power, bar: 0, type, lv };
 }
 function releaseShot(p, fk) {
   sfx('shot', 0.8);
   const b = M.ball, gx = goalX(p.team), w = p.wind || { power: 1, type: 'placed' };
   const T = tacOf(p.team), opT = tacOf(1 - p.team);
-  const type = w.type;
+  const type = w.type, lv = fk || w.volley ? 1 : (w.lv == null ? shotPowOf(p.team) : w.lv);
+  const powK = SHOT_POW.K[lv], powErr = 1 + (SHOT_POW.ERR[lv] - 1) * clamp(1.45 - p.shoot / 99, 0.5, 1.2);   /* a 98 finisher keeps a full-power shot on target, a 67 skies it */
   const mind = opT.mind ? 1.12 : 1;
-  const setp = fk ? 1 - T.setp * 0.25 : 1;
+  const setp = fk ? 1.6 - T.setp * 0.35 - pf(p, 'deadball') * 0.6 : 1;   /* over the wall is hard: set-piece work and Dead Ball takers make it easier */
   let aimY, errK, pwK, vz = 0, spin = 0;
   const near = b.y < P.cy ? -1 : 1;
+  /* how good a finisher he is (Dogara, phase 10): a 98 picks the corner and hits it, a 67 aims safer and still sprays some wide */
+  const gap = clamp((96 - p.shoot) / SHOT_ACC.D, 0, 1), side = Math.random() < 0.5 ? -1 : 1;
+  const corner = (GH / 2 - 18 - gap * 12 + (gap < 0.25 ? (0.25 - gap) * 36 : 0)) * (0.55 + Math.random() * 0.45);
   if (type === 'finesse') {
-    aimY = P.cy - near * (GH / 2 - rnd(28, 15));
-    errK = 0.6; pwK = 0.82;
+    aimY = P.cy - near * (GH / 2 - rnd(30, 12) - gap * 10);
+    errK = 0.6 * clamp(1.35 - (p.tech * 0.5 + p.shoot * 0.5) / 99 * 0.7, 0.6, 1.2); pwK = 0.82;   /* the bend is a skill: good technique puts it in the corner */
   } else if (type === 'power') {
-    aimY = P.cy + rnd(GH * 0.3, -GH * 0.3);
+    aimY = P.cy + side * corner * 0.85;
     errK = 1.45; pwK = 1.3; vz = rnd(1.4, 0);
   } else {
-    aimY = P.cy + rnd(GH * 0.36, -GH * 0.36);
+    aimY = P.cy + side * corner;
     errK = 1; pwK = 1;
   }
   const D = dHypot(gx - b.x, aimY - b.y);
@@ -313,33 +424,59 @@ function releaseShot(p, fk) {
   /* PlayStyles: each one only helps the shot it is about */
   const dgk = dHypot(gx - b.x, P.cy - b.y);
   const help = (type === 'finesse' ? pf(p, 'finesse') : 0) + (type === 'power' ? pf(p, 'power') : 0) + (fk ? pf(p, 'deadball') : 0)
-    + (dgk < 170 ? pf(p, 'close') : 0) + (dgk > 290 ? pf(p, 'long') : 0) + (w.volley ? pf(p, 'volley') : 0) + clutchK(p);
-  const err = (1 - p.shoot / 99) * 0.2 * (0.6 + D / 520) * (1.25 - w.power * 0.25) * errK * mind * setp * clamp(1 - help, 0.35, 1.2);
-  a += rnd(err, -err);
-  const pw = (8.6 + (p.shoot / 99) * 4.6) * (0.82 + w.power * 0.26) * pwK * (fk ? 0.85 : 1) * (type === 'power' ? 1 + pf(p, 'power') * 0.5 : 1);
+    + (dgk < 170 ? pf(p, 'close') : 0) + (dgk > 290 ? pf(p, 'long') : 0) + (w.volley ? pf(p, 'volley') : 0) + clutchK(p) + (p.kq || 0);
+  p.kq = 0;
+  /* a Curler picks a corner he can actually hit; a Rocket keeps it down and on target */
+  if (type === 'finesse' && pf(p, 'finesse') > 0) { aimY += (P.cy - aimY) * Math.min(0.24, pf(p, 'finesse') * 0.3); a = dAtan2(aimY - b.y, gx - b.x); }
+  if (type === 'power' && pf(p, 'power') > 0) { aimY += (P.cy - aimY) * Math.min(0.3, pf(p, 'power') * 0.5); a = dAtan2(aimY - b.y, gx - b.x); vz *= clamp(1 - pf(p, 'power'), 0.4, 1); }
+  /* composure: a man closing you down hurts a nervy finisher far more than a cool one */
+  let near2 = 999; M.players.forEach((q) => { if (q.team !== p.team && q.role !== 'GK' && !q.off && !(q.beaten > 0)) near2 = Math.min(near2, dHypot(q.x - p.x, q.y - p.y)); });
+  const press = near2 < 50 ? 1 + (1 - p.tac / 99) * 2.6 * (1 - near2 / 50) : 1;
+  const err = press * (SHOT_ACC.MIN + SHOT_ACC.K * (gap * Math.sqrt(gap))) * (0.6 + D / 520) * (1.25 - w.power * 0.25) * errK * mind * setp * clamp(1 - help * 1.5, 0.3, 1.2) * (1 - edgeOf(p.team) * 0.2) * (1 - liftOf(p.team) * 0.25) * powErr + (fk ? 0.13 * setp : 0);
+  const de = rnd(err * (1 + (1 - p.stam / 100) * 0.6), -err * (1 + (1 - p.stam / 100) * 0.6)); a += de;   /* and tired shots */
+  const pw = (8.6 + (p.shoot / 99) * 4.6) * (0.82 + w.power * 0.26) * pwK * powK * (fk ? 0.85 : 1) * (type === 'power' ? 1 + pf(p, 'power') * 0.5 : 1);
+  if (fk) { let n = 0, dd = 0, vv = pw; while (dd < D && n < 200) { dd += vv; vv *= 0.9845; n++; } vz = Math.max(3.6, (10 + 0.15 * n * n) / n); }
   if (type === 'finesse' || fk) {
     const farSign = aimY < b.y ? -1 : 1;
     const k = fk ? 0.0105 : 0.0085 + (p.tech / 99) * 0.004;
     spin = (p.team === 0 ? -farSign : farSign) * k;
-    let n = 0, dd = 0, vv = pw; while (dd < D && n < 200) { dd += vv; vv *= 0.9845; n++; }
-    /* speed falls while the spin stays, so most of the bend comes late: offset a little less than half */
-    a -= spin * n * 0.42;
+    if (!fk) vz = 2.2;   /* a curler is lifted a touch so it bends in the air */
+    /* aim off by exactly the bend this ball will take on its way to the target (same physics as the flight) */
+    a -= curlBend(pw, vz, spin, D);
   }
-  if (fk) { let n = 0, dd = 0, vv = pw; while (dd < D && n < 200) { dd += vv; vv *= 0.9845; n++; } vz = Math.max(3.6, (10 + 0.15 * n * n) / n); }
   if (D > 300 && type !== 'finesse' && !fk) vz = Math.max(vz, rnd(2.2, 0.6));
+  const skied = !fk && gap > 0.45 && Math.random() < (gap - 0.45) * 0.4;   /* a poor finisher leans back and skies some (Dogara: 67 is bad but can still score) */
+  if (skied) vz += 3.4 + gap * 2;
   kickBall(p, dCos(a) * pw, dSin(a) * pw, vz, spin);
-  b.shot = { by: p, type };
+  b.shot = { by: p, type, q: clamp(help * 0.45 + (p.shoot - 70) / 99 * 0.6 + Math.max(0, p.shoot - 85) / 99 * 1.6, -0.15, 0.6) };   /* PlayStyles and a real finisher's strike are harder to keep out */
+  psFire(p, fk ? 'deadball' : w.volley ? 'volley' : type === 'finesse' && pf(p, 'finesse') > 0 ? 'finesse' : type === 'power' && pf(p, 'power') > 0 ? 'power' : dgk > 290 ? 'long' : dgk < 170 ? 'close' : 'finesse');   /* a shot struck with the right PlayStyle is harder to keep out */
   p.wind = null;
   M.shots[p.team]++; p.rat += 0.1;
+  if (M.dbg) { b.shot.dbg = { t: p.team, r: p.role, sh: p.shoot, lv, on: Math.abs(aimY + dHypot(gx - b.x, aimY - b.y) * de - P.cy) < GH / 2 - 2, d: Math.round(D), type, n2: Math.round(near2), res: 'other' }; M.dbg.push(b.shot.dbg); }
   const xg = xgOf(b.x, b.y, p.team) * (type === 'finesse' ? 1.08 : 1);
   M.xg[p.team] += xg;
-  M.label = { text: fk ? 'Free kick' : type === 'finesse' ? 'Finesse shot' : type === 'power' ? 'Power shot' : 'Shot', x: b.x, y: b.y, t: 70, team: p.team };
+  const elite = p.shoot >= 88;   /* the class of the strike, on the pitch: a top finisher's shots read differently */
+  M.label = { text: fk ? 'Free kick' : skied ? 'Skied it' : type === 'finesse' ? (elite ? 'Curled, top corner' : 'Finesse shot') : type === 'power' ? (elite ? 'Rocket' : 'Power shot') : elite ? 'Clinical finish' : 'Shot', x: b.x, y: b.y, t: 70, team: p.team, cls: skied ? 'bad' : elite ? 'top' : null };
+  if (elite && !fk && !skied) { M.flash = Math.max(M.flash || 0, 4); if (fxRand() < 0.5) feed(nm0(p) + ' strikes it like a top finisher: low, hard and into the corner.'); }
+  if (skied && fxRand() < 0.6) feed(nm0(p) + ' leans back and blazes it high.');
   if (type === 'power') M.flash = 6;
   const nm = p.short;
   if (fk) feed(nm + ' curls the free kick over the wall…');
   else if (type === 'finesse') feed(pick([nm + ' opens the body and bends one toward the far post.', 'Finesse shot from ' + nm + ', curling away from the keeper.', nm + ' tries to place it, curling into the far corner.']));
   else if (type === 'power') feed(pick([nm + ' winds up and absolutely leathers it!', 'Power shot from ' + nm + '. That is hit hard.', nm + ' puts his laces through it from ' + (D > 260 ? 'distance' : 'close in') + '.']));
   else feed(pick([nm + ' shoots.', nm + ' tries his luck.', 'Sight of goal for ' + nm + '.']));
+}
+/* the angle a ball with this pace, lift and spin bends through before it has travelled dist (mirrors ballStep) */
+const nm0 = (p) => p.short || p.name;
+function curlBend(pw, vz0, spin0, dist) {
+  let x = 0, y = 0, vx = pw, vy = 0, z = 0, vz = vz0, sp = spin0, n = 0;
+  while (x < dist && n < 240) {
+    if (sp) { const c = dCos(sp), sn = dSin(sp); const nx = vx * c - vy * sn; vy = vx * sn + vy * c; vx = nx; sp *= 0.996; }
+    x += vx; y += vy; vx *= 0.9845; vy *= 0.9845; z += vz; vz -= 0.3;
+    if (z <= 0) { z = 0; sp *= 0.4; vz = vz < -0.9 ? -vz * 0.44 : 0; }
+    n++;
+  }
+  return dAtan2(y, x);
 }
 function passTo(p, t, lofted, spot) {
   sfx('kick', lofted ? 0.6 : 0.4);
@@ -349,11 +486,19 @@ function passTo(p, t, lofted, spot) {
   const lead = spot ? 0 : Math.min(26, d * 0.11) * (1 + T.tempo * 0.3);
   const tx = tx0 + (spot ? 0 : t.vx * lead * 0.5), ty = ty0 + (spot ? 0 : t.vy * lead * 0.5);
   let a = dAtan2(ty - b.y, tx - b.x);
-  const help = pf(p, 'pass') + (lofted ? pf(p, 'loft') : d < 200 ? pf(p, 'short') * 0.6 : 0) + (spot ? pf(p, 'through') : 0) + clutchK(p);
-  const err = (1 - p.pass / 99) * 0.15 * (1 + T.risk * 0.25) * clamp(1 - help, 0.35, 1.2); a += rnd(err, -err);
-  const sp = clamp(d * 0.088, 3.4, 8.6) * (lofted ? 1.08 : 1) * (0.94 + T.tempo * 0.12);
+  const help = pf(p, 'pass') + (lofted ? pf(p, 'loft') : d < 200 ? pf(p, 'short') : 0) + (spot ? pf(p, 'through') * 1.3 : 0) + clutchK(p);
+  const gapP = clamp((95 - p.pass) / 35, 0, 1.4), err = (0.02 + 0.16 * gapP * Math.sqrt(gapP)) * (1 + T.risk * 0.25) * clamp(1 - help * 1.4, 0.3, 1.2) * (1 - edgeOf(p.team) * 0.45) * (1.12 - p.tech / 99 * 0.24) * (1 - T.und * 0.5) * (1 - liftOf(p.team) * 0.45 + liftOf(1 - p.team) * 0.18) * (1 + (1 - p.stam / 100) * 0.7) * (1.2 - p.tac / 99 * 0.4); const dp = rnd(err, -err); a += dp;   /* tired legs make sloppy passes */   /* players who know each other find each other */
+  const sp = clamp(d * 0.088, 3.4, 8.6) * (lofted ? 1.08 : 1) * (0.94 + T.tempo * 0.12) * (0.9 + p.pass / 99 * 0.18);   /* crisp, firm passes from a good passer */
   kickBall(p, dCos(a) * sp, dSin(a) * sp, lofted ? rnd(3.6, 2.4) : 0);
-  p.rat += 0.02; M.lastPasser = p;
+  p.rat += 0.02; M.lastPasser = p; p.kq = 0;
+  b.passBy = p; if (M.pass) M.pass[p.team]++;   /* counted to show pass accuracy (completed when a teammate takes it) */
+  b.pq = clamp(help, 0, 1.2);   /* a pass from a Laser, One-Two or Key Passer is weighted past the man: harder to cut out */
+  /* a pass from a playmaker (Incisive, Key Pass, One-Two) leaves the receiver a cleaner chance */
+  if (t && t !== p) t.kq = (spot ? pf(p, 'through') * 0.6 : 0) + (d < 200 ? pf(p, 'short') * 0.3 : 0) + (p.pass - 70) / 99 * (spot ? 0.9 : 0.45);   /* Passing: a great passer's ball arrives in stride, ready to finish; a poor one's has to be fixed first */
+  if (spot) psFire(p, 'through'); else if (lofted && d > 230) psFire(p, 'loft');
+  /* the class of the pass, on the pitch: a great passer's through ball is pinpoint, a poor one's goes astray */
+  if (spot && p.pass >= 82) M.label = { text: 'Pinpoint pass', x: b.x, y: b.y, t: 50, team: p.team, cls: 'top' };
+  else if (Math.abs(dp) * d > 22 && p.pass < 68) M.label = { text: 'Loose pass', x: b.x, y: b.y, t: 45, team: p.team, cls: 'bad' };
   if (spot && t) { t.tgt = { x: spot.x, y: spot.y }; t.think = 26; }
 }
 function crossTo(p, spot, inswing) {
@@ -383,19 +528,43 @@ function bestOut(p) {
 
 // ── 05-brain-decisions.js ──
 /* ═══ brain ═══ */
+/* Situational awareness: what the scoreboard, the clock, the numbers and the ball say to one team right now.
+   urgency: behind and running out of time. protect: ahead late on. danger: the ball near our goal. short: men down. */
+function situation(team) {
+  const diff = M.score[team] - M.score[1 - team], left = clamp((90 - M.min) / 90, 0, 1);
+  const lateness = clamp((M.min - 55) / 35, 0, 1);
+  const men = M.players.filter((q) => q.team === team && q.sentOff).length - M.players.filter((q) => q.team !== team && q.sentOff).length;
+  const b = M.ball, danger = clamp(1 - dHypot(b.x - ownX(team), b.y - P.cy) / 300, 0, 1);
+  return { diff, left, urgency: diff < 0 ? clamp((0.35 + lateness * 0.65) * (diff <= -2 ? 1.2 : 1), 0, 1) : 0, protect: diff > 0 ? Math.max(lateness * (diff >= 2 ? 0.6 : 1), diff >= 3 ? clamp(0.3 + (diff - 3) * 0.15, 0, 0.75) : 0) : 0, ease: diff >= 3 ? clamp(0.4 + (diff - 3) * 0.2, 0, 1) : 0, danger, short: men > 0 ? men : 0 };
+}
+const persOf = (p) => p.pers || { calm: 0.5, ego: 0.3, flair: 0.4, work: 0.5, aggr: 0.3 };
+/* vision: a great passer sees the through ball others don't and dares to play it; a poor one doesn't look for it */
+const VISION = (p) => clamp((p.pass - 72) / 99 * 1.2, -0.25, 0.3) + pf(p, 'through') * 0.2;
 function decideCarrier(p) {
+  if (p.wind) return;   /* already winding up: he is committed to the shot (re-deciding restarted the ring) */
   const T = tacOf(p.team), gx = goalX(p.team), dir = dirOf(p.team);
   const dg = dHypot(gx - p.x, P.cy - p.y);
   const press = pressureAt(p.x, p.y, p.team);
   const ang = 1 - clamp(Math.abs(p.y - P.cy) / (GH * 2.4), 0, 1);
   const blocked = laneBlocked(p.x, p.y, gx, P.cy, p.team, 13) ? 0.45 : 1;
   const reachK = 1 + pf(p, 'long') * 0.9; /* Long Ranger: shoots from further out */
-  const shotQ = clamp(1 - dg / (430 * reachK), 0, 1) * (0.45 + 0.55 * ang) * blocked;
-  const thr = 0.44 - (p.shoot / 99) * 0.13 - p.tac * 0.0009 - T.shoot * 0.12 - pf(p, 'shootMore') * 0.12;
-  const panic = press > 1.9 + T.risk * 0.8;
-  if (!panic && shotQ > thr && dg < 420 * reachK) { beginShot(p); return; }
+  /* awareness: a keeper caught off his line turns a long shot into a real chance */
+  const kp = M.players.find((q) => q.team !== p.team && q.role === 'GK' && live(q));
+  const gkOff = kp ? clamp((dHypot(kp.x - gx, kp.y - P.cy) - 40) / 90, 0, 1) : 1;
+  const shotQ = clamp(1 - dg / (430 * reachK * (1 + gkOff * 0.6)), 0, 1) * (0.45 + 0.55 * ang) * blocked * (1 + gkOff * 0.35);
+  const S = situation(p.team), C = persOf(p);
+  /* behind late: shoot sooner; a selfish striker shoots sooner; protecting a lead: only clear chances */
+  const thr = 0.44 - (p.shoot / 99) * 0.13 - p.tac * 0.0009 - T.shoot * 0.12 - pf(p, 'shootMore') * 0.12 - S.urgency * 0.07 - (C.ego - 0.3) * 0.08 + S.protect * 0.05 + S.ease * 0.1;   /* three up: the game is won, they stop forcing it and keep the ball */
+  const panic = press > 1.9 + T.risk * 0.8 + (C.calm - 0.5) * 0.7;
+  if (!panic && shotQ > thr && dg < 420 * reachK * (1 + gkOff * 0.6)) { if (gkOff > 0.6 && dg > 250 && Math.random() < 0.5) feed(p.short + ' spots the keeper off his line…'); beginShot(p); return; }
+  /* ahead late on in their third with nobody close: take it to the corner flag and run the clock down */
+  if (S.protect > 0.6 && press < 0.7 && Math.abs(gx - p.x) < P.w * 0.22 && C.calm > 0.35) {
+    p.tgt = { x: gx - dir * 14, y: p.y < P.cy ? P.y + 14 : P.b - 14 };
+    if (Math.random() < 0.01) feed(p.short + ' takes it to the corner flag to run the clock down.');
+    return;
+  }
 
-  const myScore = prog(p, p) * 1.15 - press * 0.55 * (1 - pf(p, 'resist')) + T.dribble * 0.22 + pf(p, 'dribble') * 0.25 + pf(p, 'dribbleMore') * 0.3 - pf(p, 'passBias') * 0.25;
+  const myScore = prog(p, p) * 1.15 - press * 0.55 * (1 - pf(p, 'resist')) * (1.25 - C.calm * 0.5) + T.dribble * 0.22 + pf(p, 'dribble') * 0.25 + pf(p, 'dribbleMore') * 0.3 - pf(p, 'passBias') * 0.25 + (C.flair - 0.4) * 0.22 + (C.ego - 0.3) * 0.12;
   let best = null, bs = -9, bLoft = false, bSpot = null, bCross = false;
   /* crosses from wide areas */
   const wide = Math.abs(p.y - P.cy) > BOXH / 2 * 0.75 && Math.abs(gx - p.x) < P.w * 0.3;
@@ -411,7 +580,7 @@ function decideCarrier(p) {
     if (bl && !loft && !panic && T.risk < 0.75) return;
     let s = prog(p, q) * (1.15 + T.direct * 0.5) - pressureAt(q.x, q.y, p.team) * 0.7 - (d / 720) * (1.4 - T.direct) + (p.pass / 99) * 0.25;
     if (bl) s -= 0.35;
-    s += loft ? pf(p, 'loft') * 0.35 : d < 200 ? pf(p, 'short') * 0.35 : 0;
+    s += loft ? pf(p, 'loft') * 0.2 : d < 200 ? pf(p, 'short') * 0.15 : 0;
     if (q.role === 'GK') s -= 0.55;
     if (panic) s += 0.5 - pressureAt(q.x, q.y, p.team) * 0.3;
     if (s > bs) { bs = s; best = q; bLoft = loft; bSpot = null; bCross = false; }
@@ -423,13 +592,21 @@ function decideCarrier(p) {
       if (behind > 110 && ahead > -30 && ahead < 120) {
         const spot = { x: clamp(line + dir * Math.min(95, behind * 0.55), P.x + 30, P.r - 30), y: clamp(q.y + rnd(30, -30), P.y + 40, P.b - 40) };
         const chaser = nearest(foes(p.team).filter((o) => o.role !== 'GK'), spot.x, spot.y);
-        const race = chaser ? dHypot(chaser.x - spot.x, chaser.y - spot.y) / (0.7 + chaser.pace / 99) - dHypot(q.x - spot.x, q.y - spot.y) / (0.7 + q.pace / 99) : 80;
+        const race = chaser ? dHypot(chaser.x - spot.x, chaser.y - spot.y) / (0.7 + chaser.pace / 99) - dHypot(q.x - spot.x, q.y - spot.y) / (0.7 + q.pace / 99) + tacOf(p.team).und * 30 + pf(p, 'through') * 28 : 80;   /* a Key Passer releases it the moment the run starts */
         const tbl = laneBlocked(p.x, p.y, spot.x, spot.y, p.team, 12);
-        const s2 = 0.75 + behind / 600 + race / 160 + T.direct * 0.25 + T.risk * 0.2 - (tbl ? 0.5 : 0) + pf(p, 'through') * 0.6;
-        if (s2 > bs && race > -10) { bs = s2; best = q; bSpot = spot; bLoft = tbl; bCross = false; }
+        const s2 = 0.75 + behind / 600 + race / 160 + T.direct * 0.25 + T.risk * 0.2 - (tbl ? 0.5 * clamp(1 - pf(p, 'through') * 0.8, 0.3, 1) : 0) + pf(p, 'through') * 0.35 + S.urgency * 0.18 - S.protect * 0.2 + (C.flair - 0.4) * 0.15;
+        if (s2 + VISION(p) > bs && race > -10 - (p.pass - 70) * 0.5) { bs = s2; best = q; bSpot = spot; bLoft = tbl; bCross = false; }
       }
     }
   });
+  /* dribbling: take the man on when skill, flair and space say so (never in our own third unless he's brilliant) */
+  const to = !panic && !(p.toWait > M.min) ? takeOnTarget(p) : null;
+  if (to) {
+    const edge = ((p.tech * 0.6 + p.pace * 0.4) - to.o.def) / 99;
+    const zone = prog(p, p) > 0.62 ? 0.28 : prog(p, p) < 0.35 ? -0.55 : 0;
+    const ts = -0.02 + T.dribble * 0.4 + pf(p, 'dribble') * 0.45 + pf(p, 'dribbleMore') * 0.45 + (C.flair - 0.4) * 0.7 + (C.ego - 0.3) * 0.25 + edge * 1.1 + zone + to.space * 0.35 + S.urgency * 0.15 - S.protect * 0.35;
+    if (ts > bs && ts > myScore - 0.15) { takeOn(p, to); return; }
+  }
   if (best && (panic || bs > myScore + 0.06 - press * 0.12)) {
     if (bCross) { crossTo(p, bSpot, Math.random() < 0.5); if (Math.random() < 0.4) feed(p.short + ' whips a cross in.'); return; }
     if (bSpot) { passTo(p, best, bLoft, bSpot); if (Math.random() < 0.45) feed(pick(['Through ball from ' + p.short + '. ' + best.short + ' is away!', p.short + ' slides ' + best.short + ' in behind.', 'Ball over the top for ' + best.short + '.'])); return; }
@@ -446,6 +623,47 @@ function decideCarrier(p) {
   }
   p.tgt = bd || { x: gx, y: P.cy };
 }
+/* the defender in front of the carrier, and the side of him with more room */
+function takeOnTarget(p) {
+  const dir = dirOf(p.team);
+  const o = nearest(foes(p.team).filter((q) => q.role !== 'GK' && !(q.beaten > 0)), p.x, p.y);
+  if (!o) return null;
+  const d = dHypot(o.x - p.x, o.y - p.y), ahead = (o.x - p.x) * dir;
+  if (d > 48 || d < 8 || ahead < -2) return null;
+  let best = null, bv = -9;
+  for (const side of [-1, 1]) {
+    const ty = clamp(o.y + side * 34, P.y + 18, P.b - 18), tx = clamp(o.x + dir * 46, P.x + 16, P.r - 16);
+    const v = -pressureAt(tx, ty, p.team) - Math.abs(ty - P.cy) / 700;
+    if (v > bv) { bv = v; best = { x: tx, y: ty, o }; }
+  }
+  best.space = clamp(1 + bv, 0, 1);
+  return best;
+}
+/* a skill move: dribbling, pace and flair against his defending; win it and he's left behind, lose it and he has the ball */
+function takeOn(p, t) {
+  const o = t.o, C = persOf(p), b = M.ball;
+  const skill = (p.tech * 0.7 + p.pace * 0.3) / 99;   /* dribbling is mostly skill, a little pace (Dogara, phase 10: success follows the stat) */
+  const chance = clamp(0.32 + (skill - o.def / 99) * 1.35 + (C.flair - 0.4) * 0.2 + pf(p, 'dribble') * 0.32 + pf(p, 'dribbleMore') * 0.12 + pf(p, 'resist') * 0.1 - pf(o, 'tackle') * 0.2 + t.space * 0.12 - (p.stam < 40 ? 0.08 : 0), 0.08, 0.9);
+  M.drib[p.team]++; p.toWait = M.min + 2.5;   /* not straight away again */
+  if (Math.random() < chance) {
+    M.dribOk[p.team]++;
+    o.beaten = 28; o.cd = Math.max(o.cd, 20);
+    p.skill = { t: 24, x: t.x, y: t.y }; p.tgt = { x: t.x, y: t.y }; p.think = 24; p.rat += 0.07;
+    M.label = { text: p.tech >= 84 ? ['Nutmeg', 'Elastico', 'Step-over', 'Roulette', 'Rainbow flick'][Math.floor(fxRand() * 5)] : 'Skill', x: p.x, y: p.y, t: 46, cls: p.tech >= 84 ? 'top' : null };   /* a great dribbler beats men with real tricks */
+    psFire(p, pf(p, 'dribble') > 0 ? 'dribble' : 'resist');
+    p.kq = (p.kq || 0) + 0.12 + (p.tech - 70) / 99 * 0.5;   /* a man beaten means space to shoot into */
+    if (Math.random() < 0.4) feed(pick([p.short + ' skips past ' + o.short + '!', 'Lovely feint from ' + p.short + ', ' + o.short + ' is left behind.', p.short + ' beats his man.']));
+  } else {
+    if (Math.random() < clamp(0.08 + (persOf(o).aggr - 0.3) * 0.3 + pf(o, 'aggro') * 0.15, 0.02, 0.35) * (inBox(o.x, o.y, o.team) ? 0.4 : 1)) { awardFoul(p, o); return; }
+    b.owner = null; b.lastTouch = o; p.wind = null;
+    const a = dAtan2(o.vy || rnd(1, -1), o.vx || rnd(1, -1));
+    b.vx = dCos(a) * rnd(3.6, 1.6); b.vy = dSin(a) * rnd(3.6, 1.6);
+    p.cd = 20; o.cd = 6; o.rat += 0.1;
+    if (p.tech < 66) M.label = { text: 'Heavy touch', x: p.x, y: p.y, t: 40, cls: 'bad' };   /* a mid dribbler knocks it too far */
+    M.counter = { team: o.team, t: 110 };
+    if (Math.random() < 0.35) feed(pick([o.short + ' reads it and takes the ball.', o.short + ' isn\'t fooled.', 'Good defending from ' + o.short + '.']));
+  }
+}
 function think(p) {
   const b = M.ball, T = tacOf(p.team), mine = b.owner && b.owner.team === p.team;
   if (p.role === 'GK') { p.tgt = gkSpot(p); return; }
@@ -453,12 +671,30 @@ function think(p) {
   if (mine) {
     const h = homeSpot(p), gx = goalX(p.team), dir = dirOf(p.team);
     const counterOn = M.counter && M.counter.team === p.team && M.counter.t > 0;
-    const push = (p.role === 'FW' ? 0.32 : p.role === 'MF' ? 0.19 : 0.07) * (0.55 + T.push * 0.9) * (counterOn ? 1 + T.counter * 0.8 : 1);
+    const S = situation(p.team), C = persOf(p);
+    /* behind late: more bodies forward; ahead late: the defenders stay home; tired players with little work rate save their legs */
+    const legs = p.stam < 40 ? 0.55 + C.work * 0.45 : 1;
+    const push = (p.role === 'FW' ? 0.32 : p.role === 'MF' ? 0.19 : 0.07) * (0.55 + T.push * 0.9) * (counterOn ? 1 + T.counter * 0.8 : 1)
+      * (1 + S.urgency * (p.role === 'DF' ? 1.6 : 0.5)) * (1 - S.protect * (p.role === 'FW' ? 0.15 : 0.45)) * (1 - S.short * 0.2) * legs;
     let x = h.x + (gx - h.x) * push + rnd(18, -18), y = h.y + rnd(28, -28);
     if (p.role === 'FW') {
       const line = lastLine(p.team);
       if ((x - line) * dir > 0) x = line - dir * 6; /* stay level with their last man */
+      /* read the back line: drift towards the biggest gap between their defenders */
+      const backs = foes(p.team).filter((o) => o.role !== 'GK' && live(o) && Math.abs(o.x - line) < 120).map((o) => o.y).sort((a, c) => a - c);
+      if (backs.length) {
+        const edges = [P.y + 30, ...backs, P.b - 30]; let gy = y, gw = 0;
+        for (let k = 1; k < edges.length; k++) { const w = edges[k] - edges[k - 1]; if (w > gw) { gw = w; gy = (edges[k] + edges[k - 1]) / 2; } }
+        y = lerp(y, gy, 0.35 + p.tac / 400);
+      }
       if (pressureAt(x, y, p.team) > 1.1) y += (y < P.cy ? -1 : 1) * 50;
+      /* timed run in behind: the carrier has his head up and the striker is quicker than their last man */
+      const c = b.owner;
+      if (c && c !== p && pressureAt(c.x, c.y, c.team) < 0.8 && prog(p, c) > 0.3) {
+        const lastMan = nearest(foes(p.team).filter((o) => o.role !== 'GK'), line, y);
+        const faster = lastMan ? p.pace - lastMan.pace : 10;
+        if (faster > -4 + (1 - C.work) * 6 && Math.abs(goalX(p.team) - line) > 120) x = line + dir * (24 + clamp(faster, 0, 30));
+      }
     }
     /* support angle for the carrier: don't stand in a line with him */
     if (b.owner && Math.abs(b.owner.y - y) < 40 && Math.abs(b.owner.x - x) < 120) y += (y < b.owner.y ? -1 : 1) * 55;
@@ -466,23 +702,38 @@ function think(p) {
   } else {
     const pack = M.players.filter((q) => q.team === p.team && q.role !== 'GK' && live(q)).sort((a, c) => dHypot(a.x - b.x, a.y - b.y) - dHypot(c.x - b.x, c.y - b.y));
     const cp = M.counter && M.counter.team !== p.team && M.counter.t > 80 && T.cpress ? 1 : 0;
-    const pressers = 1 + Math.round(T.press * 1.6) + cp;
+    const S = situation(p.team), C = persOf(p);
+    /* behind late: everyone hunts the ball; a man down or ahead late: fewer go, the rest hold the shape */
+    const pressers = Math.max(1, 1 + Math.round(T.press * 1.6 + S.urgency * 1.2 - S.short * 0.8 - S.protect * 0.6) + cp);
     const rank = pack.indexOf(p);
     const inZone = p.team === 0 ? b.x < P.x + P.w * (0.32 + T.line * 0.58) : b.x > P.r - P.w * (0.32 + T.line * 0.58);
-    const pressR = (90 + T.press * 170) * clamp(1 + pf(p, 'pressMore') * 0.6, 0.5, 1.5); /* Hunter / Workhorse press further, a Walker barely */
-    if (rank === 0 && (inZone || dHypot(p.x - b.x, p.y - b.y) < pressR)) { p.tgt = { x: b.x + b.vx * 4, y: b.y + b.vy * 4 }; }
+    const pressR = (90 + T.press * 170) * clamp(1 + pf(p, 'pressMore') * 0.6, 0.5, 1.5) * (1 + S.urgency * 0.35 + (C.work - 0.5) * 0.3) * (p.stam < 35 ? 0.7 + C.work * 0.3 : 1) * (1 + liftOf(p.team) * 0.2); /* Hunter / Workhorse press further, a Walker barely */
+    if (b.owner && b.owner.role === 'GK' && b.owner.hold > 0) {   /* keeper has it in his hands: drop off and pick up a man, no pressing him */
+      const h = homeSpot(p); p.tgt = { x: lerp(h.x, ownX(p.team), 0.12), y: h.y };
+    } else if (rank === 0 && (inZone || dHypot(p.x - b.x, p.y - b.y) < pressR)) { p.tgt = { x: b.x + b.vx * 4, y: b.y + b.vy * 4 }; }
     else if (rank > 0 && rank < pressers && inZone && dHypot(p.x - b.x, p.y - b.y) < pressR) {
       const cut = b.owner ? { x: b.owner.x + (ownX(p.team) - b.owner.x) * 0.18, y: b.owner.y + (P.cy - b.owner.y) * 0.1 } : { x: b.x, y: b.y };
       p.tgt = cut;
     } else {
       const h = homeSpot(p);
-      const foe = nearest(foes(p.team).filter((q) => q.role !== 'GK'), h.x, h.y, (q) => !q.marked);
-      if (foe && dHypot(foe.x - h.x, foe.y - h.y) < 150 && p.role !== 'FW') {
+      /* man marking set before the match: stay goal-side of your man wherever he goes */
+      const mk = M.teams[p.team].tc.marks, mi = mk ? mk[p.idx] : null;
+      const man = mi != null ? M.players.find((q) => q.team !== p.team && q.idx === Number(mi) && live(q)) : null;
+      const foe = man || nearest(foes(p.team).filter((q) => q.role !== 'GK'), h.x, h.y, (q) => !q.marked);
+      if (man) {
+        man.marked = true;
+        const og = ownX(p.team);
+        p.tgt = { x: man.x + (og - man.x) * 0.12, y: man.y + (P.cy - man.y) * 0.05 };
+      } else if (foe && dHypot(foe.x - h.x, foe.y - h.y) < 150 && p.role !== 'FW') {
         foe.marked = true;
         const og = ownX(p.team);
         p.tgt = { x: foe.x + (og - foe.x) * 0.16, y: foe.y + (P.cy - foe.y) * 0.06 };
       } else p.tgt = { x: h.x - (goalX(p.team) - h.x) * 0.06, y: h.y };
-      if (rank === 0) p.tgt = { x: lerp(p.tgt.x, b.x, 0.35), y: lerp(p.tgt.y, b.y, 0.35) }; /* standing off: jockey, don't dive in */
+      /* the ball is in our half: hard workers track back, lazy forwards stay up */
+      if (p.role !== 'DF' && (b.x - P.cx) * dirOf(p.team) < 0 && !man) { const back = (p.role === 'FW' ? 0.1 : 0.22) * (0.4 + C.work); p.tgt = { x: lerp(p.tgt.x, ownX(p.team), back), y: p.tgt.y }; }
+      if (rank === 0) p.tgt = { x: lerp(p.tgt.x, b.x, 0.25 + C.aggr * 0.25), y: lerp(p.tgt.y, b.y, 0.25 + C.aggr * 0.25) }; /* standing off: the calm jockey, the hot-headed close in */
+      /* danger near our goal: the nearest midfielder drops in to help */
+      if (S.danger > 0.55 && p.role === 'MF' && rank <= 2) { const og = ownX(p.team); p.tgt = { x: lerp(p.tgt.x, og + dirOf(p.team) * 90, 0.5), y: lerp(p.tgt.y, P.cy, 0.4) }; }
     }
   }
 }
@@ -505,6 +756,7 @@ function step() {
   if (M.cheer && --M.cheer.t <= 0) M.cheer = null;
   if (M.parts && M.parts.length) { M.parts.forEach((q) => { if (q.d > 0) { q.d--; return; } q.x += q.vx; q.y += q.vy; if (q.fw) { q.vx *= 0.96; q.vy = q.vy * 0.96 + 0.04; } else q.r += 0.15; q.t--; }); M.parts = M.parts.filter((q) => q.t > 0); }
   if (M.label && --M.label.t <= 0) M.label = null;
+  if (M.psTags && M.psTags.length) M.psTags = M.psTags.filter((q) => --q.t > 0);
   if (M.banner && --M.banner.t <= 0) M.banner = null;
   if (M.cardEv && M.cardEv.passive && ++M.cardEv.t > 110) M.cardEv = null;
   if (M.state === 'shootout') { shootoutStep(); return; }
@@ -529,30 +781,50 @@ function step() {
   M.players.forEach((p) => {
     if (!live(p)) return;
     if (p.cd > 0) p.cd--;
+    if (p.beaten > 0) p.beaten--;
     if (p.hold > 0) { p.hold--; if (p.hold === 0 && b.owner === p) gkDistribute(p); }
+    if (p.wind && b.owner !== p) p.wind = null;   /* lost it, passed it or it was blocked: the wind-up ring goes with it (phase 10 fix: it used to stay and flicker) */
     if (p.wind) {
       p.wind.t++; p.wind.bar = Math.min(1, p.wind.t / p.wind.max);
       const closed = M.players.some((q) => q.team !== p.team && live(q) && dHypot(q.x - p.x, q.y - p.y) < 17);
       if (closed && Math.random() < (p.wind.type === 'power' ? 0.42 : 0.3)) { p.wind = null; const o = bestOut(p); if (o) passTo(p, o, false); else clearIt(p); }
       else if (p.wind.t >= p.wind.max && b.owner === p) releaseShot(p);
     }
-    if (--p.think <= 0) { think(p); p.think = Math.max(3, rint(5, 13) - Math.round(p.tac / 25) - Math.round(tacOf(p.team).tempo * 3)); }
-    if (b.owner === p && p.role !== 'GK') { p.tgt = p.tgt || { x: goalX(p.team), y: P.cy }; seek(p, p.tgt.x, p.tgt.y, p.wind ? 0.45 : 0.98); }
-    else if (p.tgt) {
-      let boost = 1;
-      if (p.role === 'GK' && p.dive > 0) { boost = 1.55 + (p.gk / 99) * 0.25; p.dive--; }
+    if (--p.think <= 0) { think(p); p.think = Math.max(3, rint(5, 13) - Math.round(p.tac / 25) - Math.round(tacOf(p.team).tempo * 3) - Math.round(tacOf(p.team).und * 2) - Math.round(liftOf(p.team) * 2)); }
+    if (b.owner === p && p.role !== 'GK') {
+      if (p.skill && p.skill.t-- > 0) seek(p, p.skill.x, p.skill.y, 1.16);   /* bursting past his man */
+      else { p.skill = null; p.tgt = p.tgt || { x: goalX(p.team), y: P.cy }; seek(p, p.tgt.x, p.tgt.y, p.wind ? 0.45 : 0.98); }
+    } else if (p.skill) p.skill = null;
+    if ((b.owner !== p || p.role === 'GK') && p.tgt) {
+      let boost = p.beaten > 0 ? 0.55 : 1;   /* just been beaten: turning to chase */
+      if (p.role === 'GK' && p.dive > 0) { const gq = 0.25 + (p.gk / 99) * 0.75; boost = 1.0 + gq * gq * 1.35 + pf(p, 'reflex') * 0.6;   /* even a poor keeper can still get across */ p.dive--; }
       if (!b.owner && dHypot(b.x - p.x, b.y - p.y) < 130) boost = 1.08;
       seek(p, p.tgt.x, p.tgt.y, boost);
     }
     integrate(p);
   });
   separate();
+  gkShield();
   refFollow();
   ballStep();
   contest();
   if (M.counter && M.counter.t > 0) M.counter.t--;
   if (b.owner) M.poss[b.owner.team]++; else if (b.lastTouch) M.poss[b.lastTouch.team]++;
   clockCheck();
+}
+/* a keeper with the ball in his hands has a small invisible shield: nobody may run at him and press him (Dogara, phase 10) */
+const GK_SHIELD = 46;
+function gkShield() {
+  const g = M.ball.owner;
+  if (!g || g.role !== 'GK' || !(g.hold > 0)) return;
+  M.players.forEach((q) => {
+    if (q.team === g.team || !live(q)) return;
+    const dx = q.x - g.x, dy = q.y - g.y, d = dHypot(dx, dy);
+    if (d >= GK_SHIELD) return;
+    const ux = d > 0.01 ? dx / d : -dirOf(g.team), uy = d > 0.01 ? dy / d : 0;
+    q.x = g.x + ux * GK_SHIELD; q.y = g.y + uy * GK_SHIELD;
+    const vin = q.vx * ux + q.vy * uy; if (vin < 0) { q.vx -= vin * ux; q.vy -= vin * uy; }
+  });
 }
 function gkDistribute(p) {
   const T = tacOf(p.team);
@@ -605,6 +877,7 @@ function bounds() {
 }
 function shotMissed(side) {
   const b = M.ball;
+  if (b.shot && b.shot.dbg) b.shot.dbg.res = b.z > 20 ? 'over' : 'wide';
   if (b.shot && b.shot.by.team === side) { feed(pick([b.z > 20 ? 'Over the bar.' : 'Wide of the post.', 'Just wide.', 'Off target.'])); b.shot = null; }
   return false;
 }
@@ -614,10 +887,12 @@ function shotMissed(side) {
 /* ═══ restarts: throw-ins, corners, goal kicks, free kicks ═══ */
 function restart(type, team, x, y, foulBy) {
   const b = M.ball;
+  M.lastRestart = { type, team, min: M.min };
   b.x = clamp(x, P.x + 4, P.r - 4); b.y = clamp(y, P.y, P.b);
   b.vx = b.vy = b.vz = b.z = b.spin = 0; b.owner = null; b.cross = false; b.shot = null;
   let taker;
   if (type === 'goalkick') taker = M.players.find((p) => p.team === team && p.role === 'GK');
+  else if (type === 'free' && dHypot(goalX(team) - b.x, P.cy - b.y) < 340 && M.players.some((p) => p.team === team && p.fk && live(p) && !p.off)) taker = M.players.find((p) => p.team === team && p.fk && live(p) && !p.off);   /* the free-kick taker picked in Squad */
   else if (type === 'free') taker = M.players.filter((p) => p.team === team && p.role !== 'GK' && live(p)).sort((a, c) => (dHypot(goalX(team) - b.x, P.cy - b.y) < 340 ? c.shoot + c.tech + pf(c, 'deadball') * 160 - a.shoot - a.tech - pf(a, 'deadball') * 160 : dHypot(a.x - b.x, a.y - b.y) - dHypot(c.x - b.x, c.y - b.y)))[0];
   else taker = nearest(M.players.filter((p) => p.team === team && p.role !== 'GK' && live(p)), b.x, b.y);
   if (!taker) taker = M.players.find((p) => p.team === team && live(p));
@@ -717,7 +992,8 @@ function setPieceStep() {
     if (p === s.taker) {
       const back = s.type === 'goalkick' ? 10 : s.type === 'free' && s.direct ? 30 : s.type === 'corner' ? 14 : 4;
       const ax = b.x - dir * back, ay = s.type === 'throw' ? b.y + (b.y < P.cy ? -4 : 4) : s.type === 'corner' ? b.y + (b.y < P.cy ? -8 : 8) : b.y;
-      seek(p, ax, ay, 0.9);
+      /* a direct free kick: a short run-up to the ball in the last moments */
+      if (s.type === 'free' && s.direct && s.hold < 26) seek(p, b.x - dir * 7, b.y, 1.05); else seek(p, ax, ay, 0.9);
       if (s.type === 'throw') { p.fx = 0; p.fy = b.y < P.cy ? 1 : -1; }
     } else {
       let t = s.spots.get(p);
@@ -730,6 +1006,9 @@ function setPieceStep() {
   });
   separate();
   if (s.hold > 0) return;
+  /* the taker has to be at the ball to play it (a throw from the line, everything else at his feet) */
+  const reach = s.type === 'goalkick' ? 26 : s.type === 'free' && s.direct ? 14 : 20;
+  if (dHypot(s.taker.x - b.x, s.taker.y - b.y) > reach) { if (s.hold > -240) return; s.taker.x = b.x - dir * 6; s.taker.y = b.y; }
   M.state = 'play'; M.label = null;
   const tk = s.taker; tk.cd = 0; b.owner = tk;
   if (s.type === 'throw') {
@@ -788,7 +1067,7 @@ function awardFoul(victim, offender) {
   const coverers = M.players.filter((q) => q.team === offender.team && q !== offender && q.role !== 'GK' && live(q) && Math.abs(q.x - og) < Math.abs(victim.x - og));
   const through = Math.abs(victim.x - og) < P.w * 0.3 && Math.abs(victim.y - P.cy) < BOXH * 0.6 && coverers.length === 0 && victim.role !== 'GK';
   const hard = Math.random() < 0.06 + T.aggression * 0.12 + offender.fouls * 0.03;
-  const reckless = hard && Math.random() < 0.008 + T.aggression * 0.015;
+  const reckless = hard && Math.random() < 0.005 + T.aggression * 0.01;
   let kind = null, reason = '';
   if (through && Math.random() < 0.05) { kind = 'red'; reason = 'denying a clear goal-scoring chance'; }
   else if (reckless) { kind = 'red'; reason = 'a reckless, dangerous tackle'; }
@@ -854,8 +1133,10 @@ function refFollow() {
 function startPenalty(team) {
   const b = M.ball, gx = goalX(team);
   b.x = gx - dirOf(team) * 84; b.y = P.cy; b.z = b.vz = b.vx = b.vy = b.spin = 0; b.owner = null;
-  const taker = M.players.filter((p) => p.team === team && p.role !== 'GK' && live(p)).sort((a, c) => c.shoot + pf(c, 'deadball') * 80 + pf(c, 'pens') * 60 - a.shoot - pf(a, 'deadball') * 80 - pf(a, 'pens') * 60)[0];
+  const named = M.players.find((p) => p.team === team && p.pk && live(p) && !p.off);   /* the penalty taker picked in Squad */
+  const taker = named || M.players.filter((p) => p.team === team && p.role !== 'GK' && live(p)).sort((a, c) => c.shoot + pf(c, 'deadball') * 80 + pf(c, 'pens') * 60 - a.shoot - pf(a, 'deadball') * 80 - pf(a, 'pens') * 60)[0];
   M.pen = { team, taker, t: 0, taken: false };
+  /* everyone else leaves the box; the taker walks to the ball (he only shoots once he is at it) */
   M.state = 'pen';
   M.label = { text: 'Penalty', fixed: true, t: 80 };
   feed('Penalty to ' + M.teams[team].name + '! ' + taker.short + ' steps up.', 'big');
@@ -865,19 +1146,24 @@ function penaltyStep() {
   pn.t++;
   M.players.forEach((p) => {
     if (!live(p)) return;
-    if (p === pn.taker && !pn.taken) seek(p, b.x - dirOf(pn.team) * 20, b.y, 0.6);
-    else if (p.role === 'GK' && p.team !== pn.team) { if (!pn.taken) seek(p, ownX(p.team) + dirOf(p.team) * 8, P.cy, 1.1); else seek(p, p.tgt.x, p.tgt.y, 1.6); }
+    if (p === pn.taker && !pn.taken) {
+      const runUp = pn.t > 48, d = dHypot(b.x - p.x, b.y - p.y);
+      if (runUp) seek(p, b.x, b.y, d < 40 ? 1.1 : 0.9); else seek(p, b.x - dirOf(pn.team) * 30, b.y + 6, 0.8);
+    }
+    else if (p.role === 'GK' && p.team !== pn.team) { if (!pn.taken) seek(p, ownX(p.team) + dirOf(p.team) * 8, P.cy, 1.1); else if (p.tgt) seek(p, p.tgt.x, p.tgt.y, 1.6); }
     else { seek(p, gx - dirOf(pn.team) * (BOX + 40), P.cy + (p.idx - 2) * 60, 0.5); }
     integrate(p);
   });
-  if (pn.t === 60 && !pn.taken) {
-    pn.taken = true;
+  /* never stuck: if he hasn't reached the ball after 5 s, he is set at it */
+  if (!pn.taken && pn.t > 300) { pn.taker.x = b.x - dirOf(pn.team) * 12; pn.taker.y = b.y; }
+  if (!pn.taken && pn.t >= 56 && dHypot(b.x - pn.taker.x, b.y - pn.taker.y) <= 16) {
+    pn.taken = true; pn.at = pn.t;
     const gk = M.players.find((p) => p.role === 'GK' && p.team !== pn.team);
     const side = Math.random() < 0.5 ? -1 : 1;
     shootPen(pn.taker, side, gk, Math.random() < 0.5 ? side : -side);
   }
   if (pn.taken) { ballStep(); contest(); }
-  if (pn.t > 120 && M.state === 'pen') { M.state = 'play'; M.pen = null; }
+  if (pn.taken && pn.t > pn.at + 60 && M.state === 'pen') { M.state = 'play'; M.pen = null; }
 }
 function shootPen(taker, side, gk, guess) {
   const b = M.ball, gx = goalX(taker.team);
@@ -901,7 +1187,7 @@ function contest() {
       let best = null, bd = 20;
       M.players.forEach((p) => { if (p.cd > 0 || !live(p) || p.role === 'GK') return; const d = dHypot(p.x - b.x, p.y - b.y) - pf(p, 'header') * 14; if (d < bd) { bd = d; best = p; } });
       const gk = M.players.find((p) => p.role === 'GK' && live(p) && dHypot(p.x - b.x, p.y - b.y) < 26 && inBox(b.x, b.y, p.team));
-      if (gk && Math.random() < 0.06 + gk.gk / 99 * 0.1 + pf(gk, 'claim') * 0.25) { b.owner = gk; b.lastTouch = gk; b.z = 0; b.cross = false; gk.hold = rint(26, 44); M.saves[gk.team]++; feed(gk.short + ' comes and claims the cross.'); return; }
+      if (gk && Math.random() < 0.06 + gk.gk / 99 * 0.1 + pf(gk, 'claim') * 0.25) { b.owner = gk; b.lastTouch = gk; b.z = 0; b.cross = false; gk.hold = rint(26, 44); M.saves[gk.team]++; psFire(gk, 'claim'); feed(gk.short + ' comes and claims the cross.'); return; }
       if (best && Math.random() < 0.34 + pf(best, 'header') * 0.3) {
         const atk = b.lastTouch && b.lastTouch.team === best.team;
         const gx = goalX(best.team);
@@ -912,7 +1198,7 @@ function contest() {
           const hs = (0.18 - T.setp * 0.06) * clamp(1 - pf(best, 'header'), 0.4, 1);
           let a = dAtan2(aimY - b.y, gx - b.x) + rnd(hs, -hs);
           kickBall(best, dCos(a) * 8.4, dSin(a) * 8.4, -0.5);
-          b.z = 18; b.shot = { by: best, type: 'header' };
+          b.z = 18; b.shot = { by: best, type: 'header' }; psFire(best, 'header');
           M.shots[best.team]++; M.xg[best.team] += 0.14; best.rat += 0.1;
           M.label = { text: 'Header', x: b.x, y: b.y, t: 60 };
           feed(pick([best.short + ' rises highest and heads it goalward!', 'Header from ' + best.short + '!', best.short + ' gets his head on it!']));
@@ -925,18 +1211,19 @@ function contest() {
       }
     }
     const zLim = (p) => (p.role === 'GK' && inBox(p.x, p.y, p.team) ? 30 : p.wall && M.wallT > 0 ? 16 : 9);
-    let best = null, bd = 17;
+    let best = null, bd = 40;   /* each player's own reach decides; Reader, Brick Wall and Long Arms reach further */
     M.players.forEach((p) => {
       if (p.cd > 0 || !live(p)) return;
       if (b.z >= zLim(p)) return;
       const d = dHypot(p.x - b.x, p.y - b.y);
-      const reach = p.role === 'GK' ? 15 + (p.gk / 99) * 11 + pf(p, 'reach') * 12 : p.wall ? 14 : 16 + pf(p, 'intercept') * 8 + (b.shot ? pf(p, 'block') * 9 : 0);
+      const q = b.shot && b.shot.by.team !== p.team ? b.shot.q || 0 : 0;
+      const reach = p.role === 'GK' ? (11 + (p.gk / 99) * 20 + (b.shot ? pf(p, 'reach') * 16 + pf(p, 'reflex') * 18 : pf(p, 'reach') * 4)) * (1 - q * 0.5) : p.wall ? 14 : (16 + pf(p, 'intercept') * 14 + (b.shot ? pf(p, 'block') * 16 : 0)) * (!b.shot && b.lastTouch && b.lastTouch.team !== p.team ? clamp(1 - (b.pq || 0) * 0.3 - (b.passBy ? (b.passBy.pass - 72) / 99 * 1.1 : 0), 0.5, 1.3) : 1);   /* a great passer's ball is weighted past the man */
       if (d < reach && d < bd + (p.role === 'GK' ? 6 : 0)) { bd = d; best = p; }
     });
     if (M.wallT > 0) M.wallT--;
     if (best) {
       const sp = dHypot(b.vx, b.vy);
-      const ctrl = best.role === 'GK' ? 0.46 + (best.gk / 99) * 0.52 + pf(best, 'reflex') * 0.3 : 0.62 + (best.tech / 99) * 0.45 + pf(best, 'touch') * 0.3;
+      const ctrl = (best.role === 'GK' ? (0.16 + (best.gk / 99) * 0.88 + pf(best, 'reflex') * 0.3) * (1 - (b.shot && b.shot.by.team !== best.team ? b.shot.q || 0 : 0) * 0.6) : 0.56 + (best.tech / 99) * 0.55 + pf(best, 'touch') * 0.4) * (1 + edgeOf(best.team) * 0.08);
       const shot = b.shot;
       if (best.wall && shot) {
         b.vx = -b.vx * 0.35 + rnd(2, -2); b.vy = rnd(3, -3); b.vz = 2; b.spin = 0; best.cd = 14; b.lastTouch = best; b.shot = null;
@@ -948,17 +1235,21 @@ function contest() {
         b.owner = best; best.wind = { power: 1, type: Math.random() < 0.5 ? 'power' : 'placed', t: 0, max: 1, volley: true }; releaseShot(best); M.label.text = 'Volley'; return;
       }
       if (sp < 11 * ctrl) {
-        if (best.role === 'GK' && shot && shot.by.team !== best.team) { M.saves[best.team]++; M.sot[shot.by.team]++; best.rat += 0.28; feed(pick([best.short + ' holds on to it. Safe hands.', 'Saved by ' + best.short + '.', best.short + ' gathers it comfortably.'])); M.label = { text: 'Save', x: b.x, y: b.y, t: 50 }; }
+        if (best.role === 'GK' && shot && shot.by.team !== best.team) { M.saves[best.team]++; M.sot[shot.by.team]++; best.rat += 0.28; psFire(best, pf(best, 'reflex') > 0 ? 'reflex' : 'reach'); feed(pick([best.short + ' holds on to it. Safe hands.', 'Saved by ' + best.short + '.', best.short + ' gathers it comfortably.'])); M.label = best.gk >= 84 ? { text: 'Safe hands', x: b.x, y: b.y, t: 50, cls: 'top' } : { text: 'Save', x: b.x, y: b.y, t: 50 }; }
         if (b.lastTouch && b.lastTouch.team !== best.team) M.counter = { team: best.team, t: 110 };
+        if (best.role !== 'GK' && b.lastTouch && b.lastTouch.team !== best.team) psFire(best, shot ? 'block' : 'intercept');
+        if (best.role !== 'GK' && pf(best, 'touch') > 0 && b.lastTouch && b.lastTouch !== best) { best.kq = (best.kq || 0) + pf(best, 'touch') * 0.2; if (sp > 6) psFire(best, 'touch'); }   /* Silk Touch: the ball dies at his feet, ready to use */
+        if (b.passBy && M.passOk) { if (best.team === b.passBy.team) M.passOk[best.team]++; } b.passBy = null;
         b.owner = best; b.lastTouch = best; b.z = 0; b.cross = false; b.shot = null; b.spin = 0;
         best.tgt = null; best.think = 1;
         if (best.role === 'GK') best.hold = rint(24, 44);
       } else {
+        if (best.role !== 'GK' && shot && shot.by.team !== best.team) psFire(best, 'block');
         b.vx = -b.vx * 0.42 + rnd(2, -2); b.vy = -b.vy * 0.42 + rnd(2, -2); b.spin = 0; best.cd = 14; b.lastTouch = best;
         if (best.role === 'GK' && shot && shot.by.team !== best.team) {
-          M.saves[best.team]++; M.sot[shot.by.team]++; best.rat += 0.3; b.shot = null;
+          M.saves[best.team]++; M.sot[shot.by.team]++; best.rat += 0.3; b.shot = null; psFire(best, pf(best, 'reflex') > 0 ? 'reflex' : 'reach');
           feed(pick([best.short + ' parries it away!', 'Great save from ' + best.short + '!', best.short + ' gets a strong hand to it!']), 'big');
-          M.label = { text: 'Save', x: b.x, y: b.y, t: 60 };
+          M.label = best.gk >= 84 ? { text: 'World-class save', x: b.x, y: b.y, t: 60, cls: 'top' } : best.gk < 62 ? { text: 'Spilled it', x: b.x, y: b.y, t: 60, cls: 'bad' } : { text: 'Save', x: b.x, y: b.y, t: 60 };   /* a top keeper's save looks it; a poor one fumbles */
           if (Math.random() < 0.45) { const atk = 1 - best.team; M.corners[atk]++; return restart('corner', atk, ownX(best.team) + dirOf(best.team) * 6, b.y < P.cy ? P.y + 6 : P.b - 6); }
         }
       }
@@ -970,26 +1261,28 @@ function contest() {
       if (toward && Math.abs(b.x - line) < 180 && Math.abs(b.y - P.cy) < GH * 1.1) {
         const t = Math.abs((b.x - line) / (b.vx || 1));
         const iy = b.y + b.vy * t;
-        const readErr = ((1 - p.gk / 99) * 26 + Math.abs(b.spin) * 900) * clamp(1 - pf(p, 'reflex'), 0.5, 1);
+        const readErr = ((1 - p.gk / 99) * 40 + Math.abs(b.spin) * 450) * clamp(1 - pf(p, 'reflex') * 0.7, 0.5, 1);
         p.tgt = { x: line + dirOf(p.team) * 12, y: clamp(iy + rnd(readErr, -readErr), P.cy - GH / 2 - 8, P.cy + GH / 2 + 8) };
         p.dive = 26; p.think = 8;
       }
     });
   } else {
     const o = b.owner;
+    if (o.role === 'GK' && o.hold > 0) return;   /* the ball is in the keeper's hands: no tackles on him */
     M.players.forEach((p) => {
       if (p.team === o.team || p.cd > 0 || !live(p)) return;
       const T = tacOf(p.team);
       const d = dHypot(p.x - o.x, p.y - o.y);
-      if (d < 26) {
-        const ch = (0.034 + ((p.def - o.tech) / 99) * 0.034 + (p.role === 'GK' ? 0.05 : 0)) * (0.75 + T.aggression * 0.7) * (o.wind ? 1.3 : 1) * (1 + pf(p, 'tackle')) * clamp(1 - pf(o, 'resist'), 0.5, 1.2);
-        if (Math.random() >= clamp(ch, 0.008, 0.16)) { if (d < 21 && Math.random() < 0.004 + (T.aggression + pf(p, 'aggro')) * 0.006) awardFoul(o, p); return; }
-        const foul = Math.random() < clamp(0.1 + T.aggression * 0.16 - (p.def / 99) * 0.06 + pf(p, 'aggro') * 0.12 - pf(p, 'clean') * 0.1, 0.01, 0.5);
+      if (d < 26 + pf(p, 'tackle') * 7) {   /* a Slider goes to ground from further away */
+        const ch = (0.034 + ((p.def - o.tech) / 99) * 0.14 + (p.role === 'GK' ? 0.05 : 0)) * (1 + edgeOf(p.team) * 0.45) * (0.75 + T.aggression * 0.7) * (o.wind ? 1.3 : 1) * (1 + pf(p, 'tackle') * 1.6) * clamp(1.3 - o.tac / 99 * 0.6, 0.65, 1.2) * clamp(1 - pf(o, 'resist') - pf(o, 'touch') * 0.35, 0.5, 1.2);
+        const care = inBox(o.x, o.y, p.team) ? 0.35 : 1;   /* defenders are warier of a penalty in their own box */
+        if (Math.random() >= clamp(ch, 0.008, 0.16)) { if (d < 21 && Math.random() < (0.004 + (T.aggression + pf(p, 'aggro')) * 0.006) * care) awardFoul(o, p); return; }
+        const foul = Math.random() < clamp(0.1 + T.aggression * 0.16 - (p.def / 99) * 0.06 + pf(p, 'aggro') * 0.12 - pf(p, 'clean') * 0.1 + (persOf(p).aggr - 0.3) * 0.1, 0.01, 0.5) * care;
         if (foul) { awardFoul(o, p); return; }
         b.owner = null; b.lastTouch = p; o.wind = null;
         const a = dAtan2(p.vy || rnd(1, -1), p.vx || rnd(1, -1));
         b.vx = dCos(a) * rnd(4.4, 2); b.vy = dSin(a) * rnd(4.4, 2);
-        o.cd = 22; p.cd = 7; p.rat += 0.12;
+        o.cd = 22; p.cd = 7; p.rat += 0.12; psFire(p, 'tackle');
         M.counter = { team: p.team, t: 120 };
         if (Math.random() < 0.16) feed(pick([p.short + ' wins it back.', p.short + ' nips in and takes it.', 'Good tackle from ' + p.short + '.']));
       }
@@ -1003,6 +1296,7 @@ function contest() {
 function goalScored(side) {
   const b = M.ball;
   M.score[side]++; M.sot[side]++; M.state = 'goal'; M.hold = 160;
+  if (b.shot && b.shot.dbg) b.shot.dbg.res = 'goal';
   b.vx *= 0.2; b.vy *= 0.2; b.spin = 0;
   const scorer = b.lastTouch && b.lastTouch.team === side ? b.lastTouch : nearest(M.players.filter((p) => p.team === side && p.role !== 'GK'), b.x, b.y);
   M.lastScorer = scorer;
@@ -1010,6 +1304,9 @@ function goalScored(side) {
   const ass = M.lastPasser && M.lastPasser !== scorer && M.lastPasser.team === side ? M.lastPasser : null;
   if (ass) ass.rat += 0.5;
   M.kickoffTeam = 1 - side;
+  // a log for study reports and stats: minute, way in, lane (0 left, 1 middle, 2 right, seen from the attacking side), set piece or open play
+  const lane = scorer ? (() => { const r = (scorer.y - P.y) / P.h; const l = r < 0.34 ? 0 : r > 0.66 ? 2 : 1; return side === 0 ? l : 2 - l; })() : 1;
+  (M.goalLog || (M.goalLog = [])).push({ side, min: Math.floor(M.min), way: b.shot ? b.shot.type : 'scramble', cross: !!b.cross, lane, sp: !!(M.lastRestart && M.min - M.lastRestart.min < 1 && M.lastRestart.team === side && M.lastRestart.type !== 'kickoff') ? M.lastRestart.type : null, by: scorer ? scorer.id || scorer.name : null, ass: ass ? ass.id || ass.name : null });
   const how = b.shot ? { finesse: 'A finesse finish', power: 'A power shot', header: 'A header', placed: 'Placed', pen: 'From the spot' }[b.shot.type] || '' : 'Scrambled in';
   M.banner = { text: 'Goal', sub: (scorer ? scorer.short : '') + ' · ' + M.teams[side].short, t: 150, team: side };
   celebrate(side); sfx('net', 0.9); sfx('roar', side === 0 ? 1 : 0.5);
@@ -1032,6 +1329,7 @@ function clockCheck() {
   if (M.half === 1 && M.min >= 45) { M.min = 45; M.state = 'half'; M.hold = 120; M.htWait = !M.cfg.spectate; M.htMs = 15000; aiHalfTime(); M.banner = { text: 'Half-time', sub: M.score[0] + ' – ' + M.score[1], t: 115 }; feed('Half-time. ' + M.score[0] + ' – ' + M.score[1], 'big'); }
   else if (M.half === 2 && M.min >= 90 + M.stoppage) {
     if (!M.stoppage) { M.stoppage = Math.min(4, 1 + Math.floor((M.fouls[0] + M.fouls[1] + M.cards[0] + M.cards[1]) / 3)); feed(M.stoppage + ' added minutes.'); return; }
+    if (M.cfg.pensIfDraw && M.score[0] === M.score[1] && !M.reg) { startMatchShootout(); return; }
     M.min = 90 + M.stoppage; M.state = 'end'; M.hold = 1e9; M.ended = true; feed('Full time. ' + M.score[0] + ' – ' + M.score[1], 'big');
   }
 }
@@ -1076,6 +1374,14 @@ function aiManager() {
     else if (M.min > 70 && diff > 0 && tm.tc.tactic !== 'bus') ch = ['bus', 'parks the bus to protect the lead'];
     else if (M.min > 30 && M.min < 60 && diff < 0 && (tm.tc.sliders.press || 2) < 3) { tm.tc.sliders.press = 3; feed(tm.short + ': ' + who + ' asks for a higher press.', 'opp'); }
     if (ch) { tm.tc.tactic = ch[0]; feed(tm.short + ': ' + who + ' ' + ch[1] + '.', 'opp'); }
+    /* losing the tactical battle: a sharp manager changes style to one that beats yours (twice a match at most) */
+    const sk = tm.aiSkill || 0.4;
+    if (M.min > 15 && M.aiSwitch && M.aiSwitch[t] < 2 && M.tac[t] && M.tac[t].edge < -0.4 && rnd(1) < sk) { M.aiSwitch[t]++; tm.tc.style = counterStyle(M.teams[1 - t].tc.style); refreshTac(t); refreshTac(1 - t); }
+    /* a booked defender on a foul streak comes off before he sees red */
+    const risky = M.min > 50 && M.subsLeft[t] > 0 && tm.bench.length ? M.players.find((p) => p.team === t && live(p) && p.role !== 'GK' && p.card === 1 && (p.fouls || 0) >= 2) : null;
+    if (risky && rnd(1) < sk) doSub(t, risky, 0);
+    /* their end starts the chant when they need it: behind after the hour, level late, or now and then to lift a tight game */
+    if (M.chants[t] > 0 && !liftOf(t) && ((diff < 0 && M.min > 55) || (diff === 0 && M.min > 78) || (M.min > 20 && M.min < 45 && rnd(1) < 0.12))) doChant(t);
   });
 }
 
@@ -1093,7 +1399,7 @@ function setupShootKick() {
   so.taker = shooters[so.round % shooters.length];
   so.keeper = M.players.find((p) => p.team !== team && p.role === 'GK');
   so.phase = team === 0 ? 'aim' : 'dive';
-  so.choice = null; so.sent = false; so.forced = null; so.t = 0; so.res = null; so.timer = PEN_TIME; so.rushed = false; so.shot = null; so.keep = null; so.kpos = { u: 0, v: 0.3, rot: 0 }; so.ball = null;
+  so.choice = null; so.pk = so.auto ? [null, null] : so.pk; so.sent = false; so.forced = null; so.t = 0; so.res = null; so.timer = PEN_TIME; so.rushed = false; so.shot = null; so.keep = null; so.kpos = { u: 0, v: 0.3, rot: 0 }; so.ball = null;
 }
 function zoneUV(c, r) { return { u: c * 0.68, v: r ? 0.76 : 0.2 }; }
 function penChoose(z) {
@@ -1112,10 +1418,11 @@ function penStrike() {
     so.res = fz.res; M.shots[tk.team]++;
     return;
   }
-  if (so.turn === 0) { sc = so.choice || [0, 0]; kc = Math.random() < 0.22 ? [0, 0] : pick(ZONES); }
+  if (so.auto) { sc = so.pk[so.turn]; kc = so.pk[1 - so.turn]; }
+  else if (so.turn === 0) { sc = so.choice || [0, 0]; kc = Math.random() < 0.22 ? [0, 0] : pick(ZONES); }
   else { sc = pick([[-1, 1], [1, 1], [-1, 0], [1, 0], [-1, 0], [1, 0], [0, 0], [0, 1]]); kc = so.choice || [0, 0]; }
   const base = zoneUV(sc[0], sc[1]);
-  const err = ((1 - tk.shoot / 99) * 0.42 + (so.rushed ? 0.3 : 0) + 0.06) * clamp(1 - pf(tk, 'deadball') * 0.8 - pf(tk, 'pens'), 0.45, 1);
+  const err = ((1 - tk.shoot / 99) * 0.42 + (so.rushed ? 0.3 : 0) + 0.08 + Math.min(0.12, so.round * 0.02)) * clamp(1 - pf(tk, 'deadball') * 0.8 - pf(tk, 'pens'), 0.45, 1);   /* nerves grow in sudden death */
   const u = base.u + randn() * err, v = clamp(base.v + randn() * err * 0.7, 0.04, 1.3);
   so.shot = { u, v, c: sc[0], r: sc[1] };
   const kt = zoneUV(kc[0], kc[1]);
@@ -1125,16 +1432,43 @@ function penStrike() {
   if (Math.abs(u) > 1.05 || v > 1.06) res = 'miss';
   else if (Math.abs(u) > 0.95 || v > 0.95) res = 'post';
   else {
-    const reach = 0.3 + (kp.gk / 99) * 0.2 + pf(kp, 'penSave') * 0.15;
-    const d = dHypot(u - so.keep.u, (v - so.keep.v) * 1.3);
+    const reach = 0.4 + (kp.gk / 99) * 0.2 + pf(kp, 'penSave') * 0.15;
+    const d = dHypot(u - so.keep.u, (v - so.keep.v) * 0.95);
     res = d < reach ? 'saved' : 'goal';
   }
   so.res = res;
   M.shots[tk.team]++;
 }
+/* a knockout tie (cup or tournament, finals above all) that ends level goes to penalties in the same match:
+   both managers pick, the shooter's manager where to aim and the keeper's manager where to dive (5 seconds each kick;
+   no pick = the player decides). The score stays the 90-minute score; the shootout is kept beside it. */
+function startMatchShootout() {
+  M.reg = M.score.slice(); M.min = 90 + M.stoppage;
+  M.shootout = { round: 0, kicks: [[], []], turn: 0, phase: 'aim', choice: null, t: 0, done: false, auto: true, pk: [null, null] };
+  M.state = 'shootout'; M.hold = 0;
+  M.banner = { text: 'Penalties', sub: M.score[0] + ' – ' + M.score[1] + ' after 90 minutes', t: 160 };
+  feed('Full time ' + M.score[0] + ' – ' + M.score[1] + '. It goes to penalties: five each, then sudden death.', 'big');
+  if (typeof sfx === 'function') sfx('whistle2');
+  setupShootKick();
+}
+/* a manager's pick in a match shootout: side 0/1, zone index into ZONES */
+function penPick(side, zi) {
+  const so = M.shootout; if (!so || !so.auto || so.done || (so.phase !== 'aim' && so.phase !== 'dive') || !ZONES[zi]) return false;
+  if (so.pk[side]) return false; so.pk[side] = ZONES[zi]; return true;
+}
 function shootoutStep() {
   const so = M.shootout;
   if (so.done) return;
+  if (so.auto && (so.phase === 'aim' || so.phase === 'dive')) {
+    if (so.timer > 0) so.timer--;
+    if ((so.pk[0] && so.pk[1]) || so.timer <= 0) {
+      const sh = so.turn;
+      if (!so.pk[sh]) { so.pk[sh] = pick([[-1, 1], [1, 1], [-1, 0], [1, 0], [-1, 0], [1, 0], [0, 0], [0, 1]]); }
+      if (!so.pk[1 - sh]) so.pk[1 - sh] = Math.random() < 0.22 ? [0, 0] : pick(ZONES);
+      so.phase = 'kick'; so.t = 0;
+    }
+    return;
+  }
   if ((so.phase === 'aim' || so.phase === 'dive') && M.cfg.soServer) {
     if (so.choice && !so.sent) { so.sent = true; M.cfg.soServer.pick(ZONES.findIndex((z) => z[0] === so.choice[0] && z[1] === so.choice[1])); }
     if (so.timer > 0) so.timer--;
@@ -1169,12 +1503,12 @@ function shootoutStep() {
       }
       if (so.t === 50) {
         const tk = so.taker;
-        if (res === 'goal') { M.score[so.turn]++; M.sot[so.turn]++; M.flash = 8; sfx('net', 0.9); sfx('roar', so.turn === 0 ? 1 : 0.4); if (so.turn === 0) celebrate(0); } else sfx('ooh', 0.9);
+        if (res === 'goal') { M.score[so.turn]++; M.sot[so.turn]++; M.flash = 8; sfx('net', 0.9); sfx('roar', so.turn === (M.you || 0) ? 1 : 0.4); if (so.turn === 0) celebrate(0); } else sfx('ooh', 0.9);
         if (res === 'saved') { M.sot[so.turn]++; M.saves[1 - so.turn]++; }
         so.kicks[so.turn].push(res === 'goal');
-        const mine = so.turn === 0;
+        const mine = so.turn === (M.you || 0);   /* words from the viewer's side (looks only) */
         const txt = { goal: mine ? 'Goal' : 'They score', saved: mine ? 'Saved' : 'You saved it', post: 'Off the post', miss: 'Missed' }[res];
-        M.banner = { text: txt, sub: ((so.forced && so.forced.taker) || tk.short) + ' · ' + ZNAME[so.shot.c + ',' + so.shot.r].toLowerCase() + (so.turn === 1 ? ' · you went ' + ZNAME[so.keep.c + ',' + so.keep.r].toLowerCase() : ''), t: 70 };
+        M.banner = { text: txt, sub: ((so.forced && so.forced.taker) || tk.short) + ' · ' + ZNAME[so.shot.c + ',' + so.shot.r].toLowerCase() + (!mine ? ' · you went ' + ZNAME[so.keep.c + ',' + so.keep.r].toLowerCase() : ''), t: 70 };
         feed(M.teams[so.turn].short + ': ' + tk.short + (res === 'goal' ? ' scores, ' + ZNAME[so.shot.c + ',' + so.shot.r].toLowerCase() + '.' : res === 'saved' ? ' is saved!' : res === 'post' ? ' hits the post!' : ' misses the target!'), res === 'goal' ? 'goal' : 'big');
       }
     }
@@ -1392,7 +1726,7 @@ function drawKeeper(ctx, so) {
 function drawPen(ctx) {
   ctx.setTransform(2, 0, 0, 2, 0, 0);
   const so = M.shootout;
-  if (so.turn === 0) drawShooter(ctx, so); else drawKeeper(ctx, so);
+  if (so.turn === (M.you || 0)) drawShooter(ctx, so); else drawKeeper(ctx, so);
   /* scoreboard strip */
   const T = M.teams;
   const SB = H - 80;
@@ -1405,7 +1739,7 @@ function drawPen(ctx) {
   });
   ctx.textAlign = 'right'; ctx.font = '500 12px Inter, sans-serif'; ctx.fillStyle = '#A7B0C2';
   ctx.fillStyle = 'rgba(15,21,34,0.8)'; roundRect(ctx, W - 250, SB + 34, 234, 28, 14); ctx.fill(); ctx.fillStyle = '#E2CB95';
-  ctx.fillText(so.turn === 0 ? 'You are shooting · ' + (so.taker ? so.taker.short : '') : 'You are in goal · ' + (so.keeper ? so.keeper.short : ''), W - 30, SB + 53);
+  ctx.fillText(so.turn === (M.you || 0) ? 'You are shooting · ' + (so.taker ? so.taker.short : '') : 'You are in goal · ' + (so.keeper ? so.keeper.short : ''), W - 30, SB + 53);
   if (M.flash > 0) { ctx.fillStyle = 'rgba(241,230,207,' + M.flash * 0.02 + ')'; ctx.fillRect(0, 0, W, H); }
   drawParts(ctx);
   if (M.banner) {
@@ -1418,7 +1752,7 @@ function drawPen(ctx) {
 }
 function penClickZone(px, py) {
   const so = M.shootout; if (!so) return null;
-  if (so.turn === 0) { for (const [c, r] of ZONES) { const z = zoneRectS(c, r); if (px >= z.x - 6 && px <= z.x + z.w + 6 && py >= z.y - 6 && py <= z.y + z.h + 6) return [c, r]; } return null; }
+  if (so.turn === (M.you || 0)) { for (const [c, r] of ZONES) { const z = zoneRectS(c, r); if (px >= z.x - 6 && px <= z.x + z.w + 6 && py >= z.y - 6 && py <= z.y + z.h + 6) return [c, r]; } return null; }
   if (px < FR.x0 || px > FR.x1 || py < FR.y0 || py > FR.y1) return null;
   const u = ((px - FR.x0) / (FR.x1 - FR.x0)) * 2 - 1, v = (FR.y1 - py) / (FR.y1 - FR.y0);
   return [u < -1 / 3 ? -1 : u > 1 / 3 ? 1 : 0, v > 0.5 ? 1 : 0];
@@ -1560,6 +1894,7 @@ function drawCheer(ctx) {
 /* ═══ your stadium around the pitch ═══ */
 function drawStadium(ctx) {
   const st = M.cfg.stadium || M.cfg.home.stadium || { tier: 2, name: '', deco: [] };
+  if (st.fourside) { drawFoursideStadium(ctx, st); return; }
   const tier = clamp(st.tier || 2, 1, 5), deco = st.deco || [];
   const T = M.teams, R = seeded(hashStr((st.name || 'ground') + tier));
   ctx.fillStyle = '#0E1420'; ctx.fillRect(0, 0, W, H);
@@ -1617,6 +1952,88 @@ function drawStadium(ctx) {
   ctx.fillStyle = '#131B29';
   drawPitch(ctx);
 }
+/* ═══ the Fourside Stadium: the public home of every final. Neutral ground: each stand is split between the two sets of fans,
+   a gold-rimmed bowl, the name on the roof, tifos at both ends, a giant screen, the crest in the centre circle ═══ */
+function drawFoursideStadium(ctx, st) {
+  const T = M.teams, R = seeded(hashStr('fourside-final'));
+  const GOLD = '#E2CB95';
+  const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0B101A'); bg.addColorStop(1, '#101726');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  const home = [T[0].kit.c1, T[0].kit.c2, T[0].kit.trim || '#F1E6CF', '#C9CFDA'], away = [T[1].kit.c1, T[1].kit.c2, T[1].kit.trim || '#F1E6CF', '#C9CFDA'];
+  const top = P.y - 12, side = P.x - 12;
+  const block = (x0, y0, x1, y1, cols, dens, step) => {
+    ctx.fillStyle = '#1B2130'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    for (let y = y0 + step / 2; y < y1; y += step) {
+      ctx.fillStyle = 'rgba(226,203,149,0.05)'; ctx.fillRect(x0, y + step / 2 - 0.5, x1 - x0, 1);
+      for (let x = x0 + step / 2; x < x1; x += step) {
+        if (R() > dens) continue;
+        ctx.fillStyle = cols[Math.floor(R() * cols.length)]; ctx.globalAlpha = 0.55 + R() * 0.4;
+        ctx.beginPath(); ctx.arc(x + (R() - 0.5) * 2, y + (R() - 0.5) * 2, step * 0.34, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  };
+  /* long stand: home fans left of halfway, away fans right; ends: one each; the bottom stands either side of the dugouts */
+  block(0, 0, P.cx, top, home, 0.98, 7); block(P.cx, 0, W, top, away, 0.98, 7);
+  block(0, top, side, P.b + 12, home, 0.98, 7); block(W - side, top, W, P.b + 12, away, 0.98, 7);
+  block(0, P.b + 12, P.cx - 230, H, home, 0.98, 7); block(P.cx + 230, P.b + 12, W, H, away, 0.98, 7);
+  /* tifos at both ends: FINAL in each side's colours */
+  [[0, home], [1, away]].forEach(([t, cols]) => {
+    const x0 = t === 0 ? 2 : W - side + 2, w = side - 4;
+    for (let i = 0; i < 10; i++) { ctx.fillStyle = i % 2 ? cols[0] : cols[1]; ctx.globalAlpha = 0.82; ctx.fillRect(x0, P.cy - 150 + i * 30, w, 30); }
+    ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(x0 + w / 2, P.cy); ctx.rotate(t === 0 ? -Math.PI / 2 : Math.PI / 2);
+    ctx.fillStyle = 'rgba(15,21,34,0.82)'; ctx.font = '700 15px "Space Grotesk", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('FINAL · ' + T[t].short, 0, 5); ctx.restore();
+  });
+  /* the gold rim of the bowl */
+  ctx.strokeStyle = 'rgba(226,203,149,0.55)'; ctx.lineWidth = 2; ctx.strokeRect(side - 2, top - 2, W - 2 * side + 4, P.b + 14 - top + 4);
+  ctx.strokeStyle = 'rgba(226,203,149,0.18)'; ctx.lineWidth = 6; ctx.strokeRect(side - 6, top - 6, W - 2 * side + 12, P.b + 22 - top);
+  /* the roof with the name in gold */
+  const rf = ctx.createLinearGradient(0, 0, 0, 20); rf.addColorStop(0, 'rgba(0,0,0,0.7)'); rf.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = rf; ctx.fillRect(0, 0, W, 20);
+  ctx.fillStyle = 'rgba(11,16,26,0.86)'; roundRect(ctx, P.cx - 120, 3, 240, 20, 10); ctx.fill(); ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = GOLD; ctx.font = '700 11px "Space Grotesk", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('F O U R S I D E   S T A D I U M', P.cx, 17);
+  /* floodlight towers: four big ones */
+  [[8, 8], [W - 8, 8], [8, H - 8], [W - 8, H - 8]].forEach(([x, y]) => { const g = ctx.createRadialGradient(x, y, 2, x, y, 120); g.addColorStop(0, 'rgba(255,248,228,0.5)'); g.addColorStop(1, 'rgba(255,248,228,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 120, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#FFF8E4'; ctx.fillRect(x - 6, y - 3, 12, 6); });
+  /* the giant screen */
+  ctx.fillStyle = '#070A11'; roundRect(ctx, W - 176, 26, 150, 34, 5); ctx.fill(); ctx.strokeStyle = 'rgba(226,203,149,0.6)'; ctx.stroke();
+  ctx.fillStyle = GOLD; ctx.font = '600 9px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText((M.cfg.final || 'THE FINAL').toUpperCase().slice(0, 30), W - 101, 40);
+  ctx.fillStyle = 'rgba(241,230,207,0.8)'; ctx.fillText(T[0].short + '  v  ' + T[1].short, W - 101, 53);
+  /* boards: gold FOURSIDE FINAL */
+  ctx.fillStyle = '#0F1522'; ctx.fillRect(P.x, P.y - 10, P.w, 6); ctx.fillRect(P.x, P.b + 4, P.cx - 240 - P.x, 6); ctx.fillRect(P.cx + 240, P.b + 4, P.r - P.cx - 240, 6);
+  ctx.fillStyle = GOLD; ctx.font = '700 6px "Space Grotesk", sans-serif'; ctx.textAlign = 'center';
+  for (let x = P.x + 40; x < P.r; x += 120) ctx.fillText(((x / 120) | 0) % 2 ? 'FOURSIDE' : 'THE FINAL', x, P.y - 5);
+  /* name plate */
+  ctx.fillStyle = 'rgba(11,16,26,0.9)'; roundRect(ctx, 6, H - 22, 250, 18, 9); ctx.fill(); ctx.strokeStyle = 'rgba(226,203,149,0.5)'; ctx.stroke();
+  ctx.fillStyle = GOLD; ctx.font = '500 9px Inter, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('Fourside Stadium · ' + (st.cap || '60,000') + ' · home of every final', 14, H - 10);
+  [0, 1].forEach((t) => { const x0 = t === 0 ? P.cx - 220 : P.cx + 60; ctx.fillStyle = 'rgba(10,14,22,0.92)'; roundRect(ctx, x0, P.b + 8, 160, 22, 6); ctx.fill(); ctx.strokeStyle = 'rgba(226,203,149,0.35)'; ctx.lineWidth = 1; ctx.stroke(); });
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(226,203,149,0.35)'; ctx.strokeRect(P.cx - 230, P.b + 4, 460, 46); ctx.setLineDash([]);
+  drawPitch(ctx, true);
+}
+/* finals only, every frame: pyro at the corners at kick-off, after goals and at full time, gold confetti for the champions */
+function drawFinalFx(ctx) {
+  if (!M.cfg.final || M.shootout) return;
+  const fx = M.finFx || (M.finFx = { pyro: 0, conf: [], lastGoals: 0, ko: false, ft: false });
+  const goals = M.score[0] + M.score[1];
+  if (!fx.ko && M.state !== 'countdown' && M.state !== 'kickoff') { fx.ko = true; fx.pyro = 150; }
+  if (goals > fx.lastGoals) { fx.lastGoals = goals; fx.pyro = 120; }
+  if (M.ended && !fx.ft) { fx.ft = true; fx.pyro = 260; fx.confT = 600; }
+  if (fx.pyro > 0) {
+    fx.pyro--;
+    const a = Math.min(1, fx.pyro / 30);
+    [[P.x - 4, P.y - 4], [P.r + 4, P.y - 4], [P.x - 4, P.b + 4], [P.r + 4, P.b + 4], [P.cx - 260, P.y - 6], [P.cx + 260, P.y - 6]].forEach(([x, y], i) => {
+      const h = (28 + 14 * Math.sin(Date.now() / 60 + i * 1.9) + fxRand() * 10) * a;
+      const g = ctx.createLinearGradient(x, y, x, y - h); g.addColorStop(0, 'rgba(255,240,200,' + 0.95 * a + ')'); g.addColorStop(0.35, 'rgba(255,150,60,' + 0.85 * a + ')'); g.addColorStop(1, 'rgba(255,90,40,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 6, y); ctx.quadraticCurveTo(x - 3, y - h * 0.6, x, y - h); ctx.quadraticCurveTo(x + 3, y - h * 0.6, x + 6, y); ctx.fill();
+    });
+  }
+  if (fx.confT > 0) {
+    fx.confT--;
+    if (fx.conf.length < 260) for (let i = 0; i < 4; i++) fx.conf.push({ x: fxRand() * W, y: -6, vx: (fxRand() - 0.5) * 0.8, vy: 0.9 + fxRand() * 1.4, r: fxRand() * Math.PI, c: fxRand() < 0.6 ? '#E2CB95' : fxRand() < 0.5 ? '#F1E6CF' : M.teams[M.score[0] >= M.score[1] ? 0 : 1].kit.c1 });
+  }
+  fx.conf.forEach((q) => { q.x += q.vx + Math.sin(q.y / 30) * 0.4; q.y += q.vy; q.r += 0.08; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.r); ctx.fillStyle = q.c; ctx.fillRect(-3, -1.5, 6, 3); ctx.restore(); });
+  fx.conf = fx.conf.filter((q) => q.y < H + 8);
+}
 function drawDugouts(ctx) {
   /* the subs sit on the bench, the managers prowl the technical area */
   [0, 1].forEach((t) => {
@@ -1636,15 +2053,21 @@ function drawDugouts(ctx) {
 }
 const LOOK = () => (M && M.cfg && M.cfg.matchLook) || {};
 const PITCHES = { classic: ['#2B4A3A', '#2F5040'], deep: ['#21452C', '#275234'], night: ['#1C2C2A', '#213330'] };
-function drawPitch(ctx) {
-  const stripes = 12, sw = P.w / stripes, pc = PITCHES[LOOK().pitch] || PITCHES.classic;
+function drawPitch(ctx, fin) {
+  const stripes = 12, sw = P.w / stripes, pc = fin ? ['#24492F', '#2B5637'] : PITCHES[LOOK().pitch] || PITCHES.classic;
   for (let i = 0; i < stripes; i++) { ctx.fillStyle = i % 2 ? pc[0] : pc[1]; ctx.fillRect(P.x + i * sw, P.y, sw + 0.5, P.h); }
+  if (fin) {
+    /* final-day mowing: a checkerboard over the stripes, and the Fourside crest in the centre circle */
+    ctx.fillStyle = 'rgba(255,255,255,0.025)'; for (let i = 0; i < stripes; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) ctx.fillRect(P.x + i * sw, P.y + (j * P.h) / 8, sw, P.h / 8);
+    ctx.save(); ctx.globalAlpha = 0.16; ctx.fillStyle = '#E2CB95'; ctx.font = '700 34px "Space Grotesk", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('FS', P.cx, P.cy + 12); ctx.restore();
+  }
   const g = ctx.createRadialGradient(P.cx, P.cy, 80, P.cx, P.cy, 620); g.addColorStop(0, 'rgba(255,255,255,0.03)'); g.addColorStop(1, 'rgba(0,0,0,0.22)');
   ctx.fillStyle = g; ctx.fillRect(P.x, P.y, P.w, P.h);
   ctx.strokeStyle = 'rgba(241,230,207,0.62)'; ctx.lineWidth = 2;
   ctx.strokeRect(P.x, P.y, P.w, P.h);
   ctx.beginPath(); ctx.moveTo(P.cx, P.y); ctx.lineTo(P.cx, P.b); ctx.stroke();
   ctx.beginPath(); ctx.arc(P.cx, P.cy, 62, 0, Math.PI * 2); ctx.stroke();
+  if (fin) { ctx.save(); ctx.strokeStyle = 'rgba(226,203,149,0.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(P.cx, P.cy, 68, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
   ctx.fillStyle = 'rgba(241,230,207,0.7)'; ctx.beginPath(); ctx.arc(P.cx, P.cy, 3, 0, Math.PI * 2); ctx.fill();
   [0, 1].forEach((s) => {
     const x0 = s === 0 ? P.x : P.r, d = s === 0 ? 1 : -1;
@@ -1670,6 +2093,7 @@ function draw(ctx) {
   if (!M.bg && typeof document !== 'undefined' && document.createElement) { const c = document.createElement('canvas'); c.width = 2000; c.height = 1240; const g = c.getContext('2d'); if (g) { g.setTransform(2, 0, 0, 2, 0, 0); drawStadium(g); M.bg = c; } }
   if (M.bg) ctx.drawImage(M.bg, 0, 0, W, H); else drawStadium(ctx);
   drawCheer(ctx);
+  drawFinalFx(ctx);
   drawDugouts(ctx);
   const b = M.ball;
   /* ripples */
@@ -1684,6 +2108,12 @@ function draw(ctx) {
     ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(p.x + 2, p.y + 3, PR, PR * 0.7, 0, 0, Math.PI * 2); ctx.fill();
     if (b.owner === p) { ctx.strokeStyle = 'rgba(241,230,207,0.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p.x, p.y, PR + 6, 0, Math.PI * 2); ctx.stroke(); }
     const k = p.role === 'GK' ? gks[p.team] : kits[p.team];
+    const spd = dHypot(p.vx, p.vy);
+    if (p.pace >= 84 && spd > 3.1) {   /* a quick player at full tilt leaves a streak: you can see who has the legs */
+      const ux = p.vx / spd, uy = p.vy / spd, len = 10 + (spd - 3.1) * 9;
+      ctx.strokeStyle = 'rgba(241,230,207,0.22)'; ctx.lineWidth = 2;
+      for (const off of [-4, 0, 4]) { ctx.beginPath(); ctx.moveTo(p.x - ux * PR - uy * off, p.y - uy * PR + ux * off); ctx.lineTo(p.x - ux * (PR + len) - uy * off, p.y - uy * (PR + len) + ux * off); ctx.stroke(); }
+    }
     ctx.fillStyle = k.c1; ctx.beginPath(); ctx.arc(p.x, p.y, PR, 0, Math.PI * 2); ctx.fill();
     ctx.save(); ctx.beginPath(); ctx.arc(p.x, p.y, PR, 0, Math.PI * 2); ctx.clip(); ctx.fillStyle = k.c2; ctx.fillRect(p.x - 3, p.y - PR, 6, PR * 2); ctx.restore();
     ctx.strokeStyle = k.trim || '#F1E6CF'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, PR, 0, Math.PI * 2); ctx.stroke();
@@ -1692,7 +2122,11 @@ function draw(ctx) {
     if (p.sentOff) { ctx.fillStyle = '#D64545'; roundRect(ctx, p.x + PR + 4, p.y - PR - 6, 6, 9, 1); ctx.fill(); }
     ctx.font = '500 10px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(237,239,243,' + (b.owner === p ? 0.95 : 0.55) + ')';
     ctx.fillText(p.short, p.x, p.y + PR + 13);
-    if (p.wind) { ctx.strokeStyle = p.wind.type === 'power' ? '#E8A07A' : '#E2CB95'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, PR + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p.wind.bar); ctx.stroke(); }
+    if (p.wind && M.ball.owner === p) {   /* the shot bar: fills once, coloured by the shot power the manager picked */
+      const wc = ['#9CCB9F', '#E2CB95', '#E8A07A', '#E07A7A'][p.wind.lv == null ? 1 : p.wind.lv];
+      ctx.strokeStyle = 'rgba(15,21,34,0.55)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(p.x, p.y, PR + 9, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = wc; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, PR + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(p.wind.bar, 0, 1)); ctx.stroke();
+    }
   });
   /* referee */
   const rf = M.ref;
@@ -1726,13 +2160,22 @@ function draw(ctx) {
   ctx.fillStyle = { gold: '#E2CB95', night: '#EAF4FF', leather: '#9A6B3F', ice: '#DDF2FF', comet: '#FFD9A0', galaxy: '#7E62C8' }[bl] || '#F7F5F0'; ctx.beginPath(); ctx.arc(b.x, by, BR * (1 + bz / 70), 0, Math.PI * 2); ctx.fill();
   if (GLOW[bl]) ctx.restore();
   ctx.strokeStyle = bl === 'gold' ? 'rgba(122,94,34,0.8)' : 'rgba(20,26,38,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+  /* PlayStyle tags: gold, over the player whose PlayStyle just did its job */
+  (M.psTags || []).forEach((q) => {
+    const a = Math.min(1, q.t / 16, (80 - q.t + 4) / 8);
+    ctx.font = '700 10px Inter, sans-serif'; ctx.textAlign = 'center';
+    const tx = '✦ ' + q.text, tw = ctx.measureText(tx).width + 14, lx = clamp(q.p.x, P.x + tw / 2, P.r - tw / 2), ly = clamp(q.p.y - 24 - (80 - q.t) * 0.12, P.y + 10, P.b - 8);
+    ctx.fillStyle = 'rgba(226,203,149,' + 0.92 * a + ')'; roundRect(ctx, lx - tw / 2, ly - 10, tw, 16, 8); ctx.fill();
+    ctx.fillStyle = 'rgba(20,26,38,' + a + ')'; ctx.fillText(tx, lx, ly + 2);
+  });
   /* labels */
   if (M.label && !M.label.fixed && M.label.x != null) {
     const a = Math.min(1, M.label.t / 20);
     ctx.font = '600 12px Inter, sans-serif'; ctx.textAlign = 'center';
     const tw = ctx.measureText(M.label.text).width + 18, lx = clamp(M.label.x, P.x + tw / 2, P.r - tw / 2), ly = clamp(M.label.y - 30, P.y + 14, P.b - 10);
     ctx.fillStyle = 'rgba(15,21,34,' + 0.8 * a + ')'; roundRect(ctx, lx - tw / 2, ly - 13, tw, 22, 11); ctx.fill();
-    ctx.fillStyle = 'rgba(241,230,207,' + a + ')'; ctx.fillText(M.label.text, lx, ly + 2);
+    if (M.label.cls === 'top') { ctx.strokeStyle = 'rgba(226,203,149,' + a + ')'; ctx.lineWidth = 1.5; roundRect(ctx, lx - tw / 2, ly - 13, tw, 22, 11); ctx.stroke(); }   /* a top player's moment: gold edge */
+    ctx.fillStyle = M.label.cls === 'top' ? 'rgba(226,203,149,' + a + ')' : M.label.cls === 'bad' ? 'rgba(224,150,140,' + a + ')' : 'rgba(241,230,207,' + a + ')'; ctx.fillText(M.label.text, lx, ly + 2);
   }
   if (M.label && M.label.fixed) {
     ctx.font = '600 13px Inter, sans-serif'; ctx.textAlign = 'center';
@@ -1751,6 +2194,23 @@ function draw(ctx) {
     if (M.banner.card) { const tw = ctx.measureText(M.banner.text.toUpperCase()).width; const cx0 = W / 2 - tw / 2 - 14; const cols = M.banner.card === 'yellow' ? ['#F2C94C'] : M.banner.card === 'second' ? ['#F2C94C', '#D64545'] : ['#D64545']; cols.forEach((c, k) => { ctx.save(); ctx.translate(cx0 - k * 14 + (cols.length - 1) * 7, H / 2 - 10); ctx.rotate(-0.12 + k * 0.2); ctx.globalAlpha = a; ctx.fillStyle = c; roundRect(ctx, -15, -22, 30, 42, 4); ctx.fill(); ctx.restore(); }); ctx.globalAlpha = 1; }
     if (M.banner.sub) { ctx.font = '500 15px Inter, sans-serif'; ctx.fillStyle = 'rgba(237,239,243,' + 0.8 * a + ')'; ctx.fillText(M.banner.sub, W / 2, H / 2 + 36); }
   }
+  /* the chant: a banner of the words over the singing end, and scarves in the stand while they sing */
+  const ce = M.chantEv;
+  if (ce && M.min < ce.min + 1.6) {
+    const k = clamp((M.min - ce.min) / 0.15, 0, 1) * clamp((ce.min + 1.6 - M.min) / 0.3, 0, 1);
+    const bx = ce.t === 0 ? P.x + P.w * 0.27 : P.x + P.w * 0.73, by = P.y + 30;
+    ctx.save(); ctx.globalAlpha = k; ctx.font = '500 13px "Space Grotesk", Inter, sans-serif'; ctx.textAlign = 'center';
+    const txt = '\u266A ' + ce.txt + ' \u266A', w = Math.min(P.w * 0.5, ctx.measureText(txt).width + 28);
+    ctx.fillStyle = 'rgba(15,21,34,0.88)'; roundRect(ctx, bx - w / 2, by - 13, w, 24, 12); ctx.fill();
+    ctx.strokeStyle = '#E2CB95'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = '#F1E6CF'; ctx.fillText(txt.length > 60 ? txt.slice(0, 58) + '\u2026' : txt, bx, by + 4); ctx.restore();
+  }
+  for (let t = 0; t < 2; t++) if (M.lift && M.min < M.lift[t]) {
+    const kit = M.teams[t].kit || {}, col = kit.primary || kit.a || '#E2CB95', sx0 = t === 0 ? P.x - 34 : P.x + P.w + 22;
+    ctx.save(); ctx.globalAlpha = 0.6; ctx.fillStyle = col;
+    for (let i = 0; i < 16; i++) { const sy = P.y + 24 + i * ((P.h - 48) / 16), sx = sx0 + Math.sin(M.min * 40 + i * 0.9) * 4; ctx.fillRect(sx, sy, 12, 3); }
+    ctx.restore();
+  }
 }
 function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
@@ -1765,4 +2225,4 @@ function quickShootout(h, a) {
 
 /* the engine keeps the live match in M; use() points it at a match before step() or draw() */
 function use(m) { M = m; return m; }
-module.exports = { newMatch, step, use, demoCfg, dials, draw, doSub, quickShootout, SFX };
+module.exports = { newMatch, step, use, demoCfg, dials, refreshTac, doChant, liftOf, penPick, draw, doSub, quickShootout, SFX };

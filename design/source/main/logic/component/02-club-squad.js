@@ -5,7 +5,7 @@
     const ovUi = {
       ovOpp: 'vs ' + (rDiv ? rDiv.opponent : 'Northside Rovers'), ovWin: (rDiv ? rDiv.chances.win : 54) + '%',
       ovCupText: rCmp && rCmp.league ? 'Competitions · ' + rCmp.league.name.split(' · ')[0] + ' · matchday ' + rCmp.matchday + ' of ' + rCmp.matchdays : 'Competitions · Fourside Cup vs Kestrel Town', ovCupWhen: rCmp ? 'View' : 'Sat · view',
-      ovChem: 'Chemistry ' + (REAL && s.rTeam ? s.rTeam.chemistry : 78), ovCaptain: 'Captain: ' + (capP ? capP.name : '—'),
+      ovChem: 'Chemistry ' + (REAL && s.rTeam ? s.rTeam.chemistry + ' · understanding ' + (s.rTeam.understanding || 0) + '%' : 78), ovCaptain: 'Captain: ' + (capP ? capP.name : '—'),
       ovW: rec.wins, ovD: rec.draws, ovL: rec.losses, ovStreak: 'Win streak ' + wStreak,
     };
     const heads = { start: 'Starting four', bench: 'Bench', reserve: 'Reserves' };
@@ -13,7 +13,8 @@
     const rows = PLAYERS.map((p) => {
       const header = p.group !== last ? heads[p.group] : '';
       last = p.group;
-      return { ...p, header, rc: RC[p.rarity], capTag: p.captain ? '  (C)' : '', cls: s.sel === p.id ? 'prow on' : 'prow', status: p.injured ? 'Injured · ' + (p.injDays || 2) + 'd' : p.suspended > 0 ? 'Banned · ' + p.suspended : p.seasons === 1 ? 'Final season' : p.mood === 'Unsettled' ? 'Unsettled' : 'Ready', statusColor: p.injured || p.suspended > 0 ? '#E8B9A6' : p.seasons === 1 || p.mood === 'Unsettled' ? '#E2CB95' : '#A7B0C2', pick: () => this.setState({ sel: p.id }) };
+      const slot = placed.find((d) => d.p.id === p.id), fitHere = slot ? posFitUi(p.pos, slot.role) : 1;
+      return { ...p, header, rc: RC[p.rarity], capTag: setTags(p, s) ? ' ' + setTags(p, s) : '', cls: s.sel === p.id ? 'prow on' : 'prow', status: p.injured ? 'Injured · ' + (p.injDays || 2) + 'd' : p.suspended > 0 ? 'Banned · ' + p.suspended : fitHere < 1 ? 'Out of position · ' + Math.round(p.ovr * fitHere) + ' as ' + slot.role : p.seasons === 1 ? 'Final season' : p.mood === 'Unsettled' ? 'Unsettled' : 'Ready', statusColor: !p.injured && !(p.suspended > 0) && fitHere < 1 ? '#E2CB95' : p.injured || p.suspended > 0 ? '#E8B9A6' : p.seasons === 1 || p.mood === 'Unsettled' ? '#E2CB95' : '#A7B0C2', pick: () => this.setState({ sel: p.id }) };
     });
     const sp = PLAYERS.find((p) => p.id === s.sel) || PLAYERS[0];
     const psList = (sp.playstyles || []).map((x) => ({ name: x.name, about: x.about })).concat((sp.traits || []).map((x) => ({ name: x.name, about: x.about })));

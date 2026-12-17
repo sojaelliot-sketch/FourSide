@@ -215,6 +215,11 @@ test('invite codes pay both clubs after 5 matches; leaderboard, profile and mana
   const prof = (await a.get(`/api/profile?clubId=${s.clubOf('bob').id}`)).body;
   assert.equal(prof.club, 'bob FC');
   assert.ok(prof.squad.length >= 6);
+  // levels (phase 9): the new club managed one match, so it has manager and team XP
+  const np = (await a.get(`/api/profile?clubId=${nu.id}`)).body;
+  assert.ok(np.levels.manager.xp >= 4 && np.levels.team.xp >= 3, JSON.stringify(np.levels));
+  assert.equal(np.levels.manager.level, 1);
+  assert.equal(np.levels.team.title, 'Sunday League');
   assert.equal((await a.get('/api/managers')).body.managers.length, 2);
   await s.close();
 });

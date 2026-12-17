@@ -10,7 +10,7 @@ function setupShootKick() {
   so.taker = shooters[so.round % shooters.length];
   so.keeper = M.players.find((p) => p.team !== team && p.role === 'GK');
   so.phase = team === 0 ? 'aim' : 'dive';
-  so.choice = null; so.sent = false; so.forced = null; so.t = 0; so.res = null; so.timer = PEN_TIME; so.rushed = false; so.shot = null; so.keep = null; so.kpos = { u: 0, v: 0.3, rot: 0 }; so.ball = null;
+  so.choice = null; so.pk = so.auto ? [null, null] : so.pk; so.sent = false; so.forced = null; so.t = 0; so.res = null; so.timer = PEN_TIME; so.rushed = false; so.shot = null; so.keep = null; so.kpos = { u: 0, v: 0.3, rot: 0 }; so.ball = null;
 }
 function zoneUV(c, r) { return { u: c * 0.68, v: r ? 0.76 : 0.2 }; }
 function penChoose(z) {
@@ -29,10 +29,11 @@ function penStrike() {
     so.res = fz.res; M.shots[tk.team]++;
     return;
   }
-  if (so.turn === 0) { sc = so.choice || [0, 0]; kc = Math.random() < 0.22 ? [0, 0] : pick(ZONES); }
+  if (so.auto) { sc = so.pk[so.turn]; kc = so.pk[1 - so.turn]; }
+  else if (so.turn === 0) { sc = so.choice || [0, 0]; kc = Math.random() < 0.22 ? [0, 0] : pick(ZONES); }
   else { sc = pick([[-1, 1], [1, 1], [-1, 0], [1, 0], [-1, 0], [1, 0], [0, 0], [0, 1]]); kc = so.choice || [0, 0]; }
   const base = zoneUV(sc[0], sc[1]);
-  const err = ((1 - tk.shoot / 99) * 0.42 + (so.rushed ? 0.3 : 0) + 0.06) * clamp(1 - pf(tk, 'deadball') * 0.8 - pf(tk, 'pens'), 0.45, 1);
+  const err = ((1 - tk.shoot / 99) * 0.42 + (so.rushed ? 0.3 : 0) + 0.08 + Math.min(0.12, so.round * 0.02)) * clamp(1 - pf(tk, 'deadball') * 0.8 - pf(tk, 'pens'), 0.45, 1);   /* nerves grow in sudden death */
   const u = base.u + randn() * err, v = clamp(base.v + randn() * err * 0.7, 0.04, 1.3);
   so.shot = { u, v, c: sc[0], r: sc[1] };
   const kt = zoneUV(kc[0], kc[1]);
@@ -42,16 +43,43 @@ function penStrike() {
   if (Math.abs(u) > 1.05 || v > 1.06) res = 'miss';
   else if (Math.abs(u) > 0.95 || v > 0.95) res = 'post';
   else {
-    const reach = 0.3 + (kp.gk / 99) * 0.2 + pf(kp, 'penSave') * 0.15;
-    const d = dHypot(u - so.keep.u, (v - so.keep.v) * 1.3);
+    const reach = 0.4 + (kp.gk / 99) * 0.2 + pf(kp, 'penSave') * 0.15;
+    const d = dHypot(u - so.keep.u, (v - so.keep.v) * 0.95);
     res = d < reach ? 'saved' : 'goal';
   }
   so.res = res;
   M.shots[tk.team]++;
 }
+/* a knockout tie (cup or tournament, finals above all) that ends level goes to penalties in the same match:
+   both managers pick, the shooter's manager where to aim and the keeper's manager where to dive (5 seconds each kick;
+   no pick = the player decides). The score stays the 90-minute score; the shootout is kept beside it. */
+function startMatchShootout() {
+  M.reg = M.score.slice(); M.min = 90 + M.stoppage;
+  M.shootout = { round: 0, kicks: [[], []], turn: 0, phase: 'aim', choice: null, t: 0, done: false, auto: true, pk: [null, null] };
+  M.state = 'shootout'; M.hold = 0;
+  M.banner = { text: 'Penalties', sub: M.score[0] + ' – ' + M.score[1] + ' after 90 minutes', t: 160 };
+  feed('Full time ' + M.score[0] + ' – ' + M.score[1] + '. It goes to penalties: five each, then sudden death.', 'big');
+  if (typeof sfx === 'function') sfx('whistle2');
+  setupShootKick();
+}
+/* a manager's pick in a match shootout: side 0/1, zone index into ZONES */
+function penPick(side, zi) {
+  const so = M.shootout; if (!so || !so.auto || so.done || (so.phase !== 'aim' && so.phase !== 'dive') || !ZONES[zi]) return false;
+  if (so.pk[side]) return false; so.pk[side] = ZONES[zi]; return true;
+}
 function shootoutStep() {
   const so = M.shootout;
   if (so.done) return;
+  if (so.auto && (so.phase === 'aim' || so.phase === 'dive')) {
+    if (so.timer > 0) so.timer--;
+    if ((so.pk[0] && so.pk[1]) || so.timer <= 0) {
+      const sh = so.turn;
+      if (!so.pk[sh]) { so.pk[sh] = pick([[-1, 1], [1, 1], [-1, 0], [1, 0], [-1, 0], [1, 0], [0, 0], [0, 1]]); }
+      if (!so.pk[1 - sh]) so.pk[1 - sh] = Math.random() < 0.22 ? [0, 0] : pick(ZONES);
+      so.phase = 'kick'; so.t = 0;
+    }
+    return;
+  }
   if ((so.phase === 'aim' || so.phase === 'dive') && M.cfg.soServer) {
     if (so.choice && !so.sent) { so.sent = true; M.cfg.soServer.pick(ZONES.findIndex((z) => z[0] === so.choice[0] && z[1] === so.choice[1])); }
     if (so.timer > 0) so.timer--;
@@ -86,12 +114,12 @@ function shootoutStep() {
       }
       if (so.t === 50) {
         const tk = so.taker;
-        if (res === 'goal') { M.score[so.turn]++; M.sot[so.turn]++; M.flash = 8; sfx('net', 0.9); sfx('roar', so.turn === 0 ? 1 : 0.4); if (so.turn === 0) celebrate(0); } else sfx('ooh', 0.9);
+        if (res === 'goal') { M.score[so.turn]++; M.sot[so.turn]++; M.flash = 8; sfx('net', 0.9); sfx('roar', so.turn === (M.you || 0) ? 1 : 0.4); if (so.turn === 0) celebrate(0); } else sfx('ooh', 0.9);
         if (res === 'saved') { M.sot[so.turn]++; M.saves[1 - so.turn]++; }
         so.kicks[so.turn].push(res === 'goal');
-        const mine = so.turn === 0;
+        const mine = so.turn === (M.you || 0);   /* words from the viewer's side (looks only) */
         const txt = { goal: mine ? 'Goal' : 'They score', saved: mine ? 'Saved' : 'You saved it', post: 'Off the post', miss: 'Missed' }[res];
-        M.banner = { text: txt, sub: ((so.forced && so.forced.taker) || tk.short) + ' · ' + ZNAME[so.shot.c + ',' + so.shot.r].toLowerCase() + (so.turn === 1 ? ' · you went ' + ZNAME[so.keep.c + ',' + so.keep.r].toLowerCase() : ''), t: 70 };
+        M.banner = { text: txt, sub: ((so.forced && so.forced.taker) || tk.short) + ' · ' + ZNAME[so.shot.c + ',' + so.shot.r].toLowerCase() + (!mine ? ' · you went ' + ZNAME[so.keep.c + ',' + so.keep.r].toLowerCase() : ''), t: 70 };
         feed(M.teams[so.turn].short + ': ' + tk.short + (res === 'goal' ? ' scores, ' + ZNAME[so.shot.c + ',' + so.shot.r].toLowerCase() + '.' : res === 'saved' ? ' is saved!' : res === 'post' ? ' hits the post!' : ' misses the target!'), res === 'goal' ? 'goal' : 'big');
       }
     }
@@ -309,7 +337,7 @@ function drawKeeper(ctx, so) {
 function drawPen(ctx) {
   ctx.setTransform(2, 0, 0, 2, 0, 0);
   const so = M.shootout;
-  if (so.turn === 0) drawShooter(ctx, so); else drawKeeper(ctx, so);
+  if (so.turn === (M.you || 0)) drawShooter(ctx, so); else drawKeeper(ctx, so);
   /* scoreboard strip */
   const T = M.teams;
   const SB = H - 80;
@@ -322,7 +350,7 @@ function drawPen(ctx) {
   });
   ctx.textAlign = 'right'; ctx.font = '500 12px Inter, sans-serif'; ctx.fillStyle = '#A7B0C2';
   ctx.fillStyle = 'rgba(15,21,34,0.8)'; roundRect(ctx, W - 250, SB + 34, 234, 28, 14); ctx.fill(); ctx.fillStyle = '#E2CB95';
-  ctx.fillText(so.turn === 0 ? 'You are shooting · ' + (so.taker ? so.taker.short : '') : 'You are in goal · ' + (so.keeper ? so.keeper.short : ''), W - 30, SB + 53);
+  ctx.fillText(so.turn === (M.you || 0) ? 'You are shooting · ' + (so.taker ? so.taker.short : '') : 'You are in goal · ' + (so.keeper ? so.keeper.short : ''), W - 30, SB + 53);
   if (M.flash > 0) { ctx.fillStyle = 'rgba(241,230,207,' + M.flash * 0.02 + ')'; ctx.fillRect(0, 0, W, H); }
   drawParts(ctx);
   if (M.banner) {
@@ -335,7 +363,7 @@ function drawPen(ctx) {
 }
 function penClickZone(px, py) {
   const so = M.shootout; if (!so) return null;
-  if (so.turn === 0) { for (const [c, r] of ZONES) { const z = zoneRectS(c, r); if (px >= z.x - 6 && px <= z.x + z.w + 6 && py >= z.y - 6 && py <= z.y + z.h + 6) return [c, r]; } return null; }
+  if (so.turn === (M.you || 0)) { for (const [c, r] of ZONES) { const z = zoneRectS(c, r); if (px >= z.x - 6 && px <= z.x + z.w + 6 && py >= z.y - 6 && py <= z.y + z.h + 6) return [c, r]; } return null; }
   if (px < FR.x0 || px > FR.x1 || py < FR.y0 || py > FR.y1) return null;
   const u = ((px - FR.x0) / (FR.x1 - FR.x0)) * 2 - 1, v = (FR.y1 - py) / (FR.y1 - FR.y0);
   return [u < -1 / 3 ? -1 : u > 1 / 3 ? 1 : 0, v > 0.5 ? 1 : 0];

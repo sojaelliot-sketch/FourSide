@@ -2,17 +2,18 @@
 function seek(p, tx, ty, boost) {
   const T = tacOf(p.team);
   const dx = tx - p.x, dy = ty - p.y, d = dHypot(dx, dy) || 1;
-  const stam = 0.84 + 0.16 * (p.stam / 100);
+  const stam = 0.7 + 0.3 * (p.stam / 100);   /* tired legs are slow legs */
   const counter = M.counter && M.counter.team === p.team && M.counter.t > 0 ? 1.06 + T.counter * 0.16 : 1;
-  const max = (1.8 + (p.pace / 99) * 1.8) * (boost || 1) * stam * counter * (1 + (d > 60 ? pf(p, 'speed') : 0));
-  const acc = (0.085 + (p.pace / 99) * 0.085) * (1 + pf(p, 'accel'));
+  const max = (1.8 + (p.pace / 99) * 1.8) * (boost || 1) * stam * counter * (1 + (d > 60 ? pf(p, 'speed') : 0)) * (1 + edgeOf(p.team) * 0.04) * (1 + liftOf(p.team) * 0.07);
+  const acc = (0.085 + (p.pace / 99) * 0.085) * (1 + pf(p, 'accel')) * (p.role === 'GK' && p.dive > 0 ? 0.6 + (p.gk / 99) * 1.4 + pf(p, 'reflex') : 1);   /* a keeper's spring comes from his keeping */
   const want = Math.min(max, d * 0.26);
   p.vx += ((dx / d) * want - p.vx) * acc * 2.2; p.vy += ((dy / d) * want - p.vy) * acc * 2.2;
   const sp = dHypot(p.vx, p.vy);
   if (sp > max) { p.vx *= max / sp; p.vy *= max / sp; }
   p.run = sp;
-  const drain = (sp > 2.5 ? 0.012 : 0.004) * (1 + T.press * 0.4) * T.drain;
-  p.stam = clamp(p.stam - drain * (1 - p.fit / 240) * clamp(1 - pf(p, 'stamina'), 0.4, 1.3) + 0.0035, 22, 100);
+  const chase = M.ball.owner && M.ball.owner.team !== p.team ? 1.35 : 1;   /* chasing the ball wears you down: the side without it tires first */
+  const drain = (sp > 2.5 ? 0.012 : 0.004) * chase * (1 + T.press * 0.4) * T.drain * (1 - liftOf(p.team) * 0.45);
+  p.stam = clamp(p.stam - drain * clamp(1.5 - p.fit / 80, 0.25, 0.95) * clamp(1 - pf(p, 'stamina'), 0.4, 1.3) + 0.0013, 22, 100);
 }
 function integrate(p) {
   p.x = clamp(p.x + p.vx, P.x - 14, P.r + 14); p.y = clamp(p.y + p.vy, P.y - 14, P.b + 14);

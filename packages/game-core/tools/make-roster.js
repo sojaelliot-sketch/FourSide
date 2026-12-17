@@ -128,6 +128,8 @@ function make() {
         playstyles: has.has(i) ? playstylesFor(rarity, type) : [],
         traits: traitsFor(rarity, (stats.composure || 0) >= B.RARITY[rarity].statMin + 10 && age >= 26),
       };
+      // passing (added in phase 10): worked out from his game after the dice above, so the rest of the roster is unchanged
+      if (p.role !== 'goalkeeper') { const v = require('../src/rules/players').passingFor(p), st = {}; for (const [k, x] of Object.entries(p.stats)) { st[k] = x; if (k === 'shooting') st.passing = v; } p.stats = st; }
       players.push(p);
     }
   }

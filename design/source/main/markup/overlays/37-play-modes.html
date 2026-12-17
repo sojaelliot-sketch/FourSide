@@ -1,0 +1,34 @@
+<sc-if value="{{mdOn}}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; z-index: 25; display: flex; align-items: flex-start; justify-content: center; padding: 70px 20px 20px; overflow-y: auto; animation: fadein .25s ease both">
+<button type="button" aria-label="Close" onClick="{{mdClose}}" style="position: fixed; inset: 0; border: 0; background: rgba(8,11,18,.78); backdrop-filter: blur(4px); cursor: default"></button>
+<div role="dialog" aria-label="{{mdName}}" class="card" style="position: relative; width: min(640px, 100%); padding: 26px; display: flex; flex-direction: column; gap: 16px; background: #141A26; color: #EDEFF3; animation: sheetin .35s cubic-bezier(.2,.7,.2,1) both">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px"><div><p class="lbl" style="color: #E2CB95">{{mdKicker}}</p><div style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; color: #EDEFF3">{{mdName}}</div><div style="font-size: 13px; color: #A7B0C2">{{mdAbout}}</div></div><button type="button" class="btn small" onClick="{{mdClose}}">Close</button></div>
+
+<sc-if value="{{mdCb}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 34px; padding: 22px; border-radius: 14px; background: rgba(15,21,34,.6); border: 1px solid rgba(255,255,255,.06)">
+<div style="text-align: center"><div style="font-size: 12px; color: #A7B0C2">You</div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 54px; line-height: 1">{{cbYou}}</div></div>
+<div style="text-align: center"><div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; color: #E2CB95">{{cbMin}}</div><div style="font-size: 12px; color: #7D879A">{{cbLeft}}</div></div>
+<div style="text-align: center"><div style="font-size: 12px; color: #A7B0C2">{{cbOpp}}</div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 54px; line-height: 1">{{cbThem}}</div></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; font-size: 14px"><div><div style="font-size: 12px; color: #A7B0C2">Turn it around</div>{{cbWin}}</div><div><div style="font-size: 12px; color: #A7B0C2">Rescue a draw</div>{{cbDraw}}</div><div><div style="font-size: 12px; color: #A7B0C2">Your comebacks</div>{{cbWins}}</div></div>
+</sc-if>
+
+<sc-if value="{{mdGt}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><sc-for list="{{gtLadder}}" as="r" hint-placeholder-count="8"><div style="padding: 10px; border-radius: 10px; border: 1px solid {{r.line}}; background: {{r.bg}}; text-align: center"><div style="font-size: 11px; color: #A7B0C2">Round {{r.n}}</div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; color: {{r.ink}}">{{r.pot}}</div><div style="font-size: 11px; color: #7D879A">{{r.tag}}</div></div></sc-for></div>
+<div style="font-size: 14px; color: #F1E6CF">{{gtLine}}</div>
+</sc-if>
+
+<sc-if value="{{mdDr}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{drHasCur}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px"><span style="font-size: 14px; color: {{drTurnCol}}">{{drTurn}}</span><span style="font-size: 12px; color: #7D879A">{{drOrder}}</span></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); gap: 8px"><sc-for list="{{drPool}}" as="p" hint-placeholder-count="10"><div style="padding: 10px 12px; border-radius: 10px; border: 1px solid {{p.line}}; background: {{p.bg}}; display: flex; flex-direction: column; gap: 4px; opacity: {{p.op}}"><div style="display: flex; justify-content: space-between; gap: 6px; font-size: 14px"><span style="font-weight: 600">{{p.name}}</span><span style="font-family: 'Space Grotesk', sans-serif">{{p.ovr}}</span></div><div style="font-size: 12px; color: {{p.rc}}">{{p.pos}} · {{p.rarity}}</div><div style="font-size: 11px; color: #7D879A; min-height: 14px">{{p.ps}}</div><sc-if value="{{p.canPick}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn small solid" onClick="{{p.pick}}">Pick</button></sc-if><sc-if value="{{p.tag}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: {{p.tagCol}}">{{p.tag}}</span></sc-if></div></sc-for></div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px"><div><div style="font-size: 12px; color: #A7B0C2">Your four</div>{{drYou}}</div><div><div style="font-size: 12px; color: #A7B0C2">The AI's four</div>{{drAi}}</div></div>
+</sc-if>
+<sc-if value="{{drNoCur}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #A7B0C2">{{drIntro}}</div></sc-if>
+</sc-if>
+
+<sc-if value="{{mdMsg}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14px; color: #F1E6CF">{{mdMsg}}</p></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end"><sc-for list="{{mdBtns}}" as="b" hint-placeholder-count="2"><button type="button" class="{{b.cls}}" onClick="{{b.go}}">{{b.name}}</button></sc-for></div>
+</div>
+</div>
+</sc-if>

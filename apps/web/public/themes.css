@@ -1,0 +1,53 @@
+/* Site themes by plan (Club, Pro, Legend). Classic = the prototype itself: no rules. Only the page, cards, buttons,
+   the active menu item and labels change; every page keeps its own layout. */
+html[data-theme] body{transition:background-color .4s ease}
+html[data-theme="pitch"] body,html[data-theme="pitch"]{background:#0D1A16}
+html[data-theme="pitch"] body{background:radial-gradient(1200px 600px at 50% -10%,rgba(80,140,100,.14),transparent 70%),#0D1A16}
+html[data-theme="pitch"] .card{background:rgba(16,34,28,.88);border-color:rgba(156,203,159,.12)}
+html[data-theme="pitch"] .btn.solid,html[data-theme="pitch"] .nav.on{background:#DCEBD9;border-color:#DCEBD9;color:#10201C}
+html[data-theme="pitch"] .lbl{color:#9DB8A6}
+
+html[data-theme="floodlights"],html[data-theme="floodlights"] body{background:#0E1522}
+html[data-theme="floodlights"] body{background:radial-gradient(900px 500px at 15% -10%,rgba(220,230,250,.10),transparent 70%),radial-gradient(900px 500px at 85% -10%,rgba(220,230,250,.10),transparent 70%),#0E1522}
+html[data-theme="floodlights"] .card{background:rgba(24,32,48,.9);border-color:rgba(220,230,250,.14)}
+html[data-theme="floodlights"] .btn.solid,html[data-theme="floodlights"] .nav.on{background:#E8EEF7;border-color:#E8EEF7;color:#121A28}
+html[data-theme="floodlights"] .lbl{color:#B4C0D4}
+
+html[data-theme="dusk"],html[data-theme="dusk"] body{background:#16111E}
+html[data-theme="dusk"] body{background:linear-gradient(180deg,rgba(120,70,90,.16),transparent 420px),#16111E}
+html[data-theme="dusk"] .card{background:rgba(32,23,40,.88);border-color:rgba(241,217,184,.12)}
+html[data-theme="dusk"] .btn.solid,html[data-theme="dusk"] .nav.on{background:#F1D9B8;border-color:#F1D9B8;color:#24182C}
+html[data-theme="dusk"] .lbl{color:#C2AFBF}
+
+html[data-theme="obsidian"],html[data-theme="obsidian"] body{background:#0A0A0C}
+html[data-theme="obsidian"] body{background:radial-gradient(1000px 520px at 50% -12%,rgba(226,203,149,.10),transparent 70%),#0A0A0C}
+html[data-theme="obsidian"] .card{background:rgba(20,19,17,.92);border-color:rgba(226,203,149,.22)}
+html[data-theme="obsidian"] .btn.solid,html[data-theme="obsidian"] .nav.on{background:#E2CB95;border-color:#E2CB95;color:#141210}
+html[data-theme="obsidian"] .btn{border-color:rgba(226,203,149,.4)}
+html[data-theme="obsidian"] .lbl{color:#C9B27A}
+
+html[data-theme="royal"],html[data-theme="royal"] body{background:#0B1330}
+html[data-theme="royal"] body{background:radial-gradient(1100px 560px at 50% -10%,rgba(90,120,220,.16),transparent 70%),#0B1330}
+html[data-theme="royal"] .card{background:rgba(17,27,62,.88);border-color:rgba(226,203,149,.18)}
+html[data-theme="royal"] .btn.solid,html[data-theme="royal"] .nav.on{background:#F1E6CF;border-color:#E2CB95;color:#0F1838}
+html[data-theme="royal"] .lbl{color:#B9C3E0}
+
+html[data-theme="emerald"],html[data-theme="emerald"] body{background:#06140F}
+html[data-theme="emerald"] body{background:radial-gradient(1100px 560px at 50% -10%,rgba(40,140,100,.16),transparent 70%),#06140F}
+html[data-theme="emerald"] .card{background:rgba(11,33,26,.9);border-color:rgba(226,203,149,.2)}
+html[data-theme="emerald"] .btn.solid,html[data-theme="emerald"] .nav.on{background:#E2CB95;border-color:#E2CB95;color:#0B1F18}
+html[data-theme="emerald"] .lbl{color:#A9C4B6}
+
+/* the page itself (the prototype paints its own navy on the root and header) */
+html[data-theme="pitch"] .fs-root{background:radial-gradient(1200px 600px at 50% -10%,rgba(80,140,100,.14),transparent 70%),#0D1A16 !important}
+html[data-theme="pitch"] .fs-top{background:rgba(13,26,22,.75) !important}
+html[data-theme="floodlights"] .fs-root{background:radial-gradient(900px 500px at 15% -10%,rgba(220,230,250,.10),transparent 70%),radial-gradient(900px 500px at 85% -10%,rgba(220,230,250,.10),transparent 70%),#0E1522 !important}
+html[data-theme="floodlights"] .fs-top{background:rgba(14,21,34,.75) !important}
+html[data-theme="dusk"] .fs-root{background:linear-gradient(180deg,rgba(120,70,90,.16),transparent 420px),#16111E !important}
+html[data-theme="dusk"] .fs-top{background:rgba(22,17,30,.75) !important}
+html[data-theme="obsidian"] .fs-root{background:radial-gradient(1000px 520px at 50% -12%,rgba(226,203,149,.10),transparent 70%),#0A0A0C !important}
+html[data-theme="obsidian"] .fs-top{background:rgba(10,10,12,.8) !important}
+html[data-theme="royal"] .fs-root{background:radial-gradient(1100px 560px at 50% -10%,rgba(90,120,220,.16),transparent 70%),#0B1330 !important}
+html[data-theme="royal"] .fs-top{background:rgba(11,19,48,.75) !important}
+html[data-theme="emerald"] .fs-root{background:radial-gradient(1100px 560px at 50% -10%,rgba(40,140,100,.16),transparent 70%),#06140F !important}
+html[data-theme="emerald"] .fs-top{background:rgba(6,20,15,.78) !important}

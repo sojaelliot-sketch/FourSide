@@ -302,9 +302,14 @@ function createCommunityService({ db, live, club: CS, match: MS, comps, market, 
     return live.isOnline(c.accountId) ? 'Online' : 'Offline';
   }
   const groupOf = (tx, clubId) => tx.findOne('groups', (g) => g.status === 'active' && g.members.some((m) => m.clubId === clubId));
+  /** Manager and team levels (phase 9): shown on profiles and manager cards. */
+  function levelsTx(tx, c) {
+    const L = core.levels, trophies = tx.find('trophies', (x) => x.clubId === c.id);
+    return { manager: L.levelOf(L.managerXp(c, Object.keys(c.achievements || {}).length), 'manager'), team: L.levelOf(L.teamXp(c, trophies), 'team') };
+  }
   function managerCard(tx, c) {
     const g = groupOf(tx, c.id);
-    return { clubId: c.id, club: c.name, voltaId: OL.voltaId(c), rank: c.rank, rating: c.mmr, status: statusOf(tx, c), tier: (c.league && c.league.tier) || 4, group: g ? { id: g.id, tag: g.tag, name: g.name } : null, badge: c.badge || null };
+    return { clubId: c.id, club: c.name, voltaId: OL.voltaId(c), rank: c.rank, rating: c.mmr, status: statusOf(tx, c), tier: (c.league && c.league.tier) || 4, group: g ? { id: g.id, tag: g.tag, name: g.name } : null, badge: c.badge || null, levels: levelsTx(tx, c) };
   }
 
   const managers = (account, { q = '', filter = 'all' } = {}) => act(account, null, (tx, club) => {
@@ -329,7 +334,7 @@ function createCommunityService({ db, live, club: CS, match: MS, comps, market, 
       record: { wins: c.wins, draws: c.draws, losses: c.losses }, goals: c.goalsFor || 0, goalsAgainst: c.goalsAgainst || 0, since: c.createdAt,
       friend: !f ? 'none' : f.status === 'accepted' ? 'friends' : f.from === me.id ? 'requested' : 'asked_you',
       headToHead: c.id === me.id ? null : h2h,
-      history: ms.slice(0, 10).map((m) => { const s = side(m, c.id); return { at: m.endedAt, opponent: s ? m.home : m.away, score: [m.score[s], m.score[1 - s]], kind: m.kind }; }),
+      history: ms.slice(0, 10).map((m) => { const s = side(m, c.id); return { id: m.id, at: m.endedAt, opponent: s ? m.home : m.away, score: [m.score[s], m.score[1 - s]], kind: m.kind, final: m.broadcast ? m.broadcast.title : null, replay: !!tx.findOne('replays', (r) => r.matchId === m.id && r.log) }; }),
       squad: tx.find('players', (p) => p.clubId === c.id && !p.academy).map((p) => ({ id: p.id, name: p.name, pos: p.pos, ovr: P.ovr(p), rarity: p.rarity, value: P.value(p), goals: p.goals || 0, captain: !!p.captain, stats: p.stats || null })).sort((a, b) => b.ovr - a.ovr),
       trophies: tx.find('trophies', (x) => x.clubId === c.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((x) => ({ name: x.name, kind: x.kind, at: x.createdAt })),
     };

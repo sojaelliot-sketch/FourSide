@@ -71,7 +71,7 @@ test('game plans: Plan C gets one free try on the free plan; locked tactics must
   await a.get('/api/club');
   const plan = C.defaultPlan('C');
   assert.equal((await a.post('/api/club/plan', { slot: 'C', plan })).status, 200);
-  assert.match((await a.post('/api/club/plan', { slot: 'C', plan })).body.error, /Plan C: Needs Club/);
+  assert.match((await a.post('/api/club/plan', { slot: 'C', plan })).body.error, /Plan C comes with the Club plan/);
   assert.match((await a.post('/api/club/plan', { slot: 'A', plan: { ...plan, formation: 'wing' } })).body.error, /Buy that formation/);
   await s.give('ada', 1000);
   const key = { 'Idempotency-Key': 'buy-wing-0001' };
@@ -109,8 +109,13 @@ test('daily reward once a day, the wheel once a day on the free plan, and a boug
   assert.equal((await a.post('/api/club/spin')).status, 200);
   assert.match((await a.post('/api/club/spin')).body.error, /No spins left/);
   await s.give('ada', 300);
-  await a.post('/api/shop/buy', { item: 'spin' });
-  assert.equal((await a.post('/api/club/spin')).status, 200);
+  await s.give('ada', 600);
+  await a.post('/api/shop/buy', { item: 'spin' }, { 'Idempotency-Key': 'spin-buy-0001' });
+  await a.post('/api/shop/buy', { item: 'spin' }, { 'Idempotency-Key': 'spin-buy-0002' });
+  assert.equal((await a.get('/api/club')).body.daily.spinsLeft, 2);
+  assert.equal((await a.post('/api/club/spin')).body.spinsLeft, 1);   // each bought spin is used once, not twice
+  assert.equal((await a.post('/api/club/spin')).body.spinsLeft, 0);
+  assert.match((await a.post('/api/club/spin')).body.error, /No spins left/);
   s.clock.t += 86400_000;
   const d2 = await a.post('/api/club/daily');
   assert.equal(d2.body.streak.n, 2);
@@ -197,7 +202,7 @@ test('shop: boosts on a player, surgery only when injured, extra squads need Clu
   assert.equal((await a.post('/api/shop/buy', { item: 'ball:comet' })).body.error, 'Legendary: comes with the Legend plan');
   const shop = (await a.get('/api/shop')).body;
   assert.equal(shop.discountPct, 5);
-  assert.equal(shop.coinPacks.find((p) => p.mw === 6000).naira, 2450);
+  assert.equal(shop.coinPacks.find((p) => p.mw === 6000).naira, 2490);
   await s.close();
 });
 
@@ -277,5 +282,19 @@ test('seat styles are bought once; ultras keep their display pattern', async () 
   assert.equal((await a.post('/api/club/stadium/decoration', { key: 'ultras' })).status, 200);
   const u = await a.post('/api/club/stadium/ultras', { name: 'North End', size: 'large', tifo: 'letters', colours: ['#1E2738', '#F1E6CF'] });
   assert.equal(u.body.ultras.size, 'big'); assert.equal(u.body.ultras.tifo, 'letters');
+  await s.close();
+});
+
+test('chants: sung chants come off the stock, a new match does not refill it, a Chant pack adds 5', async () => {
+  const s = await boot();
+  const a = s.client();
+  await a.post('/api/signup', { email: 'ch@volta.test', password: 'kick-off-2026', clubName: 'Chant FC' });
+  await a.get('/api/club');
+  const c0 = s.db.store.findOne('clubs', (c) => c.name === 'Chant FC');
+  await s.db.store.transaction((tx) => tx.update('clubs', c0.id, { chants: 1, coins: 5000 }));
+  assert.equal((await a.get('/api/club')).body.chantsLeft, 1);
+  const buy = await a.post('/api/shop/buy', { item: 'chants' });
+  assert.equal(buy.status, 200, JSON.stringify(buy.body));
+  assert.equal((await a.get('/api/club')).body.chantsLeft, 6);
   await s.close();
 });

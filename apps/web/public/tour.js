@@ -5,14 +5,14 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const STEPS = [
     { title: 'Welcome to Fourside', text: 'You run a 4-a-side club: pick your players, set your tactics, then watch them play. Here is a quick look around. It takes a minute.' },
-    { at: '.ap-hero', title: 'Your club', text: 'Your badge, your league place and your manager rating. Win matches to climb.' },
-    { at: '#clubside .nav.on, #clubside', title: 'My Club', text: 'Squad, tactics, training, academy, contracts, stadium, money and your badge. Players who play together build chemistry.' },
-    { at: '[data-nav="play"], [data-tab-nav="play"]', title: 'Play', text: "Today's league match, quick matches and friendlies. You don't shoot: your players do. You pick the tactics and make the changes." },
-    { at: '[data-nav="market"], [data-tab-nav="market"]', title: 'Transfers', text: 'Buy and sell players, open packs, make offers. Every player is one of a kind: only one club can have him.' },
-    { at: '[data-nav="comps"], [data-tab-nav="comps"]', title: 'Competitions', text: 'A new league season every week, the Fourside Cup, and tournaments with friends.' },
-    { at: '[data-nav="lounge"], [data-tab-nav="more"]', title: 'Lounge, News and more', text: 'Chat with other managers, read the news and share your best moments. Be kind: the referee bot is watching.' },
-    { at: '.ap-mw', title: 'Metaworks (MW)', text: "MW is the game's money. You earn it by playing, winning and finishing daily missions." },
-    { at: '.vw-bell', title: 'Inbox', text: 'Results, offers and news for you land here.' },
+    { at: '.ap-hero, #club>section:first-child', title: 'Your club', text: 'Your badge, your league place and your manager rating. Win matches to climb.' },
+    { at: '#clubside .nav.on, #clubside, .clubside', title: 'My Club', text: 'Squad, tactics, training, academy, contracts, stadium, money and your badge. Players who play together build chemistry.' },
+    { at: ['[data-nav="play"], [data-tab-nav="play"]', 'Play'], title: 'Play', text: "Today's league match, quick matches and friendlies. You don't shoot: your players do. You pick the tactics and make the changes." },
+    { at: ['[data-nav="market"], [data-tab-nav="market"]', 'Transfers'], title: 'Transfers', text: 'Buy and sell players, open packs, make offers. Every player is one of a kind: only one club can have him.' },
+    { at: ['[data-nav="comps"], [data-tab-nav="comps"]', 'Competitions'], title: 'Competitions', text: 'A new league season every week, the Fourside Cup, and tournaments with friends.' },
+    { at: ['[data-nav="lounge"], [data-tab-nav="more"]', 'Lounge'], title: 'Lounge, News and more', text: 'Chat with other managers, read the news and share your best moments. Be kind: the referee bot is watching.' },
+    { at: '.ap-mw, .fs-coins', title: 'Metaworks (MW)', text: "MW is the game's money. You earn it by playing, winning and finishing daily missions." },
+    { at: '.vw-bell, .inbox-btn[aria-label="Inbox"]', title: 'Inbox', text: 'Results, offers and news for you land here.' },
     { title: "You're ready", text: "Start with today's league match, or try a quick match first. Good luck, gaffer.", last: true },
   ];
 
@@ -52,17 +52,27 @@
   }
   function finishTyping() { if (!typing) return; clearInterval(typing.timer); typing.el.textContent = typing.text; typing.el.classList.remove('t-typing'); typing = null; }
 
-  const seen = (sel) => [...document.querySelectorAll(sel)].find((n) => n.offsetParent !== null || getComputedStyle(n).position === 'fixed') || null;
+  const vis = (n) => n.offsetParent !== null || getComputedStyle(n).position === 'fixed';
+  // a place is a CSS selector, or [selector, text of a main-menu button] for the Fourside page's top menu
+  const seen = (at) => {
+    const [sel, label] = Array.isArray(at) ? at : [at, null];
+    const n = [...document.querySelectorAll(sel)].find(vis);
+    if (n || !label) return n || null;
+    return [...document.querySelectorAll('.topnav button')].find((b) => b.textContent.trim() === label && vis(b)) || null;
+  };
   const target = () => (STEPS[i].at ? seen(STEPS[i].at) : null);
   function place() {
     if (!active) return;
-    const t = target(), vw = innerWidth, vh = innerHeight, cw = card.offsetWidth, ch = card.offsetHeight, m = 16;
+    // the Fourside page zooms the whole document on PC (site.css), so screen sizes are divided by that zoom
+    const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    const t = target(), vw = innerWidth / z, vh = innerHeight / z, cw = card.offsetWidth, ch = card.offsetHeight, m = 16;
     if (!t) {
       root.classList.remove('t-has');
       card.style.left = Math.round((vw - cw) / 2) + 'px'; card.style.top = Math.round((vh - ch) / 2) + 'px';
       return;
     }
-    const r = t.getBoundingClientRect(), pad = 8;
+    const b = t.getBoundingClientRect(), pad = 8;
+    const r = { left: b.left / z, top: b.top / z, width: b.width / z, height: b.height / z, right: b.right / z, bottom: b.bottom / z };
     root.classList.add('t-has');
     Object.assign(spot.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px', borderRadius: (parseFloat(getComputedStyle(t).borderRadius) || 12) + pad + 'px' });
     // the card goes below the spot if it fits, else above, else over the bottom of the screen

@@ -16,7 +16,7 @@
       const watched = s.rWatch ? s.rWatch.watchlist : [];
       const buyL = listings.find((x) => x.id === s.buyId) || watched.find((x) => x.id === s.buyId);
       const watch = (x) => () => REAL.api('/api/market/watch', { listingId: x.id, on: !x.watched }).then(() => this.realTf('market'), (e) => say(e.message));
-      const STAT = { pace: 'Pace', skill: 'Skill', shooting: 'Shooting', stamina: 'Stamina', defending: 'Defending', composure: 'Composure', reflex: 'Reflex', positioning: 'Positioning', anticipation: 'Anticipation', strength: 'Strength' };
+      const STAT = { pace: 'Pace', skill: 'Skill', shooting: 'Shooting', passing: 'Passing', stamina: 'Stamina', defending: 'Defending', composure: 'Composure', reflex: 'Reflex', positioning: 'Positioning', anticipation: 'Anticipation', strength: 'Strength' };
       const aP = ag && ag.player;
       // packs
       const pr = s.packRes && s.packRes.real ? s.packRes : null;
@@ -85,7 +85,7 @@
         tfWindowLine: !win ? 'Loading the market…' : win.open ? (win.deadlineDay ? 'Deadline day. The window shuts at ' + HOUR(win.deadlineAt) + '.' : 'The window is open. Deadline day is ' + DAY(win.deadlineAt) + ' at ' + HOUR(win.deadlineAt) + '.') : 'The window is shut. It opens ' + DAY(win.opensAt) + ' at ' + HOUR(win.opensAt) + '.',
         mkMax: [[0, 'Any price'], [100, 'Under 100'], [250, 'Under 250'], [500, 'Under 500']].map(([k, n]) => ({ name: n, cls: s.mkMax === k ? 'btn small solid' : 'btn small', pick: () => this.setState({ mkMax: k }) })),
         mkCount: mk ? mk.count + (mk.count === 1 ? ' player listed' : ' players listed') : 'Loading…', mkEmpty: !!mk && !listings.length,
-        mkRows: listings.map((x) => ({ ...x, rc: RC[x.rarity], sellerName: x.mine ? 'Your listing' : x.house ? 'Fourside market' : x.seller, left: leftT(x.leftMs), priceT: fmt(x.price), deal: dealOf(x.deal), dealC: x.deal >= 8 ? '#9CCB9F' : x.deal < 0 ? '#A7B0C2' : '#EDEFF3', star: x.watched ? '★' : '☆', starC: x.watched ? '#E2CB95' : '#7D879A', toggleWatch: watch(x), open: () => (x.mine ? this.setState({ tfTab: 'sell', sellSel: x.playerId, tfMsg: 'That one is yours. Unlist him here.' }) : this.setState({ buyId: x.id })) })),
+        mkRows: listings.map((x) => ({ ...x, psText: (x.psNames || []).join(' · '), rc: RC[x.rarity], sellerName: x.mine ? 'Your listing' : x.house ? 'Fourside market' : x.seller, left: leftT(x.leftMs), priceT: fmt(x.price), deal: dealOf(x.deal), dealC: x.deal >= 8 ? '#9CCB9F' : x.deal < 0 ? '#A7B0C2' : '#EDEFF3', star: x.watched ? '★' : '☆', starC: x.watched ? '#E2CB95' : '#7D879A', toggleWatch: watch(x), open: () => (x.mine ? this.setState({ tfTab: 'sell', sellSel: x.playerId, tfMsg: 'That one is yours. Unlist him here.' }) : this.setState({ buyId: x.id })) })),
         mkOwned: (mk ? mk.owned : []).slice(0, 4).map((o) => ({ name: o.name, pos: o.pos, ovr: o.ovr, rarity: o.rarity, rc: RC[o.rarity], owner: o.owner, offer: () => this.setState({ page: 'lounge', lgTab: 'offers', ofMgr: o.ownerClubId, ofTheir: o.playerId, lgMsg: '' }) })),
         mkHasOwned: !!mk && mk.owned.length > 0,
         agentOpen: !!ag && ag.status === 'open' && !!aP, agentDoneText: !ag ? '' : ag.status === 'signed' ? 'Signed. A new report from your agent comes tomorrow.' : ag.status === 'passed' ? 'You passed. A new report comes tomorrow.' : ag.status !== 'open' ? 'Your agent has nobody for you today. A new report comes tomorrow.' : '',
@@ -99,9 +99,9 @@
         confirmBuy: () => { if (!buyL) return; const L = buyL; this.setState({ buyId: null }); this.tfDo('/api/market/buy', { listingId: L.id }, (r) => say(r.bought + ' signed for ' + fmt(r.price) + ' MW. He joins your squad.'), 'market'); },
         watchRows: watched.map((x) => ({ name: x.name, ovr: x.ovr, pos: x.pos, price: fmt(x.price), left: leftT(x.leftMs), open: () => this.setState({ buyId: x.id }) })),
         // packs
-        packs: (pks ? pks.packs : []).map((p) => { const pk = PK[p.kind] || PK.pro; return { name: p.name, cost: fmt(p.cost), count: p.count + ' players', note: pk.note, tone: pk.tone,
+        packs: (pks ? pks.packs : []).map((p) => { const pk = PK[p.kind] || PK.pro; return { name: p.name, cost: fmt(p.cost), count: p.count + ' players', note: pk.note + (p.odds.Legendary && pks.legend ? ' Legendary left today: ' + pks.legend.left + ' of ' + pks.legend.cap + '.' : ''), tone: pk.tone,
           cta: p.free > 0 ? 'Open free · ' + p.free + ' left' : 'Open for ' + fmt(p.cost) + ' MW',
-          open: () => { if (pks.room < p.count) { say('Your squad has room for ' + pks.room + ' more. Sell someone first.'); return; } this.tfDo('/api/packs/open', { kind: p.kind, free: p.free > 0 }, (r) => this.setState({ packRes: { real: true, kind: p.kind, name: p.name, cards: r.cards, sold: false }, tfMsg: '' }), 'packs'); },
+          open: () => { if (pks.room < p.count) { say('Your squad has room for ' + pks.room + ' more. Sell someone first.'); return; } this.tfDo('/api/packs/open', { kind: p.kind, free: p.free > 0 }, (r) => { if (window.FSfx) window.FSfx('pack'); return this.setState({ packRes: { real: true, kind: p.kind, name: p.name, cards: r.cards, sold: false }, tfMsg: '' }); }, 'packs'); },
           odds: Object.entries(p.odds).map(([r, w]) => ({ r, w: w + '%', bar: Math.max(w, w ? 2 : 0) + '%', c: RC[r] })) }; }),
         ...(pr ? {
           packOpen: true, packName: pr.name,
@@ -173,7 +173,7 @@
             if (s.balance < amount) { lsay('Not enough MW for that bid. Tap + to top up.'); return; }
             lounged('/api/auctions/bid', { auctionId: a.id, amount }, () => lsay('You lead ' + p.name + ' at ' + fmt(amount) + ' MW. Your coins are held until someone outbids you.'));
           };
-          return { id: a.id, player: p.name, pos: p.pos, rarity: p.rarity, ovr: p.ovr, rc: RC[p.rarity], style: 'age ' + (p.age || '?'), seller: a.mine ? 'You' : a.seller, start: fmt(a.start), need: a.need, joined: a.joinedCount, pct: Math.min(100, Math.round((a.joinedCount / a.need) * 100)),
+          return { psList: (p.psNames || []).map((n) => ({ n })), hasPs: !!(p.psNames && p.psNames.length), id: a.id, player: p.name, pos: p.pos, rarity: p.rarity, ovr: p.ovr, rc: RC[p.rarity], style: 'age ' + (p.age || '?'), seller: a.mine ? 'You' : a.seller, start: fmt(a.start), need: a.need, joined: a.joinedCount, pct: Math.min(100, Math.round((a.joinedCount / a.need) * 100)),
             gathering: a.status === 'gathering', live, bid: fmt(bidNow), ends: live ? leftT(a.leftMs) + ' left' : a.status === 'gathering' ? a.minutes + 'm once live' : cap(a.status),
             leadText: a.leading ? 'You are winning' : a.leader ? 'Top bid: ' + a.leader : 'No bids yet', leadColor: a.leading ? '#F1E6CF' : '#A7B0C2', border: live ? 'rgba(241,230,207,.45)' : 'rgba(255,255,255,.08)', stText: live ? 'Live' : a.status === 'gathering' ? 'Gathering' : cap(a.status), stColor: live ? '#F1E6CF' : '#A7B0C2',
             joinText: a.mine ? (a.status === 'gathering' ? 'Your auction · call off' : 'Your auction') : a.joined ? 'Joined · leave' : 'Join',

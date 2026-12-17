@@ -10,7 +10,7 @@ const { createApp } = require('../src/app');
 async function boot() {
   const clock = { t: Date.parse('2026-12-15T12:00:00Z') };
   const db = openDb({ dir: fs.mkdtempSync(path.join(os.tmpdir(), 'volta-life-')), backupEveryHours: 0 });
-  const app = createApp({ db, log: { log() {}, error() {} }, config: { publicDir: path.resolve(__dirname, '../../web/public'), startJobs: false, now: () => clock.t } });
+  const app = createApp({ db, log: { log() {}, error: (...a) => process.env.DBG && console.error(...a) }, config: { publicDir: path.resolve(__dirname, '../../web/public'), startJobs: false, now: () => clock.t } });
   const port = await app.start(0);
   const base = `http://127.0.0.1:${port}`;
   const client = () => {
@@ -78,6 +78,51 @@ test('friend loans need friends; offer, accept, repay pays the lender', async ()
   const rp = await b.post('/api/club/loans/repay', { loanId: o.body.loanId });
   assert.equal(rp.body.paid, 1100); assert.equal(rp.body.done, true);
   assert.equal(s.clubOf('len').coins, aCoins + 100);
+  await s.close();
+});
+
+test('loans over 1,000 need collateral (players or stadium); it is locked, freed on repay, taken when unpaid', async () => {
+  const s = await boot();
+  const a = s.client(), b = s.client(); await a.signup('col'); await b.signup('frd'); await a.get('/api/club'); await b.get('/api/club');
+  const A = s.clubOf('col'), B = s.clubOf('frd');
+  // a real squad value for a bigger bank limit, and a stadium
+  await s.db.store.transaction((tx) => { for (const p of tx.find('players', (x) => x.clubId === A.id)) tx.update('players', p.id, { rarity: 'Elite', stats: Object.fromEntries(Object.keys(p.stats).map((k) => [k, 88])) }); tx.update('clubs', A.id, { ground: { ...(tx.get('clubs', A.id).ground || {}), tier: 2 } }); });
+  const v = (await a.get('/api/club/life')).body;
+  assert.ok(v.collateral.stadium && v.collateral.stadium.value === 3000, JSON.stringify(v.collateral.stadium));
+  assert.equal(v.bank.max, 10000);
+  const amt = 2000;
+  const no = await a.post('/api/club/loans/bank', { amount: amt });
+  assert.equal(no.status, 400); assert.match(no.body.error, /collateral/);
+  // players: pick enough to cover what you'd owe
+  const owed = amt + Math.ceil(amt / 10);
+  const pick = []; let tot = 0; for (const p of v.collateral.players) { if (tot >= owed) break; pick.push(p.id); tot += p.value; }
+  const ok = await a.post('/api/club/loans/bank', { amount: amt, collateral: { players: pick } });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  const pledged = s.db.store.get('players', pick[0]);
+  assert.equal(pledged.lock.kind, 'loan');
+  assert.equal((await a.post('/api/market/list', { playerId: pick[0], price: 500 })).status, 400, 'a pledged player can\'t be listed');
+  // unpaid: overdue, then 3 days later the bank takes the players
+  await s.db.store.transaction((tx) => tx.update('clubs', A.id, { coins: 0 }));
+  s.clock.t += 8 * 86_400_000; await s.app.life.collectDue();
+  s.clock.t += 3 * 86_400_000; await s.app.life.collectDue();
+  const l = s.db.store.findOne('loans', (x) => x.borrowerId === A.id);
+  assert.equal(l.status, 'seized');
+  assert.equal(s.db.store.get('players', pick[0]).clubId, null, 'to the free-agent pool');
+  for (const id of pick) assert.equal(s.db.store.get('players', id).clubId, null, 'every pledged player is sold');
+  assert.ok(l.soldFor >= owed, 'sold for at least what was owed, all kept');
+  // friend loan over 1,000: the borrower pledges the stadium when accepting; repaying frees it
+  s.db.store.transaction((tx) => tx.insert('friends', 'f2', { from: A.id, to: B.id, status: 'accepted', acceptedAt: new Date().toISOString() }));
+  await s.db.store.transaction((tx) => tx.update('clubs', B.id, { coins: 5000, ground: { ...(tx.get('clubs', B.id).ground || {}), tier: 2 } }));
+  const o = await b.post('/api/club/loans/offer', { clubId: A.id, amount: 1500, pct: 10, days: 5 });
+  assert.equal(o.status, 200, JSON.stringify(o.body));
+  assert.equal((await a.post('/api/club/loans/answer', { loanId: o.body.loanId, accept: true })).status, 400);
+  const acc = await a.post('/api/club/loans/answer', { loanId: o.body.loanId, accept: true, collateral: { stadium: true } });
+  assert.equal(acc.status, 200, JSON.stringify(acc.body));
+  assert.equal((await a.get('/api/club/life')).body.collateral.stadium, null, 'pledged stadium is not offered again');
+  s.db.coins.addCoins(A.id, 500, 'test');
+  const rp = await a.post('/api/club/loans/repay', { loanId: o.body.loanId });
+  assert.equal(rp.body.done, true, JSON.stringify(rp.body));
+  assert.ok((await a.get('/api/club/life')).body.collateral.stadium, 'freed after repaying');
   await s.close();
 });
 

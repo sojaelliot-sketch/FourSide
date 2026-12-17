@@ -49,7 +49,26 @@ const SLIDERS = [
   ['line', 'Defensive line', ['Very deep', 'Deep', 'Normal', 'High', 'Very high'], 'A high line squeezes space but fears pace in behind.'],
   ['passing', 'Passing', ['Very short', 'Short', 'Mixed', 'Direct', 'Long balls'], 'Short keeps the ball; direct gets it forward fast.'],
 ];
+const INSTRUCTIONS = [
+  ['shootSight', 'Shoot on sight', 'Shoot from further out.', 'att'],
+  ['workBox', 'Work it into the box', 'Only shoot from good spots.', 'att'],
+  ['dribbleMore', 'Run at them', 'Take players on more.', 'att'],
+  ['stayWide', 'Stay wide', 'Hug the touchline and cross.', 'att'],
+  ['narrow', 'Play through the middle', 'Keep it tight and central.', 'att'],
+  ['crossEarly', 'Cross early', 'Get the ball into the box fast.', 'att'],
+  ['playOut', 'Play out from the back', 'Keeper rolls it short.', 'build'],
+  ['goLong', 'Keeper goes long', 'Skip the midfield from goal kicks.', 'build'],
+  ['killGame', 'Kill the game when ahead', 'After 70 minutes with a lead, slow it all down.', 'build'],
+  ['counterPress', 'Counter-press', 'Win it back the moment you lose it.', 'def'],
+  ['offsideTrap', 'Offside trap', 'Step up together. Risky against pace.', 'def'],
+  ['dropDeep', 'Drop deep', 'Sit back and keep the space small.', 'def'],
+  ['getStuckIn', 'Get stuck in', 'Harder tackles, more cards.', 'def'],
+  ['stayOnFeet', 'Stay on your feet', 'Fewer fouls, softer tackles.', 'def'],
+  ['sweeperKeeper', 'Sweeper keeper', 'Keeper rushes out to clear balls in behind.', 'def'],
+];
+const INSTR_CLASH = [['shootSight', 'workBox'], ['stayWide', 'narrow'], ['playOut', 'goLong'], ['offsideTrap', 'dropDeep'], ['getStuckIn', 'stayOnFeet']];
+const INSTR_LIMIT = [2, 3, 5, 8];
 const BASE_SLIDERS = { mentality: 2, press: 2, tempo: 2, width: 2, line: 2, passing: 2 };
-const BASE_PLAN = { formation: '1-1-1', tactic: 'balanced', style: 'possession', sliders: BASE_SLIDERS, pos: {} };
+const BASE_PLAN = { formation: '1-1-1', tactic: 'balanced', style: 'possession', sliders: BASE_SLIDERS, pos: {}, instr: [], ptitle: '' };
 const clamp = (v) => Math.max(6, Math.min(96, Math.round(v)));
 const roleAt = (y) => (y >= 62 ? 'DEF' : y >= 38 ? 'MID' : 'FWD');

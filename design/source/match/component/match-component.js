@@ -1,3 +1,45 @@
+/* the tactical battle, for the match screen: who has the edge from the two styles, in words and a bar */
+/* the chant button: twice a match, CHANT.MINS minutes of lift while the stand sings */
+function chantView(m, side, go) {
+  const l = m.lift && m.min < m.lift[side] ? Math.ceil(m.lift[side] - m.min) : 0, n = m.chants ? m.chants[side] : 0, opp = m.lift && m.min < m.lift[1 - side];
+  const hoarse = !(m.teams[side].tc.chantUses > 0);   /* no chants left in the club's stock: buy a Chant pack in the shop */
+  return { chantLbl: l ? 'Your end is singing · ' + l + "'" : n > 0 ? 'Start the chant · ' + n + ' left' : hoarse ? 'No chants left' : 'Chants used', chantCls: l ? 'mvb on' : 'mvb', chantGo: () => { if (!l && n > 0 && !m.ended) go(); },
+    chantTip: opp ? 'Their end is singing: hold firm.' : l ? 'Sharper passing, fresher legs, harder press.' : n > 0 ? '6 minutes of lift. Louder with a bigger ground and ultras. Every chant comes off your club\'s stock, which doesn\'t refill.' : hoarse ? 'Your club has no chants left. Buy a Chant pack in the shop for 5 more.' : 'The crowd has used all its chants.' };
+}
+function edgeView(m, side) {
+  const e = (m.tac && m.tac[side] && m.tac[side].edge) || 0, me = m.teams[side], them = m.teams[1 - side];
+  const a = ST_NAMES[me.tc.style] || me.tc.style, b = ST_NAMES[them.tc.style] || them.tc.style;
+  const text = e > 0.4 ? 'Your ' + a.toLowerCase() + ' beats their ' + b.toLowerCase() : e < -0.4 ? 'Their ' + b.toLowerCase() + ' beats your ' + a.toLowerCase() : a + ' vs ' + b + ': even';
+  return { edgeText: text, edgePct: Math.round(50 + clamp(e, -2, 2) * 22), edgeCol: e > 0.4 ? '#9CCB9F' : e < -0.4 ? '#E07A7A' : '#E2CB95' };
+}
+/* ── a final's pre-match show and its moments (Dogara, pre-phase 10): welcome to the Fourside Stadium, the walk-out, the trophy, the countdown;
+   then "ten minutes from glory", stoppage time, penalties, and the champions at the end. Looks only: nothing here touches the engine ── */
+const S0final = (c) => !!(c.cfg.server && c.cfg.server.cfg && c.cfg.server.cfg.final);
+const finStage = (ms) => (ms > 24000 ? 'warm' : ms > 18000 ? 'welcome' : ms > 12000 ? 'walkout' : ms > 6000 ? 'trophy' : 'count');
+function finShowView(m, cfg, cdLeft, side, endRes) {
+  if (!cfg.final) return { finShow: false, finMomentOn: false, finChampOn: false };
+  const st = cdLeft > 0 ? finStage(cdLeft) : null, T = m.teams;
+  const xi = (t) => m.players.filter((p) => p.team === t).slice(0, 11).map((p) => ({ n: p.short, r: p.role || '' }));
+  const sec = Math.max(0, Math.ceil(cdLeft / 1000)), mmss = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+  let mo = '';
+  if (!m.ended && !m.shootout && cdLeft <= 0) {
+    if (m.min < 1.2) mo = 'The final is under way';
+    else if (m.min >= 44 && m.min < 45.2 && m.half === 1) mo = 'Half-time is close in the final';
+    else if (m.min >= 80 && m.min < 81.5) mo = 'Ten minutes from glory';
+    else if (m.min >= 90 && m.min < 91.5) mo = 'Stoppage time in the final';
+    else if (m.min >= 85 && m.score[0] === m.score[1] && m.min < 86.2) mo = 'Level with five to go. Penalties are waiting';
+  }
+  if (m.shootout && !m.shootout.done && m.shootout.round === 0 && m.shootout.kicks[0].length === 0) mo = 'Penalties will decide the ' + cfg.final;
+  const sc = endRes && endRes.score ? endRes.score : m.score, pens = m.shootout && m.shootout.kicks ? m.shootout.kicks.map((k) => k.filter(Boolean).length) : null;
+  const winner = !m.ended && !endRes ? -1 : sc[0] > sc[1] ? 0 : sc[1] > sc[0] ? 1 : pens ? (pens[0] > pens[1] ? 0 : 1) : -1;
+  return {
+    finShow: cdLeft > 0, finWarm: st === 'warm', finWelcome: st === 'welcome', finWalk: st === 'walkout', finTrophy: st === 'trophy', finCount: st === 'count',
+    finTitle: cfg.final, finHome: T[0].name, finAway: T[1].name, finHomeC: T[0].kit.c1, finAwayC: T[1].kit.c1, finHomeC2: T[0].kit.c2, finAwayC2: T[1].kit.c2,
+    finClock: mmss, finNum: Math.max(1, sec), finXiH: xi(0), finXiA: xi(1),
+    finMomentOn: !!mo, finMoment: mo,
+    finChampOn: winner >= 0, finChamp: winner >= 0 ? (winner === side && !cfg.spectate ? 'You are the champions' : T[winner].name + ' are the champions') : '', finChampSub: winner >= 0 ? T[winner].name + ' win the ' + cfg.final + '. The trophy goes to their cabinet.' : '',
+  };
+}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -23,10 +65,11 @@ class Component extends DCLogic {
     const S = this.cfg.server;
     let a = S.seed >>> 0;
     this.rng = () => { a = (a + 0x6D2B79F5) >>> 0; let x = a; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
-    const ecfg = { ...S.cfg, stadium: this.cfg.stadium || S.cfg.stadium, matchLook: this.cfg.matchLook || S.cfg.matchLook };
+    const ecfg = { ...S.cfg, stadium: S.cfg.stadium && S.cfg.stadium.fourside ? S.cfg.stadium : this.cfg.stadium || S.cfg.stadium, matchLook: this.cfg.matchLook || S.cfg.matchLook };   // finals are always at the Fourside Stadium
     this.M = this.dice(() => newMatch(ecfg));
     if (this.M.state === 'countdown') { this.M.state = 'kickoff'; this.M.hold = 40; this.M.cdMs = 0; }
     this.side = Math.max(0, S.side || 0);
+    this.M.you = this.side;   /* the shootout is drawn from your end */
     this.sStep = 0; this.inputs = (S.inputs || []).slice(); this.used = 0;
     this.known = S.step || 0; this.speed = S.replay ? 2 : S.speed || 1; this.paused = !!S.paused;
     this.cdUntil = Date.now() + (S.kickoffInMs || 0);
@@ -51,11 +94,16 @@ class Component extends DCLogic {
     const m = this.M, s = i.side || 0, tc = m.teams[s].tc;
     this.dice(() => {
       if (i.t === 'approach') tc.tactic = i.v;
+      else if (i.t === 'style') { tc.style = i.v; refreshTac(s); refreshTac(1 - s); return; }
       else if (['mentality', 'press', 'tempo', 'width', 'line', 'passing'].includes(i.t)) tc.sliders[i.t] = Number(i.v);
       else if (i.t === 'talk') { tc.talk = i.v; m.talk[s] = i.v; }
       else if (i.t === 'sub') { const outP = m.players.filter((p) => p.team === s)[Number(i.out)]; if (outP) doSub(s, outP, Number(i.bench)); }
-      else if (i.t === 'resume') { m.htWait = false; this.htEnd = null; }
-      m.tac[s] = dials(tc, m.min, m.score);
+      else if (i.t === 'pen') { penPick(s, Number(i.v)); return; }
+      else if (i.t === 'chant') doChant(s);
+      else if (i.t === 'shotpow') tc.shotPow = Number(i.v);
+      else if (i.t === 'resume') { m.htWait = false; this.htEnd = null; this.htReady = null; if (this.state.gp) this.setState({ gp: false }); }
+      const prevTac = m.tac[s] || {};
+      m.tac[s] = { ...dials(tc, m.min, m.score), edge: prevTac.edge || 0, styleKey: prevTac.styleKey };   /* same as the server runner: the style edge stays */
     });
     if (s === this.side) { delete this.pend[i.t]; if (i.t === 'resume' && this.state.gp) this.setState({ gp: false }); }
   }
@@ -64,7 +112,8 @@ class Component extends DCLogic {
       if (e.inp) e.inp.forEach((x, k) => { this.inputs[e.n0 + k] = x; });
       this.known = Math.max(this.known, e.f.step);
       if (e.f.htWait && !this.htEnd) this.htEnd = Date.now() + 15000;
-    } else if (e.t === 'match.halftime') this.htEnd = Date.now() + (e.leftMs || 15000);
+    } else if (e.t === 'match.halftime') { this.htEnd = Date.now() + (e.leftMs || 15000); this.htReady = [false, false]; }
+    else if (e.t === 'match.ready') { this.htReady = (e.ready || []).slice(); this.setState({ tick: this.state.tick + 1 }); }
     else if (e.t === 'match.paused') this.paused = !!e.paused;
     else if (e.t === 'match.end') { this.srvEnd = e.result || { score: e.score }; this.known = Infinity; this.setState({ tick: this.state.tick + 1 }); }
   }
@@ -89,6 +138,7 @@ class Component extends DCLogic {
     const dt = this.last ? Math.min(100, t - this.last) : 16; this.last = t;
     if (this.cfg.server) {
       const before = Date.now() < this.cdUntil;
+      if (before && S0final(this)) { const st = finStage(this.cdUntil - Date.now()); if (st !== this.finSt) { this.finSt = st; if (st === 'welcome' || st === 'count') sfx('roar', 0.8); if (st === 'walkout') sfx('whistle', 0.5); } if (st === 'count') { const sec = Math.ceil((this.cdUntil - Date.now()) / 1000); if (sec !== this.prevSec) { this.prevSec = sec; sfx('tick'); } } }
       if (!before && !this.paused && !M.ended) {
         this.acc += dt * this.speed;
         if (this.known !== Infinity && this.known - this.sStep > 45) this.catchUp(this.known - 9);
@@ -164,9 +214,15 @@ class Component extends DCLogic {
     const out = {
       ...v,
       homePlan: (m.teams[0].form ? m.teams[0].form + ' · ' : '') + (AP_NAMES[side === 0 ? tac : m.teams[0].tc.tactic] || '') + ' · ' + (ST_NAMES[m.teams[0].tc.style] || ''),
-      showCd: cdLeft > 0, cdNum: Math.max(1, Math.ceil(cdLeft / 1000)),
-      isMatch: mine && !ended && !m.shootout, canSpeed: (mine && offline) || !!S.replay, shotOpts: [],
+      ...(cdLeft > 0 ? { clockText: S.cfg && S.cfg.final ? 'Pre-match show' : 'Kick-off soon' } : {}),
+      showCd: cdLeft > 0 && !(S.cfg && S.cfg.final), cdNum: Math.max(1, Math.ceil(cdLeft / 1000)),
+      ...finShowView(m, S.cfg || {}, cdLeft, side, ended ? this.srvEnd : null),
+      isMatch: mine && !ended && !m.shootout, canSpeed: (mine && offline && S.canSkip !== false) || !!S.replay, shotOpts: [],
       apOpts: owned.map((k) => ({ name: AP_NAMES[k] || k, cls: tac === k ? 'mvb on' : 'mvb', pick: () => this.send('approach', k) })),
+      styleOpts: (tc.styles || [tc.style]).map((k) => ({ name: ST_NAMES[k] || k, cls: (this.pend.style || tc.style) === k ? 'mvb on' : 'mvb', pick: () => { if ((this.pend.style || tc.style) !== k) this.send('style', k); } })),
+      hasStyles: (tc.styles || []).length > 1, ...edgeView(m, side), ...chantView(m, side, () => this.send('chant', 1)),
+      powOpts: SHOT_POW.NAMES.map((nm, k) => { const cur = this.pend.shotpow != null ? Number(this.pend.shotpow) : (tc.shotPow == null ? 1 : tc.shotPow); return { name: nm, cls: cur === k ? 'mvb on' : 'mvb', pick: () => { if (cur !== k) this.send('shotpow', k); } }; }),
+      powTip: (() => { const cur = this.pend.shotpow != null ? Number(this.pend.shotpow) : (tc.shotPow == null ? 1 : tc.shotPow); return ['Soft and placed: on target, easier to save.', 'Normal strike.', 'Hit hard: quicker, a little wilder.', 'Full power: keepers can\'t react, but only real finishers keep it down.'][cur]; })(),
       mentName: MENT[ment], mentPct: 10 + ment * 22.5, pressName: PRESSN[prs], pressPct: 10 + prs * 22.5,
       mentDown: bump('mentality', -1), mentUp: bump('mentality', 1), pressDown: bump('press', -1), pressUp: bump('press', 1),
       gpSliders: SL.map(([k, label, names]) => { const val = pv(k); return { label, val: names[val], pct: 10 + val * 22.5, down: bump(k, -1), up: bump(k, 1) }; }),
@@ -182,9 +238,11 @@ class Component extends DCLogic {
       },
       gpShow: mine && !ended && !m.shootout && (this.state.gp || isHT),
       gpKicker: isHT ? 'Half-time · ' + m.score[0] + ' – ' + m.score[1] : offline ? 'Game plan · match paused' : 'Game plan · the match keeps running',
-      gpTitle: isHT ? 'Second half starts in ' + htSecs + 's' : 'Your game plan',
+      // online: both managers press Ready and the second half starts at once (no waiting for the clock); both see "1/2 ready"
+      gpTitle: isHT ? (offline ? 'Second half starts in ' + htSecs + 's' : 'Second half in ' + htSecs + 's · ' + (this.htReady || []).filter(Boolean).length + '/2 ready') : 'Your game plan',
+      gpDoneText: isHT ? (!offline && this.htReady && this.htReady[side] ? 'Ready ✓ · waiting for ' + (m.teams[1 - side].short || 'them') : 'Ready for the second half') : 'Back to the match',
       gpOpen: () => { this.setState({ gp: true, subMsg: '' }); if (offline) this.send('pause', true); },
-      gpDone: () => { if (isHT) this.send('resume', true); else if (offline) this.send('pause', false); this.setState({ gp: false }); },
+      gpDone: () => { if (isHT) { if (!offline && this.htReady && this.htReady[side]) return; this.htReady = (this.htReady || [false, false]).slice(); this.htReady[side] = true; this.send('resume', true); } else if (offline) this.send('pause', false); if (!isHT || offline) this.setState({ gp: false }); else this.setState({ tick: this.state.tick + 1 }); },
       speedOpts: [1, 2, 4].map((x) => ({ name: x + '×', cls: this.speed === x ? 'mvb on lite' : 'mvb lite', pick: () => this.send('speed', x) })),
       skip: () => { this.send('skip', true); },
     };
@@ -231,6 +289,7 @@ class Component extends DCLogic {
       row('Shots', m.shots[0], m.shots[1]),
       row('On target', m.sot[0], m.sot[1]),
       row('Expected goals', +m.xg[0].toFixed(2), +m.xg[1].toFixed(2), (v) => v.toFixed(2)),
+      row('Dribbles won', (m.dribOk || [0, 0])[0], (m.dribOk || [0, 0])[1]),
       row('Corners', m.corners[0], m.corners[1]),
       row('Fouls', m.fouls[0], m.fouls[1]),
       row('Yellow cards', m.yel[0], m.yel[1]),
@@ -240,6 +299,9 @@ class Component extends DCLogic {
     const feedL = m.feed.slice(0, 8).map((f, i) => ({ min: f.min, text: f.text, col: col[f.kind] || '#C9CFDA' }));
     const owned = cfg.approaches && cfg.approaches.length ? cfg.approaches : ['attack', 'balanced', 'bus'];
     const apOpts = owned.map((k) => ({ name: AP_NAMES[k] || k, cls: tc.tactic === k ? 'mvb on' : 'mvb', pick: () => this.setTac((t) => { t.tactic = k; feed('You switch to ' + (AP_NAMES[k] || k) + '.', 'tip'); }) }));
+    const stOwned = tc.styles || [tc.style];
+    const styleOpts = stOwned.map((k) => ({ name: ST_NAMES[k] || k, cls: tc.style === k ? 'mvb on' : 'mvb', pick: () => this.setTac((t) => { if (t.style === k) return; t.style = k; refreshTac(1); }) }));
+    const battle = edgeView(m, 0);
     const ment = tc.sliders.mentality == null ? 2 : tc.sliders.mentality, prs = tc.sliders.press == null ? 2 : tc.sliders.press;
     const bump = (key, d, names, label) => () => this.setTac((t) => { const v = clamp((t.sliders[key] == null ? 2 : t.sliders[key]) + d, 0, 4); if (v === t.sliders[key]) return; t.sliders[key] = v; feed(label + ': ' + names[v] + '.', 'tip'); });
     const shotOpts = [['mixed', 'Mixed'], ['finesse', 'Finesse'], ['power', 'Power']].map(([k, n]) => ({ name: n, cls: tc.shotPref === k ? 'mvb on' : 'mvb', pick: () => this.setTac((t) => { t.shotPref = k; feed(k === 'mixed' ? 'Shooting: players choose.' : 'Shooting: ' + n.toLowerCase() + ' shots when you can.', 'tip'); }) }));
@@ -248,8 +310,11 @@ class Component extends DCLogic {
     if (over) { if (!this._res) this._res = this.result(); res = this._res; }
     const so = m.shootout;
     const marks = (arr) => { const s = arr.map((x) => (x ? '●' : '○')).join(''); return s + '·····'.slice(0, Math.max(0, 5 - arr.length)); };
-    const soPicks = so && !so.done && (so.phase === 'aim' || so.phase === 'dive') ? ZONES.map(([c, r]) => ({ name: (so.turn === 1 ? 'Dive ' : '') + ZNAME[c + ',' + r].toLowerCase(), cls: so.choice && so.choice[0] === c && so.choice[1] === r ? 'mvb on' : 'mvb', pick: () => { M = this.M; penChoose([c, r]); this.setState({ tick: this.state.tick + 1 }); } })) : [];
-    const cvClick = (e) => { M = this.M; if (!M.shootout) return; const el = e && e.currentTarget; if (!el || !el.getBoundingClientRect) return; const rc = el.getBoundingClientRect(); const z = penClickZone(((e.clientX - rc.left) / rc.width) * W, ((e.clientY - rc.top) / rc.height) * H); if (z) { penChoose(z); this.setState({ tick: this.state.tick + 1 }); } };
+    const mySide = this.cfg.server ? this.side || 0 : 0;
+    /* a match shootout on the server: the pick goes to the server (both pages play it in step); else it's local */
+    const pickZone = (z) => { M = this.M; const so2 = M.shootout; if (!so2) return; if (this.cfg.server && so2.auto) { if (so2.choice || this.cfg.server.watch || this.cfg.server.replay) return; so2.choice = z; this.send('pen', ZONES.findIndex((q) => q[0] === z[0] && q[1] === z[1])); } else penChoose(z); this.setState({ tick: this.state.tick + 1 }); };
+    const soPicks = so && !so.done && (so.phase === 'aim' || so.phase === 'dive') ? ZONES.map(([c, r]) => ({ name: (so.turn !== mySide ? 'Dive ' : '') + ZNAME[c + ',' + r].toLowerCase(), cls: so.choice && so.choice[0] === c && so.choice[1] === r ? 'mvb on' : 'mvb', pick: () => pickZone([c, r]) })) : [];
+    const cvClick = (e) => { M = this.M; if (!M.shootout) return; const el = e && e.currentTarget; if (!el || !el.getBoundingClientRect) return; const rc = el.getBoundingClientRect(); const z = penClickZone(((e.clientX - rc.left) / rc.width) * W, ((e.clientY - rc.top) / rc.height) * H); if (z) pickZone(z); };
     const cdNum = Math.max(1, Math.ceil(m.cdMs / 1000));
     const finish = () => { if (this.state.done) return; this.setState({ done: true }); const r = this._res || this.result(); if (cfg.onEnd) cfg.onEnd({ sentOff: m.booked.filter((x) => x.team === 0 && x.kind !== 'yellow').map((x) => x.name), booked: m.booked.filter((x) => x.team === 0 && x.kind === 'yellow').map((x) => x.name), gf: r.h, ga: r.a, pens: r.pens, win: r.win, draw: r.draw, reward: r.reward, motm: r.motm ? r.motm.short : '' }); else { this._res = null; this.cfg = { ...cfg }; this.M = newMatch(this.cfg); this.setState({ done: false }); } };
     const SL = [['mentality', 'Mentality', MENT], ['press', 'Pressing', PRESSN], ['tempo', 'Tempo', ['Patient', 'Steady', 'Normal', 'Quick', 'Lightning']], ['width', 'Width', ['Very narrow', 'Narrow', 'Normal', 'Wide', 'Very wide']], ['line', 'Defensive line', ['Very deep', 'Deep', 'Normal', 'High', 'Very high']], ['passing', 'Passing', ['Very short', 'Short', 'Mixed', 'Direct', 'Long balls']]];
@@ -271,6 +336,7 @@ class Component extends DCLogic {
       if (!e) { over = false; } else { res = { ...res, win: !!e.won, draw: false, reward: e.won ? e.pot : 0 }; this._res = res; }
     }
     const vals = {
+      finShow: false, finMomentOn: false, finChampOn: false,
       cvId: uid,
       homeName: h0.name, awayName: a0.name, homeShort: h0.short, awayShort: a0.short,
       homePlan: (h0.form ? h0.form + ' · ' : '') + (AP_NAMES[tc.tactic] || '') + ' · ' + (ST_NAMES[tc.style] || ''),
@@ -278,15 +344,15 @@ class Component extends DCLogic {
       homeC1: h0.kit.c1, homeC2: h0.kit.c2, awayC1: a0.kit.c1, awayC2: a0.kit.c2,
       homeBar: '#F1E6CF', awayBar: '#A9C1E8',
       scoreText: m.score[0] + ' – ' + m.score[1], clockText,
-      online: !!cfg.online && !m.shootout, timeLeft,
-      showCd: m.state === 'countdown', cdNum, cdLabel: 'Online match', cdSub: 'Both managers are in. Kick-off in…',
+      online: !!cfg.online && !m.shootout, timeLeft, onlineLine: cfg.final ? cfg.final + ' · live' : 'Live online · both managers connected',
+      showCd: m.state === 'countdown', cdNum, cdLabel: cfg.final ? cfg.final : 'Online match', cdSub: cfg.final ? 'Kick-off in…' : 'Both managers are in. Kick-off in…',
       over, resTitle: res && cfg.spectate ? h0.short + ' ' + res.h + ' – ' + res.a + ' ' + a0.short : res ? (res.win ? 'You win' : res.draw ? 'Draw' : 'You lose') + ' · ' + res.h + ' – ' + res.a + (res.pens ? ' (pens ' + res.pens[0] + '–' + res.pens[1] + ')' : '') : '',
       resLine: res ? (m.shootout ? 'Shootout against ' + a0.name + '.' : h0.name + ' vs ' + a0.name + '. ' + (res.motm ? 'Player of the match: ' + res.motm.name + '.' : '')) : '',
       resRows: res && cfg.spectate ? [] : res ? (m.shootout ? [{ k: res.win ? 'Winnings' : 'Stake lost', v: res.win ? '+' + res.reward + ' MW' : (cfg.stake || 100) + ' MW' }] : [{ k: res.win ? 'Win' : res.draw ? 'Draw' : 'Loss', v: '+' + (res.win ? 80 : res.draw ? 40 : 20) + ' MW' }, { k: 'Player of the match bonus', v: res.motmMine ? '+50 MW' : 'Not this time' }, { k: 'Cards', v: m.yel[0] + ' yellow · ' + m.red[0] + ' red' + (m.booked.some((x) => x.team === 0 && x.kind !== 'yellow') ? ' · banned next match' : '') }, { k: 'Shots · expected goals', v: m.shots[0] + ' · ' + m.xg[0].toFixed(2) + '  vs  ' + m.shots[1] + ' · ' + m.xg[1].toFixed(2) }]) : [],
       finish, finishText: cfg.onEnd ? 'Collect and leave' : cfg.spectate ? 'Watch again' : 'Play again',
       feed: feedL, stats,
       isMatch: !m.shootout && !m.ended && !cfg.spectate, isShootout: !!m.shootout && !m.ended,
-      apOpts, mentName: MENT[ment], mentPct: 10 + ment * 22.5, pressName: PRESSN[prs], pressPct: 10 + prs * 22.5,
+      apOpts, styleOpts, hasStyles: styleOpts.length > 1, ...battle, ...chantView(m, 0, () => this.setTac(() => doChant(0))), mentName: MENT[ment], mentPct: 10 + ment * 22.5, pressName: PRESSN[prs], pressPct: 10 + prs * 22.5,
       mentDown: bump('mentality', -1, MENT, 'Mentality'), mentUp: bump('mentality', 1, MENT, 'Mentality'),
       pressDown: bump('press', -1, PRESSN, 'Pressing'), pressUp: bump('press', 1, PRESSN, 'Pressing'),
       soundTxt: SFX.on ? 'Sound on' : 'Sound off', toggleSound: () => { SFX.on = !SFX.on; sfxAmb(SFX.on && !M.ended); this.setState({ tick: this.state.tick + 1 }); },
@@ -295,7 +361,7 @@ class Component extends DCLogic {
       gpTitle: isHT ? 'Second half starts in ' + htSecs + 's' : 'Your game plan', gpSub: isHT ? 'Give your team talk, make subs and change tactics. Both managers have 15 seconds.' : 'Changes apply straight away.',
       gpDoneText: isHT ? 'Ready for the second half' : 'Back to the match', gpOpen: () => this.setState({ gp: true, subMsg: '' }), gpDone: () => { M = this.M; if (M.state === 'half' && M.htWait) M.htWait = false; this.setState({ gp: false }); },
       shotOpts, canSpeed: !cfg.online, speedOpts, skip: () => this.skip(),
-      cvClick, soAsk: so ? (so.turn === 0 ? 'Your kick: pick your spot (5 seconds)' : 'You are in goal: pick where to dive (5 seconds)') : '', soPicks, soHome: so ? marks(so.kicks[0]) : '', soAway: so ? marks(so.kicks[1]) : '',
+      cvClick, soAsk: so ? (so.turn === mySide ? 'Your kick: pick your spot (5 seconds)' : 'You are in goal: pick where to dive (5 seconds)') : '', soPicks, soHome: so ? marks(so.kicks[0]) : '', soAway: so ? marks(so.kicks[1]) : '',
     };
     return cfg.server ? this.srvVals(vals, SL) : vals;
   }

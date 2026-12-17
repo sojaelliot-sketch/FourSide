@@ -50,6 +50,7 @@ Never commit `.env`. Never copy the WhatsApp bot's `.env`, session folder or log
 
 ## 6. Before opening the doors
 
+- [ ] `npm run preflight` says "Ready to launch." It reads `.env` and lists every setting still missing (owner email, https address, secure cookies, proxy, reset emails, payments mode). It changes nothing.
 - [ ] Start from an empty game: `npm run reset` (stop the server first). The 10 AI managers join at the next start and begin playing; you sign up again with `OWNER_EMAIL`.
 
 - [ ] `npm test` passes on the server.

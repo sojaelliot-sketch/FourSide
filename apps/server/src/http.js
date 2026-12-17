@@ -18,7 +18,8 @@ function readJson(req, max = MAX_BODY) {
     const chunks = [];
     req.on('data', (c) => {
       size += c.length;
-      if (size > max) { reject(Object.assign(new Error('That request is too big.'), { status: 413 })); req.destroy(); return; }
+      // answer "too big" first, then the connection closes (destroying it straight away left the caller with no answer)
+      if (size > max) { reject(Object.assign(new Error('That request is too big.'), { status: 413 })); req.removeAllListeners('data'); req.pause(); return; }
       chunks.push(c);
     });
     req.on('end', () => {
@@ -51,6 +52,8 @@ function cookieHeader(name, value, maxAge, secure) {
 
 /** Only accept changes sent by our own pages (blocks other sites acting for a signed-in player). */
 function sameOrigin(req) {
+  // Browsers say where a request comes from; a page on another site is refused even before the Origin check.
+  if (req.headers['sec-fetch-site'] === 'cross-site') return false;
   const origin = req.headers.origin;
   if (!origin) return true;   // same-origin form posts and non-browser tools
   try { return new URL(origin).host === req.headers.host; } catch { return false; }

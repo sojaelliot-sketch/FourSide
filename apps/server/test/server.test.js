@@ -241,9 +241,9 @@ test('economy meter records yesterday and the owner can read it', async () => {
   const r = await s.app.bots.meter(Date.now() + 86400_000);   // pretend it's tomorrow: today becomes "yesterday"
   assert.equal(r.day, time.lagosDay());
   const e = await boss.get('/api/owner/economy');
-  const snap = e.body.snapshots.at(-1);
-  assert.equal(snap.made, 300);
-  assert.equal(snap.analysis.status, 'learning');
+  assert.equal(e.body.days.at(-1).made, 300);
+  assert.equal(e.body.reading.status, 'learning', 'one day of data: the thermostat only watches');
+  assert.equal(e.body.levers.rewardPct, 100);
   await s.close();
 });
 

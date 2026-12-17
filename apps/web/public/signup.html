@@ -17,6 +17,7 @@
 <form class="card" novalidate>
 <h1>Create your club</h1>
 <p class="lead">It takes less than a minute.</p>
+<p class="beta" role="note"><b>Fourside is still being built.</b> You may run into bugs or the odd crash while we finish it. If something goes wrong, tell us: in the game, open <i>Settings</i> and press <i>Send feedback</i>. Every report is read.</p>
 <label>Club name
 <input name="clubName" required minlength="3" maxlength="24" autocomplete="organization" autofocus>
 </label>
@@ -26,6 +27,9 @@
 <label>Password
 <span class="pw"><input name="password" type="password" required minlength="8" autocomplete="new-password"><button type="button" aria-pressed="false">Show</button></span>
 <span class="hint">At least 8 characters.</span>
+</label>
+<label>Referral code <span class="opt">(optional)</span>
+<input name="ref" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="A friend's invite code">
 </label>
 <p class="error" role="alert"></p>
 <p class="legal">By creating a club you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy</a> notes.</p>

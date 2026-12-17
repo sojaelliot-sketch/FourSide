@@ -11,6 +11,9 @@ const { GameError } = require('@volta/db');
 const { addCoinsTx } = require('@volta/db/src/coins');
 const { newId } = require('@volta/db/src/ids');
 const core = require('@volta/game-core');
+const { economy } = core;
+// PlayStyle names for listings and auctions: 'Curler', 'Rocket+' (Plus is the stronger version)
+const psNames = (keys) => (keys || []).map((k) => { const b = String(k).replace(/\+$/, ''); const d = require('@volta/game-core').playstyles.BY_KEY.get(b); return (d ? d.name : b) + (String(k).endsWith('+') ? '+' : ''); });
 const { players: P, market: MK, plans, match: M } = core;
 
 const fail = (reason, code = 'not_allowed') => { throw new GameError(code, reason); };
@@ -45,7 +48,7 @@ function createMarketService({ db, live, club: CS, roster, rng = Math.random, no
     const v = P.view(p, now());
     return {
       id: l.id, playerId: p.id, name: v.name, pos: v.pos, role: v.role, ovr: v.ovr, rarity: v.rarity, age: v.age, country: v.country, stats: v.stats,
-      potential: v.potential, level: v.level, playstyles: v.playstyles, price: priceOf(tx, l), was: priceOf(tx, l) !== l.price ? l.price : null, value: v.value, deal: Math.round((1 - priceOf(tx, l) / v.value) * 100),
+      potential: v.potential, level: v.level, playstyles: v.playstyles, psNames: psNames(v.playstyles), price: priceOf(tx, l), was: priceOf(tx, l) !== l.price ? l.price : null, value: v.value, deal: Math.round((1 - priceOf(tx, l) / v.value) * 100),
       seller: l.sellerClubId ? clubName(tx, l.sellerClubId) : 'Fourside market', house: !l.sellerClubId, mine: club && l.sellerClubId === club.id,
       expiresAt: l.expiresAt, leftMs: Math.max(0, Date.parse(l.expiresAt) - now()), watched: !!(club && (club.watch || []).includes(l.id)),
       views: views.get(l.id) || 0, createdAt: l.createdAt,
@@ -73,7 +76,7 @@ function createMarketService({ db, live, club: CS, roster, rng = Math.random, no
     const l = tx.get('listings', String(id || ''));
     if (!l) fail('That listing is gone.', 'not_found');
     if (l.status === 'active') views.set(l.id, (views.get(l.id) || 0) + 1);
-    return { listing: { ...card(tx, l, club), status: l.status }, bounds: MK.bounds(tx.get('players', l.playerId)), tax: MK.MARKET.TAX };
+    return { listing: { ...card(tx, l, club), status: l.status }, bounds: MK.bounds(tx.get('players', l.playerId)), tax: MK.taxRate() };
   });
 
   // ─── buying ───
@@ -121,7 +124,7 @@ function createMarketService({ db, live, club: CS, roster, rng = Math.random, no
     const starters = new Set([lineup.gk, ...lineup.outfield]);
     const players = squad(tx, club.id).map((p) => ({ ...P.view(p, now()), ...MK.bounds(p), quickSell: MK.quickSell(p), starter: starters.has(p.id), inDeal: p.lock ? p.lock.kind : null }));
     const mineL = tx.find('listings', (l) => l.sellerClubId === club.id && l.status === 'active').map((l) => card(tx, l, club)).filter(Boolean);
-    return { players, listings: mineL, listingLimit: MK.listingLimit(club), fee: MK.MARKET.LISTING_FEE, tax: MK.MARKET.TAX, hours: MK.MARKET.LISTING_HOURS, window: MK.windowState(now()) };
+    return { players, listings: mineL, listingLimit: MK.listingLimit(club), fee: MK.MARKET.LISTING_FEE, tax: MK.taxRate(), hours: MK.MARKET.LISTING_HOURS, window: MK.windowState(now()) };
   });
 
   const list = (account, { playerId, price } = {}, key) => act(account, key, (tx, club) => {
@@ -161,8 +164,9 @@ function createMarketService({ db, live, club: CS, roster, rng = Math.random, no
 
   // ─── packs ───
   const packsView = (account) => act(account, null, (tx, club) => ({
-    packs: Object.entries(MK.PACKS).map(([k, pk]) => ({ kind: k, name: pk.name, cost: pk.cost, count: pk.count, odds: pk.weights, free: (club.inventory.packs || {})[k] || 0 })),
+    packs: Object.entries(MK.PACKS).map(([k, pk]) => ({ kind: k, name: pk.name, cost: economy.shopPrice(pk.cost, club), count: pk.count, odds: pk.weights, free: (club.inventory.packs || {})[k] || 0 })),
     room: MK.MARKET.SQUAD_MAX - squad(tx, club.id).length,
+    legend: (({ released, cap }) => ({ left: Math.max(0, cap - released), cap }))(roster.legendTx(tx)),
   }));
 
   const openPack = (account, { kind, free = false } = {}, key) => act(account, key, (tx, club) => {
@@ -174,7 +178,7 @@ function createMarketService({ db, live, club: CS, roster, rng = Math.random, no
       if (!inv[kind]) fail(`You don't have a free ${pk.name}.`);
       tx.update('clubs', club.id, { inventory: { ...club.inventory, packs: { ...inv, [kind]: inv[kind] - 1 } } });
     } else {
-      addCoinsTx(tx, club.id, -pk.cost, `pack:${kind}`);
+      addCoinsTx(tx, club.id, -economy.shopPrice(pk.cost, club), `pack:${kind}`);
     }
     const names = roster.namesTx(tx);
     const got = [];
@@ -187,7 +191,7 @@ function createMarketService({ db, live, club: CS, roster, rng = Math.random, no
     }
     if (got.length < pk.count) {
       // The pool ran dry (only possible once making new players is off): refund the missing share.
-      const back = free ? 0 : Math.round(pk.cost * (pk.count - got.length) / pk.count);
+      const back = free ? 0 : Math.round(economy.shopPrice(pk.cost, club) * (pk.count - got.length) / pk.count);
       if (back) addCoinsTx(tx, club.id, back, 'market:refund');
       if (!got.length && free) fail('No free agents are left right now. Your pack is safe: try again later.');
     }
@@ -352,7 +356,7 @@ function createMarketService({ db, live, club: CS, roster, rng = Math.random, no
       id: a.id, status: a.status, need: a.need, joinedCount: a.joined.length, joined: club ? a.joined.includes(club.id) : false, mine: club ? a.sellerClubId === club.id : false,
       seller: clubName(tx, a.sellerClubId), minutes: a.minutes, start: a.start, bid: a.bid, nextBid: MK.nextBid(a), leading: club ? a.bidderClubId === club.id : false,
       leader: a.bidderClubId ? clubName(tx, a.bidderClubId) : null, endsAt: a.endsAt, leftMs: a.endsAt ? Math.max(0, Date.parse(a.endsAt) - now()) : null,
-      player: p ? { id: p.id, name: p.nickname || p.name, pos: p.pos, ovr: P.ovr(p), rarity: p.rarity, age: p.age, value: P.value(p), stats: p.stats } : null,
+      player: p ? { id: p.id, name: p.nickname || p.name, pos: p.pos, ovr: P.ovr(p), rarity: p.rarity, age: p.age, value: P.value(p), stats: p.stats, playstyles: p.playstyles || [], psNames: psNames(p.playstyles) } : null,
     };
   }
   const auctions = (account) => act(account, null, (tx, club) => ({

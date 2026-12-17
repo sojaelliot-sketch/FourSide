@@ -9,6 +9,10 @@ html{-webkit-text-size-adjust:100%}
 
 /* phone: a compact top bar (logo, coins, feedback, inbox), the menu as one sliding line under it */
 @media (max-width:720px){
+  /* leaderboard: rank, badge, name and the stat you sort by fit the phone; the rest is on the manager card */
+  .lb-wide{min-width:0!important}
+  .lb-wide>div,.lb-wide>button{grid-template-columns:26px 30px minmax(0,1fr) auto!important;gap:10px!important;padding-left:12px!important;padding-right:12px!important}
+  .lb-wide>div>:nth-child(n+5),.lb-wide>button>:nth-child(n+5){display:none!important}
   #dc-root header>div{padding:10px 14px 0 !important;gap:10px 8px !important}
   #dc-root header>div>span:first-child{font-size:14px !important;letter-spacing:.28em !important;flex:0 0 auto}
   #dc-root header>div>div:last-child{gap:6px !important;margin-left:auto;flex-wrap:nowrap}
@@ -57,3 +61,22 @@ html.fs-loading #dc-root { opacity: 0; }
 
 /* plan note: its slide-in animation drops the centring transform, so keep it centred with the separate translate property */
 #dc-root div[role="status"][style*="translateX(-50%)"]{translate:-50% 0}
+
+/* PC scrollbar: a slim touchline rail with a cream pill that glows gold when you grab it */
+@media (min-width: 1025px) and (pointer: fine) {
+  html { scrollbar-width: thin; scrollbar-color: #E2CB95 #0F1522; }
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track { background: linear-gradient(90deg, transparent 5px, rgba(241,230,207,.08) 5px, rgba(241,230,207,.08) 7px, transparent 7px), #0F1522; }
+  ::-webkit-scrollbar-thumb { border: 3px solid #0F1522; border-radius: 999px; min-height: 48px;
+    background: linear-gradient(180deg, transparent calc(50% - 1px), rgba(15,21,34,.55) calc(50% - 1px), rgba(15,21,34,.55) calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(180deg, #F1E6CF, #E2CB95); }
+  ::-webkit-scrollbar-thumb:hover { border-width: 2px; background: linear-gradient(180deg, transparent calc(50% - 1px), rgba(15,21,34,.55) calc(50% - 1px), rgba(15,21,34,.55) calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(180deg, #FFF6E2, #E2CB95); box-shadow: 0 0 10px rgba(226,203,149,.45); }
+  ::-webkit-scrollbar-thumb:active { background: linear-gradient(180deg, #E2CB95, #C9A75A); }
+  ::-webkit-scrollbar-corner { background: #0F1522; }
+}
+/* phone and tablet: a hairline gold pill on inner scrollers (the page itself keeps the phone's own) */
+@media (max-width: 1024px), (pointer: coarse) {
+  * { scrollbar-width: thin; scrollbar-color: rgba(226,203,149,.7) transparent; }
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { border-radius: 999px; background: linear-gradient(180deg, #F1E6CF, #E2CB95); }
+}

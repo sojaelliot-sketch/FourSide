@@ -1,13 +1,13 @@
 const PLAN_NAMES = ['Free', 'Club', 'Pro', 'Legend'];
 const PLANS = [
   { k: 0, name: 'Free', price: '₦0', per: 'forever', year: '', tag: 'The full game. Every mode, every competition.' },
-  { k: 1, name: 'Club', price: '₦1,500', per: 'a month', year: 'or ₦15,000 a year (2 months free)', tag: 'Make the club truly yours.' },
-  { k: 2, name: 'Pro', price: '₦3,500', per: 'a month', year: 'or ₦35,000 a year (2 months free)', tag: 'For managers who trade, scout and compete.', best: true },
-  { k: 3, name: 'Legend', price: '₦7,500', per: 'a month', year: 'or ₦75,000 a year (2 months free)', tag: 'Everything, unlimited, first in line.' },
+  { k: 1, name: 'Club', price: '₦1,700', per: 'a month', year: 'or ₦17,000 a year (2 months free)', tag: 'Make the club truly yours.' },
+  { k: 2, name: 'Pro', price: '₦3,900', per: 'a month', year: 'or ₦39,000 a year (2 months free)', tag: 'For managers who trade, scout and compete.', best: true },
+  { k: 3, name: 'Legend', price: '₦8,500', per: 'a month', year: 'or ₦85,000 a year (2 months free)', tag: 'Everything, unlimited, first in line.' },
 ];
 const PLAN_ROWS = [
   ['Play every mode: division, cups, tournaments, online, AI', 'Yes', 'Yes', 'Yes', 'Yes'],
-  ['Study opponent reports a day', '3', '5', '8', 'Unlimited'],
+  ['Study opponent reports a day', '1', '3', '5', '7'],
   ['Badge and kit designer', 'Basic', 'Full', 'Full', 'Full + exclusive patterns'],
   ['Game plans to switch between', 'A and B', 'A, B and C', 'A, B and C', 'A, B and C'],
   ['Player auctions (host and bid)', 'Try once', 'Try once', 'Yes', 'Yes'],
@@ -29,8 +29,8 @@ const PLAN_ROWS = [
   ['Assistant tips during matches', 'No', 'No', 'No', 'Yes'],
   ['Profile badge', 'No', 'Club', 'Pro', 'Gold Legend'],
 ];
-const STUDY_LIMIT = [3, 5, 8, Infinity];
-const COIN_PACKS = [['1,000', '', '₦500'], ['2,500', '', '₦1,150'], ['6,000', 'Most popular', '₦2,450'], ['15,000', 'Best value', '₦5,500']];
+const STUDY_LIMIT = [1, 3, 5, 7];
+const COIN_PACKS = [['1,000', '', '₦550'], ['2,500', '', '₦1,300'], ['6,000', 'Most popular', '₦2,490'], ['15,000', 'Best value', '₦6,200']];
 const SHOP_ITEMS = [
   { k: 'form', cat: 'Boosts', name: 'Form boost', about: 'One player goes to Hot form (+5% in matches) until his next 3 games.', price: 350, target: true, bot: true },
   { k: 'energy', cat: 'Boosts', name: 'Energy drink', about: 'Restores one player to 100% condition straight away.', price: 250, target: true, bot: true },
@@ -41,9 +41,8 @@ const SHOP_ITEMS = [
   { k: 'xp2', cat: 'Training', name: 'Double training XP', about: 'One player earns double XP from training for 24 hours.', price: 400, target: true },
   { k: 'extraTrain', cat: 'Training', name: 'Extra training session', about: 'One more training session today for one player.', price: 120, target: true },
   { k: 'surgery', cat: 'Medical', name: 'Surgery', about: 'Heals an injured player instantly. 3 a day.', price: 500, target: true, bot: true },
-  { k: 'insurance', cat: 'Medical', name: 'Injury insurance (24h)', about: 'If he gets injured in the next 24 hours, the treatment is free.', price: 200, target: true, bot: true },
+  { k: 'insurance', cat: 'Medical', name: 'Injury insurance (24h)', about: 'No injuries for the next 24 hours. A countdown shows the time left.', price: 200, target: true, bot: true },
   { k: 'seasonIns', cat: 'Medical', name: 'Season insurance', about: 'Same cover for the whole season.', price: 2500, target: true },
-  { k: 'scout', cat: 'Scouting', name: 'Scout report', about: 'One extra Study opponent report, on top of your daily ones. Never expires.', price: 150 },
   { k: 'agent', cat: 'Scouting', name: 'New agent tip', about: 'Your agent finds a fresh player pick today.', price: 200 },
   { k: 'youth', cat: 'Scouting', name: 'Youth scout trip', about: 'Brings a new youth prospect to your academy.', price: 600 },
   { k: 'morale', cat: 'Club', name: 'Heart-to-heart', about: 'An unsettled player becomes content.', price: 200, target: true },
@@ -53,6 +52,7 @@ const SHOP_ITEMS = [
   { k: 'cRename', cat: 'Club', name: 'Club rename', about: 'Change your club name. Your first rename is free.', price: 1500 },
   { k: 'sRename', cat: 'Club', name: 'Stadium rename', about: 'A new name for your ground.', price: 300 },
   { k: 'spin', cat: 'Daily', name: 'Extra spin', about: 'One more turn of the daily wheel.', price: 250 },
+  { k: 'chants', cat: 'Daily', name: 'Chant pack', about: '5 more chants for your fans. Chants never come back on their own: when they run out, this is how you get more.', price: 300 },
   { k: 'reroll', cat: 'Daily', name: 'Mission reroll', about: 'Swap one daily mission for a new one.', price: 100 },
   { k: 'streak', cat: 'Daily', name: 'Streak saver', about: 'Miss a day without losing your daily streak.', price: 300 },
   { k: 'slot', cat: 'Daily', name: 'Extra market slot', about: 'One more player on the market at once. Yours for good.', price: 1500 },

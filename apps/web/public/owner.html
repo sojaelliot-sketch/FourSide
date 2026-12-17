@@ -7,11 +7,11 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <title>Fourside · Owner</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<link rel="stylesheet" href="/vendor/google-fonts/fonts.css">
 <link rel="stylesheet" href="/owner.css">
 </head>
 <body>
+<svg class="o-pitch" aria-hidden="true" viewBox="0 0 1440 1500" preserveAspectRatio="xMidYMid slice"><rect x="120" y="140" width="1200" height="1220" rx="24" fill="none" stroke="#F1E6CF" stroke-width="2"/><line x1="120" y1="750" x2="1320" y2="750" stroke="#F1E6CF" stroke-width="2"/><circle cx="720" cy="750" r="130" fill="none" stroke="#F1E6CF" stroke-width="2"/><g class="o-d1"><circle cx="420" cy="420" r="16" fill="#F1E6CF"/><circle cx="980" cy="980" r="16" fill="#F1E6CF"/></g><g class="o-d2"><circle cx="760" cy="560" r="16" fill="#EDEFF3"/><circle cx="540" cy="1080" r="16" fill="#F1E6CF"/><circle cx="1120" cy="380" r="16" fill="#EDEFF3"/></g></svg>
 <header class="o-top">
   <a href="/game" class="o-word" aria-label="Back to the game menu">FOURSIDE</a>
   <span class="o-badge">Owner</span>
@@ -20,17 +20,29 @@
 </header>
 <nav class="o-tabs" role="tablist" aria-label="Owner sections">
   <button role="tab" aria-selected="true" data-tab="overview">Overview</button>
+  <button role="tab" aria-selected="false" data-tab="habits">Habits</button>
   <button role="tab" aria-selected="false" data-tab="money">Money</button>
+  <button role="tab" aria-selected="false" data-tab="inflation">Inflation</button>
   <button role="tab" aria-selected="false" data-tab="players">Players &amp; market</button>
   <button role="tab" aria-selected="false" data-tab="codes">Redeem codes</button>
   <button role="tab" aria-selected="false" data-tab="safety">Safety</button>
+  <button role="tab" aria-selected="false" data-tab="security">Suspicious activity</button>
+  <button role="tab" aria-selected="false" data-tab="feedback">Feedback</button>
   <button role="tab" aria-selected="false" data-tab="ai">AI managers</button>
+  <button role="tab" aria-selected="false" data-tab="logs">Bot logs</button>
   <button role="tab" aria-selected="false" data-tab="bots">Bots &amp; jobs</button>
 </nav>
 
 <main class="o-main" id="main" aria-busy="true">
+  <section class="o-hero"><p class="o-lbl">Owner</p><h1>Analysis</h1><p class="o-sub">Everything about Fourside in one place: managers, money, the economy, players, safety and every bot at work.</p></section>
   <!-- Overview -->
   <section class="o-page" data-page="overview">
+    <div class="o-card o-wide o-heat o-pulse">
+      <div class="o-head"><h2>Fourside pulse</h2><span class="o-pill" id="pulse-status"></span></div>
+      <p class="o-lede" id="pulse-say"></p>
+      <div class="o-heatbar o-pulsebar" id="pulse-gauge" role="img"></div>
+      <ul class="o-signals" id="pulse-signals"></ul>
+    </div>
     <div class="o-kpis" id="kpis"></div>
     <div class="o-card o-wide">
       <div class="o-head"><h2>This month against last month</h2><span class="o-note" id="cmp-note"></span></div>
@@ -43,6 +55,17 @@
     <div class="o-card"><div class="o-head"><h2>Countries</h2></div><div class="donut" id="pie-countries"></div></div>
     <div class="o-card"><div class="o-head"><h2>Match types</h2></div><div class="donut" id="pie-kinds"></div></div>
     <div class="o-card"><div class="o-head"><h2>Lounge and News, last 30 days</h2></div><div class="chart" id="ch-community"></div></div>
+  </section>
+
+  <!-- Habits: do people come back, how far they get, when and on what they play, what they use -->
+  <section class="o-page" data-page="habits" hidden>
+    <div class="o-kpis" id="kpis-habits"></div>
+    <div class="o-card"><div class="o-head"><h2>Do they come back?</h2><span class="o-note">Managers who returned after</span></div><div class="o-hbars" id="hb-retention"></div></div>
+    <div class="o-card"><div class="o-head"><h2>How far they get</h2><span class="o-note">Out of every manager who signed up</span></div><div class="o-hbars" id="hb-funnel"></div></div>
+    <div class="o-card o-wide"><div class="o-head"><h2>When people play</h2><span class="o-note" id="hours-note">Matches started by hour, Lagos time, last 30 days</span></div><div class="chart" id="ch-hours"></div></div>
+    <div class="o-card"><div class="o-head"><h2>Busiest days</h2><span class="o-note">Matches, last 30 days</span></div><div class="chart" id="ch-weekdays"></div></div>
+    <div class="o-card"><div class="o-head"><h2>Phone or computer</h2></div><div class="donut" id="pie-devices"></div></div>
+    <div class="o-card o-wide"><div class="o-head"><h2>What people use</h2><span class="o-note">Last 7 days: managers who used each part, and taps</span></div><div class="o-hbars" id="hb-usage"></div></div>
   </section>
 
   <!-- Money -->
@@ -113,6 +136,43 @@
     <div class="o-card o-wide"><div class="o-head"><h2>Feedback</h2></div><div id="feedback"></div></div>
   </section>
 
+  <!-- Suspicious activity (security watch) -->
+  <section class="o-page" data-page="security" hidden>
+    <div class="o-card o-wide o-heat">
+      <div class="o-head"><h2>Security watch</h2><span class="o-pill" id="sec-status"></span></div>
+      <p class="o-lede" id="sec-say"></p>
+      <div class="o-kpis o-kpis-in" id="kpis-sec"></div>
+    </div>
+    <div class="o-card o-wide"><div class="o-head"><h2>Suspicious activity, last 14 days</h2><span class="o-note">Everything refused or flagged, a day at a time</span></div><div class="chart" id="ch-sec"></div></div>
+    <div class="o-card o-wide"><div class="o-head"><h2>Networks to watch</h2><span class="o-note">Worst first. Addresses are kept as a code, never in full.</span></div><div class="o-scroll"><table class="o-table" id="sec-ips"></table></div></div>
+    <div class="o-card"><div class="o-head"><h2>What happened</h2></div><div class="o-hbars" id="sec-kinds"></div></div>
+    <div class="o-card"><div class="o-head"><h2>Accounts to watch</h2></div><div id="sec-accounts"></div></div>
+    <div class="o-card o-wide"><div class="o-head"><h2>Latest</h2><span class="o-note">Newest first</span></div><div class="o-scroll"><table class="o-table" id="sec-recent"></table></div></div>
+    <div class="o-card"><div class="o-head"><h2>Blocked networks</h2></div><div id="sec-blocked"></div></div>
+    <div class="o-card"><div class="o-head"><h2>Guards that are on</h2></div><ul class="o-guards" id="sec-guards"></ul></div>
+  </section>
+
+  <!-- Feedback: everything managers send from Settings → Send feedback -->
+  <section class="o-page" data-page="feedback" hidden>
+    <div class="o-kpis" id="kpis-fb"></div>
+    <div class="o-card o-wide">
+      <div class="o-head"><h2>Search feedback</h2><span class="o-note" id="fb-count"></span></div>
+      <form class="o-fbbar" id="fb-form" autocomplete="off">
+        <input type="search" id="fb-q" placeholder="Keywords: crash, study, payment…" aria-label="Keywords">
+        <select id="fb-kind" aria-label="Kind"><option value="">All kinds</option><option value="bug">Bugs</option><option value="idea">Ideas</option><option value="other">Other</option></select>
+        <select id="fb-status" aria-label="Status"><option value="">Any status</option><option value="new">New</option><option value="planned">Planned</option><option value="done">Done</option><option value="wont_do">Won't do</option></select>
+        <select id="fb-order" aria-label="Order"><option value="new">Newest first</option><option value="old">Oldest first</option></select>
+        <button class="o-btn" type="submit">Search</button>
+        <button class="o-btn" type="button" id="fb-csv">Download CSV</button>
+      </form>
+      <div class="o-chips" id="fb-words"></div>
+      <div id="fb-list"></div>
+    </div>
+    <div class="o-card o-wide"><div class="o-head"><h2>Feedback, last 30 days</h2></div><div class="chart" id="ch-fb"></div></div>
+    <div class="o-card"><div class="o-head"><h2>Kinds</h2></div><div class="donut" id="pie-fb"></div></div>
+    <div class="o-card"><div class="o-head"><h2>Where it was sent from</h2></div><div class="o-hbars" id="fb-pages"></div></div>
+  </section>
+
   <!-- AI managers -->
   <section class="o-page" data-page="ai" hidden>
     <div class="o-card o-wide">
@@ -121,11 +181,65 @@
       <div class="o-kpis o-kpis-in" id="ai-kpis"></div>
       <p class="o-note">They sign in at their own times of day, play league and quick matches, train, buy and sell, chat in the Lounge and post after wins, with pauses like a person. They are left out of every other number on this page.</p>
     </div>
+    <div class="o-card o-wide">
+      <div class="o-head"><h2>AI difficulty</h2><span class="o-note" id="dial-when"></span></div>
+      <p class="o-lede" id="dial-say"></p>
+      <div class="o-dial"><span class="v" id="dial-v">100%</span><input type="range" id="dial-in" min="40" max="100" step="5" value="100" aria-label="AI difficulty"><button class="o-btn" id="dial-save" type="button">Save</button></div>
+      <div class="o-dial-ends"><span>40% · much easier</span><span>100% · full strength</span></div>
+      <p class="o-note">Lowers every AI side (quick matches, AI fixtures, play modes) by up to 12 levels, makes AI managers' squads play below their stats, and slows their in-match reading of your tactics. Real managers are never touched.</p>
+    </div>
     <div class="o-card o-wide"><div class="o-head"><h2>The ten managers</h2></div><div class="o-scroll"><table class="o-table" id="ai-table"></table></div></div>
     <div class="o-card o-wide"><div class="o-head"><h2>What they are doing</h2><span class="o-note" id="ai-upd"></span></div><ul class="o-feed" id="ai-feed"></ul></div>
   </section>
 
   <!-- Bots & jobs -->
+  <section class="o-page" data-page="inflation" hidden>
+    <div class="o-card o-wide o-heat">
+      <div class="o-head"><h2>Inflation thermostat</h2><span class="o-pill" id="inf-status"></span></div>
+      <p class="o-lede" id="inf-say"></p>
+      <div class="o-heatbar" id="inf-gauge" role="img"></div>
+      <div class="o-auto"><span id="inf-auto-text"></span><button type="button" class="o-btn" id="inf-auto"></button></div>
+    </div>
+    <div class="o-kpis" id="inf-kpis"></div>
+    <div class="o-card o-wide">
+      <div class="o-head"><h2>The levers it moves</h2><span class="o-note">One small step a day at most, never back and forth</span></div>
+      <div class="o-levers" id="inf-levers"></div>
+    </div>
+    <div class="o-card o-wide">
+      <div class="o-head"><h2>MW per active manager</h2><span class="o-note">Target: about +2% a week</span></div>
+      <div class="chart" id="ch-inf-per"></div>
+    </div>
+    <div class="o-card">
+      <div class="o-head"><h2>Player prices, weekly change</h2></div>
+      <div class="chart o-chart-s" id="ch-inf-price"></div>
+      <p class="o-note">Same-quality players (rarity and OVR band) this week against last week. Target: 0 to +2%.</p>
+    </div>
+    <div class="o-card">
+      <div class="o-head"><h2>MW printed, last 7 days</h2></div>
+      <div class="o-flows" id="inf-faucets"></div>
+    </div>
+    <div class="o-card">
+      <div class="o-head"><h2>MW destroyed, last 7 days</h2></div>
+      <div class="o-flows" id="inf-sinks"></div>
+    </div>
+    <div class="o-card o-wide">
+      <div class="o-head"><h2>What it decided</h2></div>
+      <ol class="o-log" id="inf-history"></ol>
+      <details class="o-how"><summary>How it works</summary>
+        <p>Fourside's MW is run like a small country's money. Every night at 12:05 AM the thermostat measures three things: how much MW each active manager holds (the money supply), what managers pay each other for players of the same quality (the price index), and how much MW was printed (rewards, prizes) against how much was destroyed (fees, tax, shop).</p>
+        <p>It aims for MW per manager growing about 2% a week and player prices flat (0 to 2% a week). It reacts to how far off things are now and to how long they have been off, ignores small noise, moves at most one lever one step a day, and never flips a lever back within two days.</p>
+        <p>To keep bought MW worth the same, it cools the game by paying slightly smaller rewards and raising the transfer tax first. Luxury shop prices move only after six hot days in a row, and drift back to normal once things are calm. MW bundle prices and essentials never change.</p>
+      </details>
+    </div>
+  </section>
+  <section class="o-page" data-page="logs" hidden>
+    <div class="o-card o-wide">
+      <div class="o-head"><h2>Every bot, as it works</h2><span class="o-note" id="log-upd"></span></div>
+      <p class="o-note" style="margin:0 0 12px">What the autonomous bots did, newest first: the balance bot (each new player and why it made him), AI managers, the referee and moderation bots, the market and economy bots, and every timed job. Updates every 20 s.</p>
+      <div class="o-logfilter" id="log-filter" role="group" aria-label="Show"></div>
+      <ol class="o-log" id="log-list"></ol>
+    </div>
+  </section>
   <section class="o-page" data-page="bots" hidden>
     <div class="o-card">
       <div class="o-head"><h2>Announce to everyone online</h2></div>

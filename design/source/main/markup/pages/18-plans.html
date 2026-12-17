@@ -1,5 +1,5 @@
 <sc-if value="{{isPlans}}" hint-placeholder-val="{{ false }}">
-<div style="max-width: 1280px; margin: 0 auto; padding: 30px 28px 60px; display: flex; flex-direction: column; gap: 26px; animation: pagein .4s ease both">
+<div style="max-width: 1280px; width: 100%; min-width: 0; box-sizing: border-box; margin: 0 auto; padding: 30px 28px 60px; display: flex; flex-direction: column; gap: 26px; animation: pagein .4s ease both">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px"><div><p class="lbl">Plans and prices</p><h1 style="margin: 4px 0 0; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 34px">Play free. Go further with a plan.</h1><p style="margin: 6px 0 0; font-size: 15px; color: #A7B0C2; max-width: 640px">Every match, mode and competition is free. Plans add more scouting, deeper customisation, auctions and monthly Metaworks. You're on <strong style="color: #F1E6CF; font-weight: 500">{{planName}}</strong>.</p></div><span style="font-size: 13px; color: #A7B0C2">Cancel any time · paid in naira by card, bank or USSD</span></div>
 <div class="stag" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px">
 <sc-for list="{{planCards}}" as="c" hint-placeholder-count="4">
@@ -14,7 +14,7 @@
 </sc-for>
 </div>
 <sc-if value="{{plansMsg}}" hint-placeholder-val="{{ false }}"><p style="margin: -10px 0 0; font-size: 14px; color: #F1E6CF">{{plansMsg}} {{plansTail}}</p></sc-if>
-<div class="card" style="padding: 0; overflow-x: auto">
+<div class="card" style="padding: 0; overflow-x: auto; min-width: 0; max-width: 100%">
 <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 720px">
 <thead><tr style="text-align: left; color: #A7B0C2; font-size: 12px; letter-spacing: .06em; text-transform: uppercase"><th style="padding: 16px 20px; font-weight: 500">What you get</th><th style="padding: 16px 12px; font-weight: 500">Free</th><th style="padding: 16px 12px; font-weight: 500">Club</th><th style="padding: 16px 12px; font-weight: 500; color: #F1E6CF">Pro</th><th style="padding: 16px 12px; font-weight: 500">Legend</th></tr></thead>
 <tbody><sc-for list="{{planRows}}" as="r" hint-placeholder-count="10"><tr style="border-top: 1px solid rgba(255,255,255,.07)"><td style="padding: 12px 20px">{{r.k}}</td><td style="padding: 12px; color: #A7B0C2">{{r.a}}</td><td style="padding: 12px">{{r.b}}</td><td style="padding: 12px; background: rgba(241,230,207,.04)">{{r.c}}</td><td style="padding: 12px">{{r.d}}</td></tr></sc-for></tbody>

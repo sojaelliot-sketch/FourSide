@@ -4,13 +4,13 @@
 const { GameError } = require('@volta/db');
 const { addCoinsTx } = require('@volta/db/src/coins');
 const { newId } = require('@volta/db/src/ids');
-const { clubLife: L, players: P, community: K, moderation, time } = require('@volta/game-core');
+const { clubLife: L, players: P, community: K, moderation, time, club: C } = require('@volta/game-core');
 
 const fail = (reason, code = 'not_allowed') => { throw new GameError(code, reason); };
 const DAY = 86_400_000;
 const fmt = (n) => Number(n).toLocaleString('en');
 
-function createClubLifeService({ db, act, now = () => Date.now() }) {
+function createClubLifeService({ db, act, roster = null, now = () => Date.now() }) {
   const today = () => time.lagosDay(now());
   const iso = (t = now()) => new Date(t).toISOString();
   const note = (tx, club, n) => club && club.accountId && db.notifications.addTx(tx, club.accountId, n);
@@ -55,12 +55,80 @@ function createClubLifeService({ db, act, now = () => Date.now() }) {
 
   // ─── loans ───
   const openLoans = (tx, clubId) => tx.find('loans', (l) => (l.borrowerId === clubId || l.lenderId === clubId) && ['offered', 'active', 'overdue'].includes(l.status));
-  const bankBorrow = (account, { amount }, key) => act(account, key, (tx, club) => {
+  // ─── collateral (loans over 1,000) ───
+  const CO = L.COLLATERAL;
+  const stadiumPledged = (tx, clubId) => !!tx.findOne('loans', (l) => l.borrowerId === clubId && ['offered', 'active', 'overdue'].includes(l.status) && l.collateral && l.collateral.stadium);
+  const stadiumWorth = (c) => { const t = (c.ground && c.ground.tier) || 0; return t ? Math.round(((C.tiers[t] || {}).cost || 0) * CO.STADIUM_SHARE) : 0; };
+  const playerWorth = (p) => Math.round(P.value(p) * CO.PLAYER_SHARE);
+  function collateralOptions(tx, c) {
+    const t = (c.ground && c.ground.tier) || 0;
+    return {
+      over: CO.OVER, graceDays: CO.GRACE_DAYS,
+      stadium: t && !stadiumPledged(tx, c.id) ? { name: (c.ground && c.ground.name) || (C.tiers[t] || {}).name, tier: t, value: stadiumWorth(c) } : null,
+      players: tx.find('players', (p) => p.clubId === c.id && !p.academy && !p.lock).map((p) => ({ id: p.id, name: p.nickname || p.name, pos: p.pos, ovr: P.ovr(p), value: playerWorth(p) })).sort((a, b) => b.value - a.value),
+    };
+  }
+  /** Lock what the borrower pledges for a loan of `owed`; fails unless it covers it. */
+  function pledgeTx(tx, c, body, owed, loanId) {
+    const want = body && typeof body === 'object' ? body : {};
+    const ids = [...new Set((Array.isArray(want.players) ? want.players : []).map(String))].slice(0, 6);
+    let total = 0;
+    const players = [];
+    for (const id of ids) {
+      const p = tx.get('players', id);
+      if (!p || p.clubId !== c.id || p.academy) fail('Pick your own first-team players.');
+      if (p.lock) fail(`${p.nickname || p.name} is in another deal.`);
+      players.push({ id: p.id, name: p.nickname || p.name, value: playerWorth(p) }); total += playerWorth(p);
+    }
+    let stadium = false, stadiumValue = 0;
+    if (want.stadium) {
+      if (!stadiumWorth(c)) fail('Your Sunday Pitch can\'t be pledged. Build a stadium first.');
+      if (stadiumPledged(tx, c.id)) fail('Your stadium is already pledged on another loan.');
+      stadium = true; stadiumValue = stadiumWorth(c); total += stadiumValue;
+    }
+    if (!stadium && !players.length) fail(`Loans over ${fmt(CO.OVER)} MW need collateral: pledge players or your stadium.`, 'collateral');
+    if (total < owed) fail(`Your collateral is worth ${fmt(total)} MW. Pledge at least ${fmt(owed)} MW (what you'd owe).`, 'collateral');
+    for (const p of players) tx.update('players', p.id, { lock: { kind: 'loan', id: loanId } });
+    return { stadium, stadiumValue, players, total };
+  }
+  function releaseTx(tx, l) {
+    for (const x of (l.collateral && l.collateral.players) || []) { const p = tx.get('players', x.id); if (p && p.lock && p.lock.kind === 'loan' && p.lock.id === l.id) tx.update('players', p.id, { lock: null }); }
+  }
+  /** Unpaid past the grace days: ALL the collateral is sold and the lender keeps every coin of the sale, even past the debt
+   *  (Dogara). Players are sold at their full value into the free-agent pool; a pledged stadium drops a tier, sold at what it counts for. */
+  function seizeTx(tx, l) {
+    const c = tx.get('clubs', l.borrowerId), lender = l.lenderId ? tx.get('clubs', l.lenderId) : null;
+    let got = 0;
+    const taken = [];
+    for (const x of (l.collateral && l.collateral.players) || []) {
+      const p = tx.get('players', x.id);
+      if (!p || p.clubId !== c.id) continue;
+      const price = P.value(p);
+      if (roster) roster.moveTx(tx, p.id, null, { via: 'seized', price });
+      else tx.update('players', p.id, { clubId: null, lock: null });
+      got += price; taken.push(x.name);
+    }
+    if (l.collateral && l.collateral.stadium && c.ground && c.ground.tier > 0) {
+      const v = stadiumWorth(c);
+      tx.update('clubs', c.id, { ground: { ...c.ground, tier: c.ground.tier - 1 } });
+      got += v; taken.push('a stadium tier');
+    }
+    if (lender && got) addCoinsTx(tx, lender.id, got, 'loan:seized', { refType: 'loan', refId: l.id });
+    tx.update('loans', l.id, { paid: l.owed, status: 'seized', seizedAt: iso(), seized: taken, soldFor: got });
+    const sold = `${taken.join(', ')} ${taken.length > 1 ? 'were' : 'was'} sold for ${fmt(got)} MW`;
+    note(tx, c, { kind: 'club', title: 'Your collateral was sold', body: `You didn't pay back your loan, so ${sold}. ${lender ? lender.name : 'The Fourside Bank'} keeps all of it.`, link: '/club/finances' });
+    if (lender) note(tx, lender, { kind: 'club', title: `${c.name}'s collateral was sold`, body: `They didn't pay you back: ${sold}, and it's all yours.`, link: '/club/finances' });
+  }
+
+  const bankBorrow = (account, { amount, collateral }, key) => act(account, key, (tx, club) => {
     if (tx.findOne('loans', (l) => l.borrowerId === club.id && !l.lenderId && ['active', 'overdue'].includes(l.status))) fail('Pay back your bank loan first.');
-    const lim = L.bankLimit(squadValue(tx, club));
-    const n = amountOf(amount, 100, lim);
+    // without collateral: up to 1,000 (and 30% of your squad value); with collateral that covers it: up to the bank's maximum
+    const lim = Math.min(CO.OVER, L.bankLimit(squadValue(tx, club)));
+    const n = amountOf(amount, 100, Number(amount) > CO.OVER ? L.BANK.MAX : lim);
     const owed = L.bankOwed(n);
-    const l = tx.insert('loans', newId(), { borrowerId: club.id, lenderId: null, amount: n, owed, paid: 0, pct: L.BANK.FEE_PCT, status: 'active', startedAt: iso(), dueAt: iso(now() + L.BANK.DAYS * DAY) });
+    const id = newId();
+    const pledge = n > CO.OVER ? pledgeTx(tx, club, collateral, owed, id) : null;
+    const l = tx.insert('loans', id, { borrowerId: club.id, lenderId: null, amount: n, owed, paid: 0, pct: L.BANK.FEE_PCT, status: 'active', startedAt: iso(), dueAt: iso(now() + L.BANK.DAYS * DAY), ...(pledge ? { collateral: pledge } : {}) });
     addCoinsTx(tx, club.id, n, 'loan:bank', { refType: 'loan', refId: l.id });
     return { loanId: l.id, amount: n, owed, dueAt: l.dueAt };
   });
@@ -78,14 +146,16 @@ function createClubLifeService({ db, act, now = () => Date.now() }) {
     note(tx, them, { kind: 'club', title: `${club.name} offers you a loan`, body: `${fmt(n)} MW, pay back ${fmt(l.owed)} MW within ${dd} days.`, link: '/club/finances' });
     return { loanId: l.id };
   });
-  const answer = (account, { loanId, accept }, key) => act(account, key, (tx, club) => {
+  const answer = (account, { loanId, accept, collateral }, key) => act(account, key, (tx, club) => {
     const l = tx.get('loans', String(loanId || ''));
     if (!l || l.borrowerId !== club.id || l.status !== 'offered') fail('That offer is gone.', 'not_found');
     const lender = tx.get('clubs', l.lenderId);
     if (!accept || Date.parse(l.expiresAt) < now()) { tx.update('loans', l.id, { status: 'declined' }); note(tx, lender, { kind: 'club', title: `${club.name} said no to your loan`, body: null, link: '/club/finances' }); return { declined: true }; }
+    if (lender.coins < l.amount) fail(`${lender.name} doesn't have the coins for this loan any more.`);
+    const pledge = l.amount > CO.OVER ? pledgeTx(tx, club, collateral, l.owed, l.id) : null;
     addCoinsTx(tx, lender.id, -l.amount, 'loan:lent', { refType: 'loan', refId: l.id });
     addCoinsTx(tx, club.id, l.amount, 'loan:friend', { refType: 'loan', refId: l.id });
-    tx.update('loans', l.id, { status: 'active', startedAt: iso(), dueAt: iso(now() + l.days * DAY) });
+    tx.update('loans', l.id, { status: 'active', startedAt: iso(), dueAt: iso(now() + l.days * DAY), ...(pledge ? { collateral: pledge } : {}) });
     note(tx, lender, { kind: 'club', title: `${club.name} took your loan`, body: `They owe you ${fmt(l.owed)} MW.`, link: '/club/finances' });
     return { accepted: true };
   });
@@ -94,6 +164,7 @@ function createClubLifeService({ db, act, now = () => Date.now() }) {
     if (l.lenderId) addCoinsTx(tx, l.lenderId, n, 'loan:repaid', { refType: 'loan', refId: l.id });
     const paid = l.paid + n, done = paid >= l.owed;
     tx.update('loans', l.id, { paid, status: done ? 'paid' : l.status, ...(done ? { paidAt: iso() } : {}) });
+    if (done) releaseTx(tx, l);
     return done;
   }
   const repay = (account, { loanId, amount }, key) => act(account, key, (tx, club) => {
@@ -116,6 +187,7 @@ function createClubLifeService({ db, act, now = () => Date.now() }) {
         if (fresh.status !== 'paid' && fresh.status !== 'overdue') { tx.update('loans', l.id, { status: 'overdue' }); note(tx, c, { kind: 'club', title: 'A loan is overdue', body: `You still owe ${fmt(fresh.owed - fresh.paid)} MW. It's taken from your coins each day until paid.`, link: '/club/finances' }); }
         n++;
       }
+      for (const l of tx.find('loans', (x) => x.status === 'overdue' && x.collateral && !x.seizedAt && Date.parse(x.dueAt) + CO.GRACE_DAYS * DAY <= now())) seizeTx(tx, l);
       for (const l of tx.find('loans', (x) => x.status === 'offered' && Date.parse(x.expiresAt) < now())) tx.update('loans', l.id, { status: 'expired' });
       return { loans: n };
     });
@@ -154,7 +226,7 @@ function createClubLifeService({ db, act, now = () => Date.now() }) {
     if (r.fresh.length) tx.update('clubs', club.id, { achievements: paid });
     return L.achievements(factsTx(tx, tx.get('clubs', club.id)), paid).list;
   }
-  const loanOut = (tx, l, me) => ({ id: l.id, mine: l.borrowerId === me ? 'borrowed' : 'lent', who: l.lenderId ? nameOf(tx, l.lenderId === me ? l.borrowerId : l.lenderId) : 'Fourside Bank', amount: l.amount, owed: l.owed, paid: l.paid, left: l.owed - l.paid, pct: l.pct, days: l.days || L.BANK.DAYS, status: l.status, dueAt: l.dueAt || null, expiresAt: l.expiresAt || null });
+  const loanOut = (tx, l, me) => ({ id: l.id, mine: l.borrowerId === me ? 'borrowed' : 'lent', who: l.lenderId ? nameOf(tx, l.lenderId === me ? l.borrowerId : l.lenderId) : 'Fourside Bank', amount: l.amount, owed: l.owed, paid: l.paid, left: l.owed - l.paid, pct: l.pct, days: l.days || L.BANK.DAYS, status: l.status, dueAt: l.dueAt || null, expiresAt: l.expiresAt || null, needsCollateral: l.amount > CO.OVER, collateral: l.collateral ? { stadium: !!l.collateral.stadium, players: l.collateral.players.map((x) => x.name), total: l.collateral.total } : null, seized: l.seized || null });
   const view = (account) => act(account, null, (tx, club) => {
     const list = payAchievementsTx(tx, club);
     const c = tx.get('clubs', club.id);
@@ -166,7 +238,7 @@ function createClubLifeService({ db, act, now = () => Date.now() }) {
     const next = list.filter((a) => !a.done).sort((a, b) => b.progress / b.target - a.progress / a.target)[0] || null;
     return {
       savings: { amount: sv.amount, earned: sv.earned, todayInterest: L.interestFor(sv.amount), rules: L.SAVINGS },
-      bank: { limit: L.bankLimit(squadValue(tx, c)), feePct: L.BANK.FEE_PCT, days: L.BANK.DAYS }, friendLoan: L.FRIEND_LOAN,
+      bank: { limit: Math.min(CO.OVER, L.bankLimit(squadValue(tx, c))), max: L.BANK.MAX, feePct: L.BANK.FEE_PCT, days: L.BANK.DAYS }, friendLoan: L.FRIEND_LOAN, collateral: collateralOptions(tx, c),
       loans, owe: loans.filter((l) => l.mine === 'borrowed' && ['active', 'overdue'].includes(l.status)).reduce((s, l) => s + l.left, 0),
       chant: c.chant || null,
       achievements: { list, done, total: list.length, next },

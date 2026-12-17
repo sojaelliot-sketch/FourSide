@@ -17,6 +17,7 @@ const SLIDERS = tactics.sliders.map((s) => s[0]);
 const FORMATION = Object.fromEntries(tactics.formations.map((f) => [f.key, f]));
 const APPROACH = Object.fromEntries(tactics.approaches.map((a) => [a.key, a]));
 const STYLE = Object.fromEntries(tactics.styles.map((s) => [s.key, s]));
+const INSTR = Object.fromEntries((tactics.instructions || []).map((i) => [i.key, i]));
 const ownsTactic = (club, kind, key) => { const it = { formation: FORMATION, approach: APPROACH, style: STYLE }[kind][key]; return !!it && (it.price === 0 || (club.owned || {})[kind + ':' + key]); };
 
 function defaultPlan(name = 'A') { return { name, formation: '1-1-1', approach: 'balanced', style: 'press', sliders: { ...tactics.baseSliders } }; }
@@ -24,7 +25,7 @@ function defaultPlan(name = 'A') { return { name, formation: '1-1-1', approach: 
 /** A game plan the club may use. Returns { ok, plan } (cleaned) or { ok:false, reason }. */
 function checkPlan(club, slot, plan, tried = []) {
   if (!['A', 'B', 'C'].includes(slot)) return no('Plans are A, B or C.');
-  if (slot === 'C') { const c = plans.canUse(club, 'planC', tried); if (!c.ok) return no('Plan C: ' + c.reason); }
+  if (slot === 'C') { const c = plans.canUse(club, 'planC', tried); if (!c.ok) return no('Plan C comes with the Club plan and above. You have had your free try: Plans A and B are yours to change any time.'); }
   if (!plan || typeof plan !== 'object') return no('Send the plan.');
   if (!FORMATION[plan.formation]) return no('No such formation.');
   if (!APPROACH[plan.approach]) return no('No such approach.');
@@ -39,7 +40,19 @@ function checkPlan(club, slot, plan, tried = []) {
     if (!Array.isArray(sp) || sp.length !== 3 || !sp.every((d) => Array.isArray(d) && ['DEF', 'MID', 'FWD'].includes(d[0]) && [d[1], d[2]].every((v) => Number.isFinite(v) && v >= 0 && v <= 100))) return no('That shape is not right: three outfield spots.');
     shape = sp.map(([r, x, y]) => [r, Math.round(x), Math.round(y)]);
   }
-  return ok({ plan: { name: slot, formation: plan.formation, approach: plan.approach, style: plan.style, sliders, ...(shape ? { shape } : {}) } });
+  // Optional: advanced instructions (how many depends on the plan) and your own name for the plan.
+  let instr = [];
+  if (plan.instr != null) {
+    if (!Array.isArray(plan.instr) || !plan.instr.every((k) => INSTR[k])) return no('That instruction does not exist.');
+    instr = [...new Set(plan.instr)];
+    const max = plans.limit(club, 'instructions');
+    if (instr.length > max) return no(`Your plan allows ${max} instructions. Upgrade for more.`);
+    const clash = tactics.instructionClash.find(([a, b]) => instr.includes(a) && instr.includes(b));
+    if (clash) return no(`${INSTR[clash[0]].name} and ${INSTR[clash[1]].name} can't go together.`);
+  }
+  let title = null;
+  if (plan.title != null && String(plan.title).trim()) { title = String(plan.title).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24); }
+  return ok({ plan: { name: slot, formation: plan.formation, approach: plan.approach, style: plan.style, sliders, ...(shape ? { shape } : {}), ...(instr.length ? { instr } : {}), ...(title ? { title } : {}) } });
 }
 
 /**
@@ -69,7 +82,9 @@ function checkLineup(lineup, players, now = Date.now(), { saving = false } = {})
     return no(`${p.name} is ${unfit}.`);
   }
   const captain = lineup.captain && [lineup.gk, ...lineup.outfield].includes(lineup.captain) ? lineup.captain : lineup.outfield[0];
-  return ok({ lineup: { gk: lineup.gk, outfield: [...lineup.outfield], bench, captain } });
+  // set-piece takers (phase 9): one of the three outfield starters, or none (the engine picks the best)
+  const taker = (id) => (id && lineup.outfield.includes(id) ? id : null);
+  return ok({ lineup: { gk: lineup.gk, outfield: [...lineup.outfield], bench, captain, pkTaker: taker(lineup.pkTaker), fkTaker: taker(lineup.fkTaker) } });
 }
 
 /** Best available lineup from a squad (used for new clubs and when the saved one has an injured player). */
@@ -89,26 +104,30 @@ function autoLineup(players, now = Date.now()) {
  * the captain and PlayStyles counted in, the number to compare two teams by.
  * slots = the formation's lines for the 3 outfield spots (['DEF','MID','FWD']); without it, position fit is skipped.
  */
-function teamRating(lineup, players, now = Date.now(), slots = []) {
+function teamRating(lineup, players, now = Date.now(), slots = [], bonds = null) {
   const byId = new Map(players.map((p) => [p.id, p]));
   const on = [lineup.gk, ...lineup.outfield].map((id) => byId.get(id)).filter(Boolean);
   if (!on.length) return { ovr: 0, chemistry: 0, captain: null, strength: 0 };
-  const avg = on.reduce((t, p) => t + P.matchDayOvr({ ...p, captain: p.id === lineup.captain }, now), 0) / on.length;
-  const chemistry = PS.chemistry(lineup, players, slots, now).value;
+  // slots[i] = the role of outfield slot i: a player out of position counts below his OVR (P.posFit)
+  const avg = on.reduce((t, p, i) => t + P.matchDayOvr({ ...p, captain: p.id === lineup.captain }, now) * (i ? P.posFit(p.pos, slots[i - 1]) : 1), 0) / on.length;
+  const ch = PS.chemistry(lineup, players, slots, now, bonds), chemistry = ch.value;
   const cap = byId.get(lineup.captain);
   const leadership = PS.leadership(cap);
   const styles = on.reduce((t, p) => t + (p.playstyles || []).reduce((u, k) => u + (PS.isPlus(k) ? 1.7 : 1), 0), 0);
   const strength = Math.round(avg * PS.chemMult(chemistry) * (1 + leadership * 0.02) + styles * 0.4);
-  return { ovr: Math.round(avg), chemistry, captain: cap ? { id: cap.id, name: cap.name, leadership } : null, strength };
+  return { ovr: Math.round(avg), chemistry, understanding: ch.understanding || 0, captain: cap ? { id: cap.id, name: cap.name, leadership } : null, strength };
 }
 
 // ─── training (bot utils/training.js) ───────────────────────────────────────
 const TRAIN = { PER_DAY_FALLBACK: 3, TIRE: 6, MIN_CONDITION: 25 };
 
+const costLever = () => (require('./economyMeter').levers().costPct || 100) / 100;   // the thermostat's club-cost lever
+const academyCost = (lvl) => (ACADEMY.COST[lvl] ? Math.round((ACADEMY.COST[lvl] * costLever()) / 50) * 50 : null);
+const scoutCost = () => Math.round((ACADEMY.SCOUT_COST * costLever()) / 5) * 5;
 function trainCost(p, stat, elite) {
   const base = elite ? B.TRAINING.ELITE_COST : B.TRAINING.BASE_COST;
   const v = Number(p.stats[stat]) || 60;
-  return Math.round((base * (1 + ((p.level || 1) - 1) * B.TRAINING.LEVEL_SCALE) * (1 + Math.max(0, v - 70) / 40)) / 5) * 5;
+  return Math.round((base * (1 + ((p.level || 1) - 1) * B.TRAINING.LEVEL_SCALE) * (1 + Math.max(0, v - 70) / 40) * costLever()) / 5) * 5;
 }
 
 /** The stat that adds the most OVR right now (null if he's maxed out). */
@@ -118,6 +137,34 @@ function smartStat(p) {
   let best = null, score = 0;
   for (const k of P.statKeys(p)) { const room = cap - (p.stats[k] || 0); if (room <= 0) continue; const s = w[k] * Math.min(room, 4) * (1 + room / 40); if (s > score) { score = s; best = k; } }
   return best;
+}
+
+/**
+ * Research before training (AI managers, Dogara: "players research what they lack and train"):
+ * read the last matches, find the biggest weakness on the pitch, then pick the starter who can
+ * grow most in the stat that fixes it. recent: [{ mine: {goals, shots, sot, xg, drib, dribOk, possPct},
+ * theirs: {...} }]. Returns { playerId, stat, why } or null.
+ */
+function research(recent, players, starterIds) {
+  if (!recent.length) return null;
+  const avg = (f) => recent.reduce((a, r) => a + (f(r) || 0), 0) / recent.length;
+  const gf = avg((r) => r.mine.goals), xgf = avg((r) => r.mine.xg), sh = avg((r) => r.mine.shots), ga = avg((r) => r.theirs.goals), sota = avg((r) => r.theirs.sot), sha = avg((r) => r.theirs.shots);
+  const dr = avg((r) => r.mine.drib), dok = avg((r) => r.mine.dribOk), poss = avg((r) => r.mine.possPct || 50);
+  const needs = [
+    { k: 'finish', sev: xgf > 0.5 ? (xgf - gf) / xgf : 0, roles: ['FWD', 'MID'], stat: 'shooting', why: `we score ${gf.toFixed(1)} from ${xgf.toFixed(1)} xG a game` },
+    { k: 'create', sev: sh < 8 ? (8 - sh) / 8 : 0, roles: ['MID', 'FWD'], stat: 'skill', why: `we only get ${sh.toFixed(1)} shots a game` },
+    { k: 'dribble', sev: dr >= 3 && dok / dr < 0.5 ? 0.5 - dok / dr : 0, roles: ['FWD', 'MID'], stat: 'skill', why: `we win ${Math.round((dok / Math.max(1, dr)) * 100)}% of our dribbles` },
+    { k: 'defend', sev: ga > 1.2 ? (ga - 1.2) / 2 + (sha > 10 ? 0.1 : 0) : 0, roles: ['DEF'], stat: 'composure', why: `we concede ${ga.toFixed(1)} a game from ${sha.toFixed(1)} shots` },
+    { k: 'keeper', sev: sota >= 2 && ga / sota > 0.33 ? ga / sota - 0.33 : 0, roles: ['GK'], stat: 'reflex', why: `${Math.round((ga / Math.max(1, sota)) * 100)}% of shots on target go in` },
+    { k: 'ball', sev: poss < 45 ? (45 - poss) / 30 : 0, roles: ['MID', 'DEF'], stat: 'stamina', why: `we have only ${Math.round(poss)}% of the ball` },
+  ].filter((n) => n.sev > 0.05).sort((a, b) => b.sev - a.sev);
+  const starters = players.filter((p) => starterIds.includes(p.id));
+  for (const n of needs) {
+    const pick = starters.filter((p) => n.roles.includes(p.role === 'goalkeeper' ? 'GK' : p.pos || 'MID') && P.statKeys(p).includes(n.stat) && (p.stats[n.stat] || 0) < P.ceiling(p))
+      .sort((a, b) => (P.ceiling(b) - (b.stats[n.stat] || 0)) - (P.ceiling(a) - (a.stats[n.stat] || 0)))[0];
+    if (pick) return { playerId: pick.id, stat: n.stat, need: n.k, why: n.why };
+  }
+  return null;
 }
 
 /**
@@ -213,7 +260,7 @@ function stadiumUpgrade(club) {
   const tier = (club.ground && club.ground.tier) || 0;
   const next = stadium.tiers[tier + 1];
   if (!next) return no('Your ground is already the biggest there is.');
-  return ok({ tier: tier + 1, cost: next.cost, name: next.name, capacity: next.capacity });
+  return ok({ tier: tier + 1, cost: Math.round((next.cost * costLever()) / 50) * 50, name: next.name, capacity: next.capacity });
 }
 function canBuyDeco(club, key) {
   const d = DECO[key];
@@ -325,16 +372,27 @@ function trackMission(state, event, amount = 1) {
   return { state: s, paid, bonus };
 }
 
+// ─── wages (phase 9) ────────────────────────────────────────────────────────
+// Contracts carry a weekly wage. Every 7 days the club pays its wage bill, but never more than 30% of
+// what it earned in matches, rewards and prizes that week, and never more than it has: wages drain
+// MW from the game (a sink that keeps prices steady) without ever bankrupting anyone.
+const WAGES = { CAP_SHARE: 0.3, EARN: /^(match_reward|mode:|match|daily|hustle|spin|mission|cup:prize|tourn:prize|tourn:pool|season:|potm|award)/ };
+function wageBill(players, earned7, coins = Infinity) {
+  const full = players.reduce((s, p) => s + ((p.contract && p.contract.wage) || 0), 0);
+  const cap = Math.floor(Math.max(0, earned7) * WAGES.CAP_SHARE);
+  return { full, cap, due: Math.max(0, Math.min(full, cap, Math.floor(coins))) };
+}
+
 // ─── shop ───────────────────────────────────────────────────────────────────
 const SHOP = Object.fromEntries(shop.items.map((i) => [i.k, i]));
 
-module.exports = {
-  SLIDERS, FORMATION, APPROACH, STYLE, ownsTactic, defaultPlan, checkPlan, checkLineup, autoLineup, teamRating,
+module.exports = { research, academyCost, scoutCost,
+  SLIDERS, FORMATION, APPROACH, STYLE, INSTR, ownsTactic, defaultPlan, checkPlan, checkLineup, autoLineup, teamRating,
   TRAIN, trainCost, smartStat, train, SURGERY_PER_DAY,
   ACADEMY, academySlots, prospect, growProspect,
   renew, TALKS, talk,
   DECO, stadiumUpgrade, canBuyDeco, upkeepOf, tiers: stadium.tiers, pitchPatterns: stadium.pitchPatterns,
   K_PATTERNS, B_SHAPES, B_PATTERNS, B_EMBLEMS, checkKit, checkBadge,
   MISSIONS, MISSION_BONUS, missionsFor, trackMission, seeded,
-  SHOP,
+  SHOP, WAGES, wageBill,
 };

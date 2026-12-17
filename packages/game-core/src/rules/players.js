@@ -3,10 +3,10 @@
 const B = require('./bot');
 const NAMES = require('../data/names.json');
 
-const OUT = ['pace', 'skill', 'shooting', 'stamina', 'composure'];
+const OUT = ['pace', 'skill', 'shooting', 'passing', 'stamina', 'composure'];
 const GK = ['reflex', 'positioning', 'anticipation', 'strength', 'composure'];
 const WEIGHTS = {
-  outfield: { shooting: 0.26, skill: 0.24, pace: 0.22, composure: 0.16, stamina: 0.12 },
+  outfield: { shooting: 0.23, skill: 0.20, pace: 0.19, passing: 0.15, composure: 0.12, stamina: 0.11 },
   goalkeeper: { reflex: 0.30, positioning: 0.25, anticipation: 0.20, composure: 0.13, strength: 0.12 },
 };
 const RARITY_OVR_BONUS = { Legendary: 8, Elite: 5, Rare: 2, Common: 0 };
@@ -25,7 +25,28 @@ const int = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
 const pick = (rng, xs) => xs[Math.floor(rng() * xs.length)];
 function weighted(rng, w) { const t = Object.values(w).reduce((a, b) => a + b, 0); let r = rng() * t; for (const [k, v] of Object.entries(w)) { r -= v; if (r < 0) return k; } return Object.keys(w)[0]; }
 
+/**
+ * Passing (Dogara, phase 10: "add passing to the stats and make it matter"): players made before it existed
+ * get one from their game: skill and composure, his line (midfielders pass best), his passing PlayStyles,
+ * and a small fixed nudge from his id so two similar players still differ. Never changes once set.
+ */
+const PASS_PS = { keypass: 5, laser: 6, onetwo: 4, switch: 3, whip: 2, outside: 2, teamplayer: 3, selfish: -4 };
+function passingFor(p) {
+  const s = p.stats || {};
+  const base = (Number(s.skill) || 55) * 0.5 + (Number(s.composure) || 55) * 0.3 + ((Number(s.pace) || 55) + (Number(s.stamina) || 55)) * 0.1;
+  const line = { MID: 4, DEF: -1, FWD: -3 }[p.pos] || 0;
+  const ps = [...(p.playstyles || []), ...(p.traits || [])].reduce((t, k) => t + (PASS_PS[String(k).replace(/\+$/, '')] || 0) * (/\+$/.test(k) ? 1.5 : 1), 0);
+  let h = 0; for (const ch of String(p.rosterId || p.id || p.name || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return clamp(Math.round(base + line + ps + ((h % 9) - 4)), 20, 99);
+}
+/** The player with a passing stat (outfield only). Returns the same object when nothing was missing. */
+function withPassing(p) {
+  if (!p || !p.stats || isKeeper(p) || p.stats.passing != null) return p;
+  return { ...p, stats: { ...p.stats, passing: passingFor(p) } };
+}
+
 function ovr(p) {
+  p = withPassing(p);
   const s = p.stats || {};
   let t = 0, tw = 0;
   for (const [k, w] of Object.entries(WEIGHTS[isKeeper(p) ? 'goalkeeper' : 'outfield'])) { const v = Number(s[k]); if (v > 0) { t += v * w; tw += w; } }
@@ -36,10 +57,11 @@ function ovr(p) {
 
 function value(p) {
   const curve = VALUE_CURVE[p.rarity] || VALUE_CURVE.Common;
-  const avg = statKeys(p).reduce((t, k) => t + (Number(p.stats[k]) || 0), 0) / 5;
+  const keys = statKeys(p), st = withPassing(p).stats;
+  const avg = keys.reduce((t, k) => t + (Number(st[k]) || 0), 0) / keys.length;
   const v = curve.base * Math.pow(1.08, avg - curve.mid) * (1 + (Math.max(1, p.level || 1) - 1) * 0.08)
     * (p.form === 'Hot' ? 1.1 : p.form === 'Cold' ? 0.9 : 1) * (p.age >= 34 ? 0.85 : p.age <= 21 ? 1.1 : 1);
-  return Math.max(10, Math.round(v / 5) * 5);
+  return Math.max(10, Math.round((v * (require('./economyMeter').levers().marketPricePct || 100) / 100) / 5) * 5);   // the thermostat's player-value lever
 }
 
 const ceiling = (p) => Math.min(99, (B.RARITY[p.rarity] || B.RARITY.Common).statMax + (GROWTH.POTENTIAL_CEILING[p.potential] ?? 3));
@@ -48,7 +70,7 @@ const xpForNext = (level) => 40 + 20 * level;
 /** Outfield position from the stats: the line he's best suited to. */
 function positionFor(role, s) {
   if (role === 'goalkeeper') return 'GK';
-  const fwd = s.shooting * 1.2 + s.pace * 0.8, mid = s.skill * 1.2 + s.composure * 0.8, def = s.stamina * 1.1 + s.composure * 0.9;
+  const fwd = s.shooting * 1.2 + s.pace * 0.8, mid = s.skill * 0.7 + (s.passing || s.skill) * 0.8 + s.composure * 0.5, def = s.stamina * 1.1 + s.composure * 0.9;
   return fwd >= mid && fwd >= def ? 'FWD' : mid >= def ? 'MID' : 'DEF';
 }
 
@@ -133,6 +155,16 @@ function moraleMod(p) { const m = clamp(p.morale ?? 70, 0, 100); return m >= 65 
 const mood = (m) => (m >= 85 ? 'Delighted' : m >= 65 ? 'Happy' : m >= 45 ? 'Content' : m >= 25 ? 'Unsettled' : 'Furious');
 const isInjured = (p, now = Date.now()) => !!(p.injuredUntil && Date.parse(p.injuredUntil) > now);
 /** What he'd play like today: OVR x condition x form x morale (0 if injured). */
+// Out of position (Dogara, phase 9): a player in a slot that isn't his position plays below his OVR.
+// Next door (DEF<->MID, MID<->FWD) costs 8%, across the pitch (DEF<->FWD) 18%. Keepers never play outfield.
+const POS_ORDER = { DEF: 0, MID: 1, FWD: 2 };
+const POS_FIT = [1, 0.92, 0.82];
+function posFit(pos, slot) {
+  if (!slot || !pos || pos === 'GK' || !(pos in POS_ORDER) || !(slot in POS_ORDER)) return 1;
+  return POS_FIT[Math.abs(POS_ORDER[pos] - POS_ORDER[slot])];
+}
+/** His OVR in that slot today (matchDayOvr x position fit). */
+function slotOvr(p, slot, now = Date.now()) { return Math.round(matchDayOvr(p, now) * posFit(p.pos, slot)); }
 function matchDayOvr(p, now = Date.now()) {
   if (isInjured(p, now)) return 0;
   return Math.min(99, Math.round(ovr(p) * conditionMult(p.condition) * formMod(p.form) * moraleMod(p)));
@@ -152,11 +184,11 @@ function renewFee(p, seasons) { return wageFor(p) * (p.rarity === 'Legendary' ? 
 function view(p, now = Date.now()) {
   return {
     id: p.id, name: p.nickname || p.name, realName: p.name, short: p.short, country: p.country, role: p.role, pos: p.pos, rarity: p.rarity,
-    potential: p.potential, age: p.age, level: p.level, xp: p.xp, xpNext: xpForNext(p.level), stats: p.stats, ovr: ovr(p), matchOvr: matchDayOvr(p, now),
+    potential: p.potential, age: p.age, level: p.level, xp: p.xp, xpNext: xpForNext(p.level), stats: withPassing(p).stats, ovr: ovr(p), matchOvr: matchDayOvr(p, now),
     value: value(p), condition: p.condition, form: p.form, morale: p.morale, mood: mood(p.morale), injuredUntil: isInjured(p, now) ? p.injuredUntil : null,
     suspended: p.suspended || 0, captain: !!p.captain, contract: p.contract, ceiling: ceiling(p), playstyles: p.playstyles || [], traits: p.traits || [], abilities: require('./playstyles').describe(p),
     academy: !!p.academy, inDeal: p.lock ? p.lock.kind : null, insuredUntil: p.insuredUntil || null, boosts: p.boosts || {},
   };
 }
 
-module.exports = { OUT, GK, WEIGHTS, GROWTH, uniqueName, statKeys, ovr, value, ceiling, xpForNext, positionFor, generate, starterSquad, addXp, conditionMult, formMod, moraleMod, mood, isInjured, matchDayOvr, recover, WAGE_RATE, MAX_SEASONS, wageFor, renewFee, view, weighted, int, clamp };
+module.exports = { passingFor, withPassing, OUT, GK, WEIGHTS, GROWTH, uniqueName, statKeys, ovr, value, ceiling, xpForNext, positionFor, generate, starterSquad, addXp, conditionMult, formMod, moraleMod, mood, isInjured, matchDayOvr, posFit, slotOvr, POS_FIT, recover, WAGE_RATE, MAX_SEASONS, wageFor, renewFee, view, weighted, int, clamp };

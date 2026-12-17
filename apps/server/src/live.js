@@ -116,11 +116,15 @@ function createLive({ db, cookieName, path = '/live', log = console }) {
     }
   });
 
+  const virtual = new Set();
   return {
     attach, toAccount, send, broadcast,
     on: (type, fn) => handlers.set(type, fn),
     onPresence: (fn) => presence.push(fn),
-    isOnline: (accountId) => sockets.has(accountId),
+    isOnline: (accountId) => sockets.has(accountId) || virtual.has(accountId),
+    /** AI managers have no page open: they say when they're "on" (in a session), so they show online like a person. */
+    setVirtual: (accountId, on) => { if (on) virtual.add(accountId); else virtual.delete(accountId); },
+    hasSocket: (accountId) => sockets.has(accountId),
     onlineCount: () => sockets.size,
     connectionCount: () => wss.clients.size,
     close() { clearInterval(ping); stopWatching(); for (const ws of wss.clients) ws.terminate(); wss.close(); },

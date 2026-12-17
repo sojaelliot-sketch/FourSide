@@ -20,7 +20,7 @@ async function boot(config = {}) {
     };
     return { get: (p) => call('GET', p), post: (p, b = {}) => call('POST', p, b) };
   };
-  return { base, client, close: async () => { await app.stop(); await db.close(); } };
+  return { app, base, client, close: async () => { await app.stop(); await db.close(); } };
 }
 
 test('pages carry a strict Content-Security-Policy and the other safety headers', async () => {
@@ -62,5 +62,66 @@ test('a new password signs out other devices but keeps this one', async () => {
   assert.equal((await a.post('/api/password/change', { oldPassword: 'kick-off-2026', newPassword: 'kick-off-2027' })).status, 200);
   assert.equal((await a.get('/api/me')).status, 200, 'this device stays signed in');
   assert.equal((await b.get('/api/me')).status, 401, 'the other device is signed out');
+  await s.close();
+});
+
+test('security watch: wrong passwords, other sites, owner probes and floods are recorded; owner can block a network', async () => {
+  const s = await boot({ ownerEmail: 'boss@volta.test', securityFlushMs: 0 });
+  const boss = s.client(), eve = s.client();
+  await boss.post('/api/signup', { email: 'boss@volta.test', password: 'kick-off-2026', clubName: 'Boss FC' });
+  await eve.post('/api/signup', { email: 'eve@volta.test', password: 'kick-off-2026', clubName: 'Eve FC' });
+  for (let i = 0; i < 3; i++) assert.equal((await s.client().post('/api/login', { email: 'boss@volta.test', password: 'wrong-pass-123' })).status, 401);
+  assert.equal((await eve.get('/api/owner/overview')).status, 404);
+  const cross = await fetch(s.base + '/api/club/daily', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'cross-site' }, body: '{}' });
+  assert.equal(cross.status, 403);
+  const big = await fetch(s.base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'x'.repeat(20_000) }) });
+  assert.equal(big.status, 413, 'too big gets a clear answer, not a dropped connection');
+  await eve.post('/api/club/lineup', { __proto__: null, ['__proto__']: { role: 'owner' } });
+
+  const v = (await boss.get('/api/owner/security')).body;
+  const kinds = Object.fromEntries(v.byKind.map((k) => [k.kind, k.count]));
+  assert.equal(kinds.login_fail, 3);
+  assert.ok(kinds.owner_probe >= 1 && kinds.cross_site >= 1 && kinds.too_big >= 1 && kinds.bad_input >= 1, JSON.stringify(kinds));
+  assert.ok(v.topIps.length >= 1 && /^[a-f0-9]{24}$/.test(v.topIps[0].hash));
+  assert.doesNotMatch(JSON.stringify(v), /127\.0\.0\.1/, 'full addresses are never shown or kept');
+  assert.equal(v.guards.length >= 8, true);
+  assert.equal((await eve.get('/api/owner/security')).status, 404);
+
+  // the owner can't block the network they are on (that would lock them out)
+  const mine = await boss.post('/api/owner/security/block', { hash: v.topIps[0].hash, hours: 24 });
+  assert.equal(mine.status, 400);
+  assert.match(mine.body.error, /using right now/);
+  // sign out / suspend an account
+  const eveId = (await eve.get('/api/me')).body.account.id;
+  assert.equal((await boss.post('/api/owner/security/account', { accountId: eveId, action: 'suspend' })).status, 200);
+  assert.equal((await eve.get('/api/me')).status, 401, 'suspended and signed out');
+  assert.equal((await boss.post('/api/owner/security/account', { accountId: eveId, action: 'lift' })).status, 200);
+  await s.close();
+});
+
+test('a sign-in from a new network tells the player', async () => {
+  const s = await boot({ trustProxy: true, securityFlushMs: 0 });
+  const a = s.client();
+  await a.post('/api/signup', { email: 'ann@volta.test', password: 'kick-off-2026', clubName: 'Ann FC' });
+  const login = (ip) => fetch(s.base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip, 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) Mobile' }, body: JSON.stringify({ email: 'ann@volta.test', password: 'kick-off-2026' }) });
+  assert.equal((await login('102.89.1.1')).status, 200);
+  assert.equal((await login('102.89.1.1')).status, 200);
+  const r = await login('41.58.7.7');
+  const cookie = r.headers.get('set-cookie').split(';')[0];
+  const inbox = await (await fetch(s.base + '/api/inbox', { headers: { Cookie: cookie } })).json();
+  const items = inbox.items || inbox.notifications || [];
+  const alerts = items.filter((n) => /New sign-in/.test(n.title));
+  assert.equal(alerts.length, 2, 'signup network -> first login network is new, then 41.58 is new; same network again is quiet');
+  assert.match(alerts[0].body, /41\.58\.x\.x/);
+  await s.close();
+});
+
+test('blocked network gets nothing', async () => {
+  const s = await boot({ trustProxy: true, securityFlushMs: 0 });
+  await s.app.security.block({ hash: s.app.security.hashIp('9.9.9.9'), hours: 1 });
+  const r = await fetch(s.base + '/api/me', { headers: { 'X-Forwarded-For': '9.9.9.9' } });
+  assert.equal(r.status, 403);
+  const ok = await fetch(s.base + '/api/me', { headers: { 'X-Forwarded-For': '8.8.8.8' } });
+  assert.equal(ok.status, 401);
   await s.close();
 });

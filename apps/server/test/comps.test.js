@@ -14,12 +14,12 @@ const TUE = Date.parse('2026-12-15T12:00:00Z');   // Tuesday 1 PM Lagos: Season 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (fn, ms = 4000) => { const t = Date.now(); while (!(await fn())) { if (Date.now() - t > ms) throw new Error('timed out waiting'); await wait(10); } };
 
-async function boot() {
+async function boot(extra = {}) {
   const clock = { t: TUE };
   let seed = 5;
   const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const db = openDb({ dir: fs.mkdtempSync(path.join(os.tmpdir(), 'volta-comps-')), backupEveryHours: 0 });
-  const app = createApp({ db, log: quiet, config: { publicDir: path.resolve(__dirname, '../../web/public'), startJobs: false, now: () => clock.t, rng, compsTickMs: 1e9, marketTickMs: 1e9, matchTickMs: 5, onlineTickMs: 5 } });
+  const app = createApp({ db, log: quiet, config: { publicDir: path.resolve(__dirname, '../../web/public'), startJobs: false, now: () => clock.t, rng, compsTickMs: 1e9, marketTickMs: 1e9, matchTickMs: 5, onlineTickMs: 5, ...extra } });
   const port = await app.start(0);
   const base = `http://127.0.0.1:${port}`;
   const client = () => {
@@ -30,9 +30,11 @@ async function boot() {
       return { status: r.status, body: await r.json().catch(() => null) };
     };
     let ws = null;
+    const msgs = [];
     return {
+      msgs,
       get: (p) => call('GET', p), post: (p, b = {}) => call('POST', p, b), signup: (n) => call('POST', '/api/signup', { email: `${n}@volta.test`, password: 'kick-off-2026', clubName: `${n} FC` }),
-      connect: () => new Promise((res, rej) => { ws = new WebSocket(base.replace('http', 'ws') + '/live', { headers: { Cookie: cookie, Origin: base } }); ws.on('open', res); ws.on('error', rej); }),
+      connect: () => new Promise((res, rej) => { ws = new WebSocket(base.replace('http', 'ws') + '/live', { headers: { Cookie: cookie, Origin: base } }); ws.on('open', res); ws.on('error', rej); ws.on('message', (d) => { try { msgs.push(JSON.parse(String(d))); } catch {} }); }),
       close: () => ws && ws.close(),
     };
   };
@@ -85,7 +87,7 @@ test('real managers: both press Play to kick off live, or Simulate now, or it is
   assert.equal(ours.length, 1, JSON.stringify(lg.fixtures.filter((f) => f.mine).map((f) => [f.round, f.home, f.away, f.vsManager])));
   const fx = ours[0];
   s.clock.t = s.at(`2026-12-${13 + fx.round}`, 12);   // matchday n is 13 + n December
-  assert.match((await a.post('/api/match/start', { kind: 'division' })).body.error, /real manager/);
+  assert.match((await a.post('/api/match/start', { kind: 'division' })).body.error, /manager is not online/);
   await a.connect(); await b.connect();
   const r1 = await a.post('/api/comps/ready', { fixtureId: fx.id });
   assert.equal(r1.body.waiting, true);
@@ -109,6 +111,71 @@ test('real managers: both press Play to kick off live, or Simulate now, or it is
   s.clock.t = s.at('2026-12-20', 23) + 3600_000 + 60_000;   // past Sunday's deadline
   await s.app.comps.tick();
   assert.equal(s.db.store.find('fixtures', (f) => f.comp === 'league' && f.season === '2026-12-14' && f.status !== 'done').length, 0);
+  await s.close();
+});
+
+test('opponent offline: play their assistant now (their saved lineup and plan, live); not while they are online', async () => {
+  const s = await boot();
+  const a = await s.manager('ada');
+  const b = await s.manager('bola');
+  const fx = (await a.get('/api/comps')).body.league.fixtures.find((f) => f.mine && f.vsManager && f.round >= 2);
+  s.clock.t = s.at(`2026-12-${13 + fx.round}`, 12);
+  const pv = (await a.get('/api/play')).body;
+  assert.equal(pv.division.realManager, true); assert.equal(pv.division.oppOnline, false);
+  await b.connect();
+  const no = await a.post('/api/match/start', { kind: 'division', assistant: true });
+  assert.equal(no.status, 400); assert.match(no.body.error, /online now/);
+  b.close(); await wait(60);
+  const r = await a.post('/api/match/start', { kind: 'division', assistant: true });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const m = s.db.store.get('matches', r.body.matchId);
+  assert.equal(m.assistOf, s.clubOf('bola').id);
+  assert.equal(s.db.store.get('fixtures', fx.id).status, 'live');
+  for (let i = 0; i < 400 && s.db.store.get('fixtures', fx.id).status !== 'done'; i++) { s.clock.t += 20_000; await wait(15); }
+  const done = s.db.store.get('fixtures', fx.id);
+  assert.equal(done.status, 'done'); assert.equal(done.how, 'assistant');
+  assert.ok(s.db.store.find('notifications', (n) => n.accountId === s.clubOf('bola').accountId && /Your assistant/.test(n.title)).length);
+  await s.close();
+});
+
+test('AI managers: they come online when their tie opponent is on and ask to play; Kick off against one starts in seconds', async () => {
+  const s = await boot({ aiManagers: 10, aiTickMs: 1e9 });
+  await s.app.ai.ensure();
+  for (const a of s.app.ai.accounts()) await s.app.comps.overview(a);
+  const h = await s.manager('ada');
+  const aiClubs = new Set(s.app.ai.accounts().map((a) => a.clubId));
+  const fxs = (await h.get('/api/comps')).body.league.fixtures.filter((f) => f.mine && f.vsManager && f.round >= 3 && aiClubs.has(f.side === 0 ? f.awayClubId : f.homeClubId));
+  assert.ok(fxs.length >= 2, 'ada plays AI managers this week');
+  // 1) the AI manager sees ada online and asks to play
+  s.clock.t = s.at(`2026-12-${13 + fxs[0].round}`, 12);
+  await h.connect(); await wait(40);
+  await s.app.ai.tick();
+  const f1 = s.db.store.get('fixtures', fxs[0].id);
+  assert.ok(f1.ready && Object.keys(f1.ready).length === 1, JSON.stringify(f1.ready));
+  assert.ok(s.db.store.find('notifications', (n) => n.accountId === s.clubOf('ada').accountId && /ready to play/.test(n.title)).length);
+  const r1 = await h.post('/api/comps/ready', { fixtureId: fxs[0].id });
+  assert.equal(r1.body.started, true, JSON.stringify(r1.body));
+  for (let i = 0; i < 400 && s.db.store.get('fixtures', fxs[0].id).status !== 'done'; i++) { s.clock.t += 20_000; await wait(15); }
+  // 2) ada presses Kick off first: the AI manager answers within seconds
+  s.clock.t = s.at(`2026-12-${13 + fxs[1].round}`, 12);
+  const r2 = await h.post('/api/comps/ready', { fixtureId: fxs[1].id });
+  assert.equal(r2.body.waiting, true); assert.equal(r2.body.oppOnline, true);
+  await until(() => s.db.store.get('fixtures', fxs[1].id).status === 'live', 8000);
+  h.close();
+  await s.close();
+});
+
+test('Play page cards: cup, tournament and a real derby to predict', async () => {
+  const s = await boot();
+  const a = await s.manager('ada'); const b = await s.manager('bola'); const c = await s.manager('chidi');
+  const r = (await a.get('/api/comps/play')).body;
+  assert.ok(r.cup && typeof r.cup.entries === 'number' && r.cup.entry > 0);
+  assert.ok(r.derby && r.derby.home && r.derby.away && r.derby.fixtureId, JSON.stringify(r.derby));
+  if (r.derby.open) {
+    assert.equal((await a.post('/api/comps/predict', { fixtureId: r.derby.fixtureId, result: 'H' })).status, 200);
+    const r2 = (await a.get('/api/comps/play')).body;
+    assert.equal(r2.derby.myPick, 'H'); assert.equal(r2.derby.picks.H, 1);
+  }
   await s.close();
 });
 
@@ -154,16 +221,39 @@ test('Fourside Cup: 250 MW entry, the pool grows, Thursday 6 PM draw, rounds eve
   cup = (await ms[0].get('/api/comps/cup')).body;
   assert.equal(cup.status, 'running');
   assert.equal(cup.rounds[0].ties.length, 4, '5 entries: a bracket of 8 with 3 byes');
-  // everyone simulates their ties until there's a winner
+  // everyone simulates their ties until there's a winner; the final has a fixed date (Sunday 12 noon to 9 PM Lagos)
+  let finalDone = false;
   for (let guard = 0; guard < 10; guard++) {
     cup = (await ms[0].get('/api/comps/cup')).body;
     if (cup.status === 'done') break;
     for (const r of cup.rounds) for (const t of r.ties) if (t.status === 'open' && Date.parse(s.db.store.get('fixtures', t.id).opensAt) <= s.clock.t) {
       const who = ms.find((m, i) => [`${['ada', 'bola', 'chidi', 'dayo', 'efe'][i]} FC`].includes(t.home));
+      if (r.name === 'Final') {
+        // finals can't be simulated: at the deadline the final kicks off live, everyone online is asked to watch
+        assert.equal((await who.post('/api/comps/simulate', { fixtureId: t.id })).body.code, 'final_live');
+        const seen = [];
+        s.app.live.broadcast = (ev) => seen.push(ev);
+        s.clock.t = Date.parse(s.db.store.get('fixtures', t.id).deadlineAt) + 1000;
+        await s.app.comps.tick();
+        const f = s.db.store.get('fixtures', t.id);
+        if (f.status === 'done') { finalDone = true; continue; }   // a side had nobody fit to field (random injuries): worked out instead
+        assert.equal(f.status, 'live');
+        assert.ok(seen.find((e) => e.t === 'final.live' && e.matchId === f.matchId && /Fourside Cup #\d+ final/.test(e.title)), 'watch invite sent');
+        const lv = (await ms[0].get('/api/live-matches')).body;
+        assert.ok(JSON.stringify(lv).includes(f.matchId), 'the final is on the live list');
+        assert.equal((await ms[0].post('/api/watch', { id: f.matchId })).status, 200, 'anyone can watch it');
+        await s.app.match.finishLive(f.matchId);
+        // afterwards it's a featured replay anyone can watch
+        assert.ok((await ms[1].get('/api/replays/featured')).body.replays.find((x) => x.id === f.matchId && x.final));
+        assert.equal((await ms[4].get('/api/matches/replay?id=' + f.matchId)).status, 200);
+        finalDone = true;
+        continue;
+      }
       const res = await who.post('/api/comps/simulate', { fixtureId: t.id });
       assert.equal(res.status, 200, JSON.stringify(res.body));
       if (res.body.score[0] === res.body.score[1]) assert.ok(res.body.pens, 'a draw goes to penalties');
     }
+    if (finalDone) { cup = (await ms[0].get('/api/comps/cup')).body; break; }   // still Sunday: the finished cup
     s.clock.t += 12 * 3600_000;   // the next round opens 12 hours later
   }
   assert.equal(cup.status, 'done');
@@ -204,7 +294,10 @@ test('tournaments: Legend-only hosting with one free try, join by code, 3 minute
   const fin = s.db.store.findOne('fixtures', (f) => f.comp === 'tourn' && f.compId === tr.id && f.round === 2);
   assert.ok(fin, 'the final is drawn');
   s.clock.t += 3 * 60_000 + 1000;
-  await s.app.comps.tick();   // nobody pressed Play in the final: it's worked out
+  await s.app.comps.tick();   // nobody pressed Play in the final: it kicks off live with their assistants
+  const ff = s.db.store.get('fixtures', fin.id);
+  assert.equal(ff.status, 'live');
+  await s.app.match.finishLive(ff.matchId);
   const done = s.db.store.get('tournaments', tr.id);
   assert.equal(done.status, 'done');
   assert.ok(s.db.store.find('coinLedger', (r) => r.reason === 'tourn:pool' && r.delta === K.customPrizes(100, 4).winner).length === 1);
@@ -263,5 +356,146 @@ test('awards: Player of the Month from the month\'s games, honours list the cabi
   assert.ok(s.db.store.findOne('coinLedger', (r) => r.clubId === owner && r.reason === 'award:potm'));
   const hon = owner === s.clubOf('ada').id ? (await a.get('/api/comps/honours')).body : null;
   if (hon) assert.ok(hon.cabinet.some((t) => t.kind === 'potm'));
+  await s.close();
+});
+
+test('Ballon d\'Or night: invites and voting on the 20th, live at 6 PM on the last day, guest chat, winners for all, no replay', async () => {
+  const s = await boot();
+  const a = await s.manager('ada');
+  const b = await s.manager('bola');
+  const c = await s.manager('cara');
+  const lg = (await a.get('/api/comps')).body.league;
+  const real = lg.fixtures.find((f) => f.mine && f.vsManager);
+  s.clock.t = s.at(`2026-12-${13 + Math.max(2, real.round)}`, 12);
+  await a.post('/api/comps/simulate', { fixtureId: real.id });
+  // before the 20th: nothing yet, but everyone can see when the night is
+  s.clock.t = s.at('2026-12-19', 12);
+  await s.app.ceremony.tick();
+  let v0 = (await c.get('/api/ceremony')).body;
+  assert.equal(v0.none, true); assert.equal(v0.nextAt, '2026-12-31T17:00:00.000Z', '6 PM Lagos, last day of the month');
+  // the 20th: shortlists, invitations, voting
+  s.clock.t = s.at('2026-12-20', 9);
+  await s.app.ceremony.tick();
+  const cer = s.db.store.get('ceremonies', '2026-12');
+  assert.equal(cer.status, 'voting');
+  assert.equal(cer.startAt, '2026-12-31T17:00:00.000Z');
+  assert.ok(cer.awards.some((x) => x.key === 'ballon'));
+  assert.equal(cer.awards[cer.awards.length - 1].key, 'ballon', 'handed out last');
+  const keys = cer.awards.map((x) => x.key);
+  assert.ok(keys.includes('ballon'));
+  const ids = new Set(cer.invited.map((i) => i.accountId));
+  const acc = (n) => s.clubOf(n).accountId;
+  for (const aw of cer.awards) for (const n of aw.nominees) { const club = s.db.store.get('clubs', n.clubId); if (club && club.accountId) assert.ok(ids.has(club.accountId)); }
+  assert.ok(s.db.store.find('notifications', (x) => /You're invited/.test(x.title)).length >= 1);
+  // voting: everyone sees the shortlists; one vote per award; not for your own player
+  const ms = { ada: a, bola: b, cara: c };
+  const bal = cer.awards.find((x) => x.key === 'ballon');
+  const ownerName = (n) => Object.keys(ms).find((k) => s.clubOf(k).id === n.clubId);
+  const nom = bal.nominees[0], own = ms[ownerName(nom)], other = Object.keys(ms).map((k) => ms[k]).find((m) => m !== own);
+  assert.match((await own.post('/api/ceremony/vote', { award: 'ballon', id: nom.playerId })).body.error, /your own player/);
+  assert.equal((await other.post('/api/ceremony/vote', { award: 'ballon', id: nom.playerId })).body.ok, true);
+  let vv = (await other.get('/api/ceremony')).body;
+  assert.equal(vv.voting, true); assert.equal(vv.awards.find((x) => x.key === 'ballon').myVote, nom.playerId);
+  assert.ok(vv.awards.every((x) => x.nominees.every((n) => n.votes === undefined && n.pct === undefined)), 'no tallies before the night');
+  // 6 PM on the 31st: live, the same for everyone; guests get the room and the chat
+  s.clock.t = Date.parse(cer.startAt);
+  await s.app.ceremony.tick();
+  const lv = s.db.store.get('ceremonies', '2026-12');
+  assert.equal(lv.status, 'live');
+  assert.equal(s.db.store.get('awards', 'potm:2026-12').paid, undefined, 'Player of the Month waits for the end of the night');
+  assert.ok(lv.length >= 150, 'a longer night: ' + lv.length + ' s');
+  const guestName = Object.keys(ms).find((n) => ids.has(acc(n)));
+  const guest = ms[guestName];
+  // join midway: the page lands where the room is
+  s.clock.t = Date.parse(cer.startAt) + 120_000;
+  let v = (await guest.get('/api/ceremony')).body;
+  assert.equal(v.invited, true); assert.ok(v.script && v.chat);
+  assert.equal((await guest.post('/api/ceremony/chat', { text: 'What a night!' })).body.ok, true);
+  v = (await guest.get('/api/ceremony')).body;
+  assert.equal(v.chat[v.chat.length - 1].text, 'What a night!');
+  const outsider = Object.keys(ms).find((n) => !ids.has(acc(n)));
+  if (outsider) { assert.match((await ms[outsider].post('/api/ceremony/chat', { text: 'hi' })).body.error, /guests/); assert.equal((await ms[outsider].get('/api/ceremony')).body.script, undefined); }
+  // the end: prizes, trophies, the chat is gone, everyone gets the winners; no replay
+  s.clock.t = Date.parse(lv.endAt) + 1;
+  await s.app.ceremony.tick();
+  const done = s.db.store.get('ceremonies', '2026-12');
+  assert.equal(done.status, 'done'); assert.equal(done.chat.length, 0, 'the chat disappears');
+  assert.equal(s.db.store.get('awards', 'potm:2026-12').paid, true);
+  assert.ok(s.db.store.findOne('trophies', (x) => x.kind === 'award' && /Ballon d'Or/.test(x.name)));
+  for (const m of [a, b, c]) {
+    const r = (await m.get('/api/ceremony')).body;
+    assert.equal(r.status, 'done'); assert.equal(r.ended, true);
+    assert.equal(r.results.length, done.awards.length);
+    assert.equal(r.script, undefined, 'no replay');
+  }
+  assert.ok(s.db.store.find('notifications', (x) => /the winners/.test(x.title)).length >= 3);
+  await s.close();
+});
+
+test('Fourside Cup: AI managers fill the draw; the final is on its fixed date, pops up when both are online, 1 minute countdown or at once', async () => {
+  const s = await boot({ aiManagers: 6, aiTickMs: 1e9 });
+  await s.app.ai.ensure();
+  const names = ['ada', 'bola', 'chidi', 'dayo'];
+  const ms = [];
+  for (const n of names) ms.push(await s.manager(n, 2000));
+  for (const m of ms) assert.equal((await m.post('/api/comps/cup/enter')).status, 200);
+  s.clock.t = Date.parse('2026-12-17T17:00:00Z');
+  await s.app.comps.tick();
+  let cup = s.db.store.findOne('cups', (c) => c.status === 'running');
+  assert.ok(cup, 'drawn');
+  assert.equal(cup.entries.length, 8, '4 managers + 4 AI managers make a bracket of 8');
+  assert.equal(cup.aiFilled.length, 4);
+  assert.ok(cup.aiFilled.every((id) => s.db.store.get('accounts', s.db.store.get('clubs', id).accountId).role === 'ai'));
+  assert.ok(s.db.store.find('notifications', (n) => /draw is out/.test(n.title) && /The final is on Sunday 2026-12-20/.test(n.body)).length >= 4);
+  // make the human squads far stronger, so the final is between real managers
+  await s.db.store.transaction((tx) => { for (const n of names) for (const pl of tx.find('players', (x) => x.clubId === s.clubOf(n).id)) tx.update('players', pl.id, { stats: Object.fromEntries(Object.keys(pl.stats).map((k) => [k, 99])) }); });
+  // play the rounds: humans simulate, AI-vs-AI ties are worked out an hour after they open
+  const who = (clubId) => ms[names.findIndex((n) => s.clubOf(n).id === clubId)];
+  let fin = null;
+  for (let guard = 0; guard < 12 && !fin; guard++) {
+    await s.app.comps.tick();
+    for (const f of s.db.store.find('fixtures', (x) => x.comp === 'cup' && x.compId === cup.id && x.status === 'open' && Date.parse(x.opensAt) <= s.clock.t)) {
+      if (f.name === 'Final') { fin = f; break; }
+      const c = f.sides.map((x) => x.clubId).map(who).find(Boolean);
+      if (c) assert.equal((await c.post('/api/comps/simulate', { fixtureId: f.id })).status, 200);
+    }
+    if (!fin) s.clock.t += 6 * 3600_000;
+  }
+  assert.ok(fin, 'a final is drawn');
+  assert.equal(fin.opensAt, new Date(K.cupFinalAt(cup.season)).toISOString(), 'the final opens Sunday 12 noon Lagos');
+  assert.equal(fin.deadlineAt, new Date(K.cupFinalDeadline(cup.season)).toISOString());
+  const humans = fin.sides.map((x) => who(x.clubId));
+  assert.ok(humans[0] && humans[1], 'two real managers in the final');
+  // the day before: no pop-up yet, and it can't be played early
+  for (const h of humans) await h.connect();
+  await wait(40);
+  s.clock.t = Date.parse(fin.opensAt) + 60_000;
+  await s.app.comps.tick(); await wait(40);
+  for (const [i, h] of humans.entries()) { const c = h.msgs.find((m) => m.t === 'final.call'); assert.ok(c, 'pop-up on both screens'); assert.equal(c.fixtureId, fin.id); assert.equal(c.side, i); assert.match(c.title, /final/); }
+  // the pop-up doesn't repeat every tick
+  const n0 = humans[0].msgs.filter((m) => m.t === 'final.call').length;
+  await s.app.comps.tick(); await wait(30);
+  assert.equal(humans[0].msgs.filter((m) => m.t === 'final.call').length, n0);
+  // Remind: the other screen gets the pop-up again (once a minute)
+  assert.equal((await humans[0].post('/api/comps/remind', { fixtureId: fin.id })).body.reminded, true);
+  await wait(30);
+  assert.ok(humans[1].msgs.find((m) => m.t === 'final.call' && m.reminded));
+  assert.match((await humans[0].post('/api/comps/remind', { fixtureId: fin.id })).body.error, /moment ago/);
+  // one presses Play: 1/2, the other sees "opponent is ready" with the countdown
+  const r = (await humans[0].post('/api/comps/ready', { fixtureId: fin.id })).body;
+  assert.equal(r.waiting, true); assert.equal(r.readyN, 1); assert.ok(r.final && r.countAt);
+  await wait(30);
+  const rd = humans[1].msgs.find((m) => m.t === 'comps.ready' && m.fixtureId === fin.id);
+  assert.ok(rd && rd.countAt === r.countAt, 'opponent is ready + countdown');
+  // the countdown runs out: kick off for both
+  s.clock.t = Date.parse(r.countAt) + 1000;
+  await s.app.comps.tick(); await wait(40);
+  const f = s.db.store.get('fixtures', fin.id);
+  assert.equal(f.status, 'live');
+  for (const h of humans) assert.ok(h.msgs.find((m) => m.t === 'challenge.accepted' && m.matchId === f.matchId), 'both screens open the final');
+  const rp = s.db.store.findOne('replays', (x) => x.matchId === f.matchId);
+  assert.ok(rp.cfg.pensIfDraw && rp.cfg.final, 'a final, penalties if level');
+  assert.equal(s.db.store.get('matches', f.matchId).entry, 0, 'finals are free');
+  for (const h of humans) h.close();
   await s.close();
 });

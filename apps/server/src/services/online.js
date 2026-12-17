@@ -410,16 +410,17 @@ function createOnlineService({ db, live, club: CS, match: MS, now = () => Date.n
   // ─── competitions (group 6): a fixture between two managers who are both ready kicks off here ───
   const settledHooks = [];
   /** Inside a transaction: start the live match or shootout for a fixture. Call bootFixture(result) after it saves. */
-  function startFixtureTx(tx, { fixtureId, mode = 'match', homeClubId, awayClubId }) {
+  function startFixtureTx(tx, { fixtureId, mode = 'match', homeClubId, awayClubId, knockout = false, final = null }) {
     const h = tx.get('clubs', homeClubId), a = tx.get('clubs', awayClubId);
     if (shootoutOf(h.id) || shootoutOf(a.id)) fail('One of you is in a shootout.', 'busy');
-    const c = { id: 'fixture:' + fixtureId, fixtureId, fromClubId: h.id, toClubId: a.id, fromAccountId: h.accountId, toAccountId: a.accountId, stake: 0, mode };
+    const c = { id: 'fixture:' + fixtureId, fixtureId, fromClubId: h.id, toClubId: a.id, fromAccountId: h.accountId, toAccountId: a.accountId, stake: 0, mode, knockout, final };
     const matchId = mode === 'shootout' ? startShootoutTx(tx, c) : MS.startOnlineTx(tx, c);
     return { matchId, mode, accounts: [h.accountId, a.accountId] };
   }
   function bootFixture(r) {
-    if (r.mode === 'match') MS.bootOnline(r.matchId); else bootShootout(r.matchId);
-    for (const a of r.accounts) live.toAccount(a, { t: 'challenge.accepted', id: 'fixture', matchId: r.matchId, mode: r.mode, kickoffInMs: 5000 });
+    const lead = r.mode === 'match' ? MS.bootOnline(r.matchId) || 5000 : (bootShootout(r.matchId), 5000);
+    r.kickoffInMs = lead;
+    for (const a of r.accounts) live.toAccount(a, { t: 'challenge.accepted', id: 'fixture', matchId: r.matchId, mode: r.mode, kickoffInMs: lead });
   }
 
   return { startFixtureTx, bootFixture, onShootoutSettledTx: (fn) => settledHooks.push(fn), jobs, winTradingWatch, friends, search, request, respond, unfriend, challenge, challenges, cancel, decline, accept, pick, shootoutView, leaveShootout, aiShootout, recover, stop, tick, shootouts };

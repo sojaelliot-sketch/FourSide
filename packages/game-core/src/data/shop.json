@@ -77,7 +77,7 @@
       "k": "insurance",
       "cat": "Medical",
       "name": "Injury insurance (24h)",
-      "about": "If he gets injured in the next 24 hours, the treatment is free.",
+      "about": "No injuries for the next 24 hours. A countdown shows the time left.",
       "price": 200,
       "target": true,
       "bot": true
@@ -89,13 +89,6 @@
       "about": "Same cover for the whole season.",
       "price": 2500,
       "target": true
-    },
-    {
-      "k": "scout",
-      "cat": "Scouting",
-      "name": "Scout report",
-      "about": "One extra Study opponent report, on top of your daily ones. Never expires.",
-      "price": 150
     },
     {
       "k": "agent",
@@ -164,6 +157,13 @@
       "name": "Extra spin",
       "about": "One more turn of the daily wheel.",
       "price": 250
+    },
+    {
+      "k": "chants",
+      "cat": "Daily",
+      "name": "Chant pack",
+      "about": "5 more chants for your fans. Chants never come back on their own: when they run out, this is how you get more.",
+      "price": 300
     },
     {
       "k": "reroll",
@@ -282,22 +282,22 @@
   "coinPacks": [
     {
       "mw": 1000,
-      "naira": 500,
+      "naira": 550,
       "tag": null
     },
     {
       "mw": 2500,
-      "naira": 1150,
+      "naira": 1300,
       "tag": null
     },
     {
       "mw": 6000,
-      "naira": 2450,
+      "naira": 2490,
       "tag": "Most popular"
     },
     {
       "mw": 15000,
-      "naira": 5500,
+      "naira": 6200,
       "tag": "Best value"
     }
   ]

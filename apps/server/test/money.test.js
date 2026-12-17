@@ -65,8 +65,8 @@ test('shop: prices in the visitor\'s currency (Cloudflare country, then their ch
   const a = await s.manager('ada');
   const ng = (await a.get('/api/pay/shop')).body;
   assert.equal(ng.currency, 'NGN');
-  assert.equal(ng.bundles.find((b) => b.mw === 6000).text, '₦2,450');
-  assert.equal(ng.plans[1].monthText, '₦3,500');
+  assert.equal(ng.bundles.find((b) => b.mw === 6000).text, '₦2,490');
+  assert.equal(ng.plans[1].monthText, '₦3,900');
   const gh = await fetch(s.base + '/api/pay/shop', { headers: { Cookie: a.cookie(), 'CF-IPCountry': 'GH' } }).then((r) => r.json());
   assert.equal(gh.currency, 'GHS');
   await a.post('/api/pay/currency', { currency: 'NGN' });
@@ -82,14 +82,14 @@ test('buying MW: checkout, signed webhook credits once, wrong amount or bad sign
   const st = await a.post('/api/pay/start', { product: 'mw:6000' });
   assert.equal(st.status, 200, JSON.stringify(st.body));
   assert.match(st.body.url, /checkout\.paystack\.test/);
-  assert.equal(fakePay.last.amount, 245000, 'kobo');
+  assert.equal(fakePay.last.amount, 249000, 'kobo');
   assert.equal(fakePay.last.currency, 'NGN');
   const ref = st.body.reference;
   const before = s.clubOf('ada').coins;
-  assert.equal(await hook(s, { event: 'charge.success', data: { reference: ref, amount: 245000, currency: 'NGN', status: 'success' } }, 'bad'), 401);
+  assert.equal(await hook(s, { event: 'charge.success', data: { reference: ref, amount: 249000, currency: 'NGN', status: 'success' } }, 'bad'), 401);
   assert.equal(s.clubOf('ada').coins, before);
-  assert.equal(await hook(s, { event: 'charge.success', data: { reference: ref, amount: 245000, currency: 'NGN', status: 'success' } }), 200);
-  assert.equal(await hook(s, { event: 'charge.success', data: { reference: ref, amount: 245000, currency: 'NGN', status: 'success' } }), 200);
+  assert.equal(await hook(s, { event: 'charge.success', data: { reference: ref, amount: 249000, currency: 'NGN', status: 'success' } }), 200);
+  assert.equal(await hook(s, { event: 'charge.success', data: { reference: ref, amount: 249000, currency: 'NGN', status: 'success' } }), 200);
   assert.equal(s.clubOf('ada').coins, before + 6000, 'credited once');
   assert.equal(s.clubOf('ada').boughtUnspent, 6000);
   assert.equal((await a.get(`/api/pay/status?reference=${ref}`)).body.status, 'paid');
@@ -102,7 +102,7 @@ test('buying MW: checkout, signed webhook credits once, wrong amount or bad sign
   assert.equal((await a.get(`/api/pay/status?reference=${st2.reference}`)).body.status, 'mismatch');
   // a missed webhook: the return page asks, the server checks with Paystack itself
   const st3 = (await a.post('/api/pay/start', { product: 'mw:1000' })).body;
-  paid.set(st3.reference, { status: 'success', amount: 50000, currency: 'NGN' });
+  paid.set(st3.reference, { status: 'success', amount: 55000, currency: 'NGN' });
   const c0 = s.clubOf('ada').coins;
   assert.equal((await a.get(`/api/pay/status?reference=${st3.reference}`)).body.status, 'paid');
   assert.equal(s.clubOf('ada').coins, c0 + 1000);
@@ -117,7 +117,7 @@ test('plans: a month of Pro with its monthly MW, same plan adds days, no downgra
   const a = await s.manager('ada');
   const st = (await a.post('/api/pay/start', { product: 'plan:2:month' })).body;
   const c0 = s.clubOf('ada').coins;
-  await hook(s, { event: 'charge.success', data: { reference: st.reference, amount: 350000, currency: 'NGN' } });
+  await hook(s, { event: 'charge.success', data: { reference: st.reference, amount: 390000, currency: 'NGN' } });
   const c = s.clubOf('ada');
   assert.equal(c.subTier, 2);
   assert.equal(c.coins, c0 + 3000, 'Pro monthly MW straight away');
@@ -125,7 +125,7 @@ test('plans: a month of Pro with its monthly MW, same plan adds days, no downgra
   assert.ok(Math.abs(until - (s.clock.t + 30 * 86400_000)) < 5000);
   assert.equal((await a.post('/api/pay/start', { product: 'plan:1:month' })).status, 400, 'no switching down mid-plan');
   const st2 = (await a.post('/api/pay/start', { product: 'plan:2:month' })).body;
-  await hook(s, { event: 'charge.success', data: { reference: st2.reference, amount: 350000, currency: 'NGN' } });
+  await hook(s, { event: 'charge.success', data: { reference: st2.reference, amount: 390000, currency: 'NGN' } });
   assert.ok(Math.abs(Date.parse(s.clubOf('ada').subUntil) - (until + 30 * 86400_000)) < 5000, 'adds 30 days');
   assert.equal(s.clubOf('ada').coins, c0 + 3000, 'no second grant in the same month');
   s.clock.t = Date.parse(s.clubOf('ada').subUntil) - 2 * 86400_000;
@@ -188,3 +188,34 @@ test('retire a club: password and name to confirm; players go back to the free-a
   assert.equal((await again.get('/api/me')).status, 200, 'a fresh start with the same email');
   await s.close();
 });
+
+test('extra Studies are real money only: checkout, webhook adds them to the inventory (phase 10)', async () => {
+  const s = await boot();
+  const a = await s.manager('ada');
+  const shop = (await a.get('/api/pay/shop')).body;
+  assert.deepEqual(shop.studies.map((x) => x.studies), [1, 3, 5, 10]);
+  const st = await a.post('/api/pay/start', { product: 'study:3' });
+  assert.equal(st.status, 200, JSON.stringify(st.body));
+  assert.equal(fakePay.last.amount, 50000, 'kobo');
+  assert.equal(await hook(s, { event: 'charge.success', data: { reference: st.body.reference, amount: 50000, currency: 'NGN', status: 'success' } }), 200);
+  assert.equal(s.clubOf('ada').inventory.scoutReports, 3);
+  assert.equal((await a.post('/api/club/studies', { pack: 'study3' })).status, 404, 'no MW route');
+  assert.equal((await a.post('/api/shop/buy', { item: 'scout' })).status, 400, 'no MW scout report');
+  await s.close();
+});
+
+test('manager XP is bought with real money only (Paystack), never with MW', async () => {
+  const s = await boot();
+  const a = await s.manager('ada');
+  const shop = (await a.get('/api/pay/shop')).body;
+  assert.deepEqual(shop.xp.map((x) => x.xp), [100, 250, 500, 1000, 1500]);
+  const before = s.clubOf('ada').mxp || 0;
+  const st = await a.post('/api/pay/start', { product: 'xp:250' });
+  assert.equal(st.status, 200, JSON.stringify(st.body));
+  assert.equal(fakePay.last.amount, 60000, 'kobo');
+  assert.equal(await hook(s, { event: 'charge.success', data: { reference: st.body.reference, amount: 60000, currency: 'NGN', status: 'success' } }), 200);
+  assert.equal(s.clubOf('ada').mxp, before + 250);
+  assert.equal((await a.post('/api/club/xp', { pack: 'xp100' })).status, 404, 'no MW route');
+  await s.close();
+});
+

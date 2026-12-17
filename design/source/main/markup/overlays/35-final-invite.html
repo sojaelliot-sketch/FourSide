@@ -1,0 +1,9 @@
+<sc-if value="{{fiOpen}}" hint-placeholder-val="{{ false }}">
+<div role="alertdialog" aria-label="A final is live" class="card" style="position: fixed; top: 84px; left: 0; right: 0; margin: 0 auto; z-index: 30; width: min(400px, calc(100% - 32px)); padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; background: #1A2233; border-color: rgba(226,203,149,.5); box-shadow: 0 18px 50px rgba(0,0,0,.5); animation: sheetin .4s cubic-bezier(.2,.7,.2,1) both">
+<div style="display: flex; gap: 12px; align-items: center">
+<span aria-hidden="true" style="width: 36px; height: 36px; flex: none; border-radius: 50%; border: 1px solid #E2CB95; display: flex; align-items: center; justify-content: center; color: #E2CB95; font-size: 18px; animation: badgepulse 1.4s ease-in-out infinite">🏆</span>
+<div style="flex: 1; min-width: 0"><div style="font-size: 12px; color: #E2CB95; letter-spacing: .04em; text-transform: uppercase">{{fiTitle}} · live</div><div style="font-size: 15px; font-weight: 600; color: #F1E6CF">{{fiTeams}}</div><div style="font-size: 13px; color: #A7B0C2">{{fiWhen}}. Want to watch it?</div></div>
+</div>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="btn small" onClick="{{fiLater}}">No thanks</button><button type="button" class="btn small solid" onClick="{{fiWatch}}">Watch</button></div>
+</div>
+</sc-if>

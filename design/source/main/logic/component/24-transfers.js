@@ -103,12 +103,13 @@
         ['Leo Martins', 'Port City', 'Coastline FC', '5,900'], ['Ade Bello', 'Fourside market', 'Coastline FC', '3,050'], ['Seyi Ade', 'Kano Comets', 'Eko City', '1,500'], ['Ben Shaw', 'Atlas FC', 'Kestrel Town', '1,200'], ['Tayo Ojo', 'Abuja Stars', 'Ibadan United', '410'],
       ].map(([p, from, to, price]) => ({ p, from, to, price })),
     };
+    const divOppName = REAL ? ((s.rPlay && s.rPlay.division && s.rPlay.division.opponent) || 'your opponent') : 'Northside Rovers';   /* never flash the sample club on the real site */
     const play = {
       ...lobbyUi, toast: toast || { badge: null, live: false, gone: false }, toastOpen: !!toast, challenges,
       ovDivSub: s.divPlayed ? 'Played today · next one at midnight' : 'Home · your one division match today', ovDivBtn: s.divPlayed ? 'Played today' : 'Play now', ovDivCls: s.divPlayed ? 'btn small' : 'btn solid small',
       isPlay: s.page === 'play', plMsg: s.plMsg,
       oppBadge: ALL_MANAGERS[2].badge, wcWin: 54, wcDraw: 22, wcLoss: 24,
-      studyOpen: false, studyText: 'Study opponent', toggleStudy: openStudy('Northside Rovers'), ovPreview: () => this.setState({ previewOpp: 'Northside Rovers' }), ovStudy: openStudy('Northside Rovers'),
+      studyOpen: false, studyText: 'Study opponent', toggleStudy: openStudy(divOppName), ovPreview: () => this.setState({ previewOpp: divOppName }), ovStudy: openStudy(divOppName),
       suStudy: () => openStudy(su.opp.startsWith('Fourside AI') ? 'Fourside AI' : su.opp)(), suPreview: () => this.setState({ previewOpp: su.opp.startsWith('Fourside AI') ? 'Fourside AI' : su.opp }),
       setupLeague: () => this.setState(s.divPlayed ? { page: 'play' } : { ...divSetup }),
       divOpen: !s.divPlayed, divDone: s.divPlayed, divBtn: s.divPlayed ? 'Played today' : 'Play division match',
@@ -126,6 +127,7 @@
       chCount: s.inbox.filter((c) => chStatus(c) === 'waiting').length + ' waiting',
       liveNow: [['Lagos Lions', 'Eko City', 1, 1, 67], ['Coastline FC', 'Port City', 3, 0, 81], ['Kano Comets', 'Enugu Falcons', 0, 0, 12]].map(([h, a, g1, g2, mn]) => ({ home: h, away: a, score: g1 + ' – ' + g2, min: mn + "'", watch: () => this.setState({ matchOn: true, matchN: s.matchN + 1, matchCfg: watchCfg(h, a, g1, g2, mn) }) })),
       lastMatches: [...s.myResults, ...ME.recent.map((m, k) => ({ ...m, when: ['Yesterday', '2 days ago', '3 days ago', '4 days ago', '5 days ago'][k] }))].slice(0, 5),
+      derbyTitle: 'Tobi (Lagos Lions) vs Amara (Eko City)', derbySub: 'Call the winner. Right calls climb the weekly predictions table.',
       derbyOpts: [['tobi', 'Lagos Lions'], ['draw', 'Draw'], ['amara', 'Eko City']].map(([k, n]) => ({ name: n, cls: s.derby === k ? 'btn small solid' : 'btn small', pick: () => this.setState({ derby: k, plMsg: 'Prediction locked in: ' + n + '.' }) })),
       rivals: [ALL_MANAGERS[2], ALL_MANAGERS[0], ALL_MANAGERS[4]].map((m) => ({ name: m.name, club: m.club, h2h: m.h2h, col: '#EDEFF3', open: () => this.setState({ mgrOpenId: m.id, mcTab: 'history', mcCmp: false, mcNote: '' }) })),
       setupOpen: s.setupOpen, closeSetup: () => this.setState({ setupOpen: false }), suKind: su.kind, suOpp: su.opp, suSub: su.sub, suReady: !s.suStarted, suStarted: s.suStarted, suKit: kitClash ? 'away' : 'home',
@@ -134,7 +136,7 @@
       suPress: PRESS.map(([k, n]) => ({ name: n, cls: s.suPress === k ? 'btn small solid' : 'btn small', pick: () => this.setState({ suPress: s.suPress === k ? null : k }) })),
       suPressLine: s.suPress ? PRESS.find((x) => x[0] === s.suPress)[2] : '',
       goTactics: () => this.setState({ setupOpen: false, page: 'club', tab: 'tactics' }),
-      suLive: !suOff, suOff, suNoSim: !s.simRes, suOffText: suMgr ? suMgr.name + ' (' + su.opp + ') is ' + suMgr.status.toLowerCase() + ' right now.' : '', suOnText: suMgr && !suOff ? suMgr.name + ' is online and ready' : '', suHasMgr: !!suMgr && !suOff,
+      suLive: !suOff, suOff, suNoSim: !s.simRes, suOffText: suMgr ? suMgr.name + ' (' + su.opp + ') is ' + suMgr.status.toLowerCase() + ' right now.' : '', suOnText: suMgr && !suOff ? suMgr.name + ' is online and ready' : '', suHasMgr: !!suMgr && !suOff, suOffNote: 'Cup ties, tournaments and league games against real managers need both of you online. If they don\'t come on before the deadline, the match is simulated with your lineup and tactics.', suAssistOn: false, suAssist: () => {},
       suSim: simulate, suSimRes: s.simRes ? s.simRes.line : '', suSimHas: !!s.simRes, suSimReward: s.simRes ? (s.simRes.reward >= 0 ? '+' : '') + s.simRes.reward + ' MW (after the 10 MW entry)' : '', suSimDone: () => this.setState({ setupOpen: false, simRes: null, plMsg: s.simRes ? s.simRes.line : '' }),
       suPing: () => this.setState({ plMsg: 'Reminder sent to ' + (suMgr ? suMgr.name : 'them') + '. If they are not online before the deadline, the match is simulated.' , setupOpen: false }),
       kickOff: () => { const fee = su.shootout ? su.stake : 10; if (s.balance < fee) { this.setState({ plMsg: 'You need ' + fee + ' MW to play. Tap + to top up.', setupOpen: false }); return; } this.setState({ upsell: null, setupOpen: false, matchOn: true, matchN: s.matchN + 1, matchCfg: buildCfg(), balance: s.balance - fee, ...(su.div ? { divPlayed: true } : {}) }); },

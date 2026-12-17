@@ -86,8 +86,8 @@ function bank(run, p) {
 
 /**
  * A manager's change during the match (side 0 = home, 1 = away).
- * input: { t:'approach', v } | { t:'mentality'|'press'|'tempo'|'width'|'line'|'passing', v:0..4 } | { t:'talk', v } | { t:'sub', out:slot, bench:index } | { t:'resume' }
- * Shooting is not a control: each player shoots his own way (Dogara's rule).
+ * input: { t:'approach', v } | { t:'mentality'|'press'|'tempo'|'width'|'line'|'passing', v:0..4 } | { t:'talk', v } | { t:'sub', out:slot, bench:index } | { t:'chant' } | { t:'resume' }
+ * { t:'shotpow', v:0..3 }: how hard your players strike (Dogara, phase 10: placed, normal, hard, full power).
  * Returns { ok, reason }. Applied inputs are recorded with the step they happened at.
  */
 function apply(run, side, input) {
@@ -99,6 +99,12 @@ function apply(run, side, input) {
       case 'approach':
         if (!APPROACHES.includes(input.v)) return { ok: false, reason: 'No such approach.' };
         tc.tactic = input.v; break;
+      case 'style': {
+        const ok = tc.styles || ['press', 'counter', 'possession', 'direct', 'compact'];
+        if (!ok.includes(input.v)) return { ok: false, reason: 'You don\'t own that style.' };
+        tc.style = input.v; sim.refreshTac(side); sim.refreshTac(1 - side);
+        return { ok: true };
+      }
       case 'mentality': case 'press': case 'tempo': case 'width': case 'line': case 'passing': {
         const v = Number(input.v);
         if (!Number.isInteger(v) || v < 0 || v > 4) return { ok: false, reason: 'Sliders go from 0 to 4.' };
@@ -122,12 +128,27 @@ function apply(run, side, input) {
         outP.id = inId;
         break;
       }
+      case 'pen':
+        if (!sim.penPick(side, Number(input.v))) return { ok: false, reason: 'Not your pick now.' };
+        return { ok: true };
+      case 'shotpow': {
+        const v = Number(input.v);
+        if (!Number.isInteger(v) || v < 0 || v > 3) return { ok: false, reason: 'Shot power goes from 0 to 3.' };
+        tc.shotPow = v; break;
+      }
+      case 'chant':
+        if (!m.chants || m.chants[side] <= 0) return { ok: false, reason: 'The crowd has used all its chants.' };
+        if (sim.liftOf(side) > 0) return { ok: false, reason: 'They are still singing.' };
+        if (!sim.doChant(side)) return { ok: false, reason: 'Not now.' };
+        run.chanted = run.chanted || [0, 0]; run.chanted[side]++;   // only chants a manager starts come off the club's paid stock
+        break;
       case 'resume':
         if (!m.htWait) return { ok: false, reason: 'Not at half-time.' };
         m.htWait = false; break;
       default: return { ok: false, reason: 'Unknown change.' };
     }
-    m.tac[side] = sim.dials(tc, m.min, m.score);
+    const prevTac = m.tac[side] || {};
+    m.tac[side] = { ...sim.dials(tc, m.min, m.score), edge: prevTac.edge || 0, styleKey: prevTac.styleKey };   // keep the style edge (it only changes with the style)
     return { ok: true };
   });
   if (r.ok) { run.inputs.push({ at: run.step, side, ...pick(input) }); collect(run); }
@@ -192,16 +213,19 @@ function summary(run) {
   for (const p of m.players) bank(run, p);
   const best = m.players.filter((p) => !p.sentOff).sort((a, c) => (c.rat || 0) - (a.rat || 0))[0] || m.players[0];
   const stats = {};
-  for (const k of ['poss', 'shots', 'sot', 'corners', 'fouls', 'yel', 'red', 'saves']) stats[k] = (m[k] || [0, 0]).slice();
+  for (const k of ['poss', 'shots', 'sot', 'corners', 'fouls', 'yel', 'red', 'saves', 'drib', 'dribOk', 'pass', 'passOk', 'xg']) stats[k] = (m[k] || [0, 0]).slice();
   stats.xg = m.xg.map((x) => Math.round(x * 100) / 100);
   const pt = m.poss[0] + m.poss[1];
   if (pt) stats.possPct = [Math.round((m.poss[0] / pt) * 100), 100 - Math.round((m.poss[0] / pt) * 100)];
+  const chantsSung = [0, 1].map((t) => Math.max(0, ((m.teams[t].tc || {}).chantUses || 0) - ((m.chants || [])[t] || 0)));
   return {
-    score: m.score.slice(), steps: run.step,
+    chantsSung, chantsStarted: (run.chanted || [0, 0]).slice(),
+    score: (m.reg || m.score).slice(), pens: m.reg ? [m.score[0] - m.reg[0], m.score[1] - m.reg[1]] : null, steps: run.step,
     motm: { team: best.team, id: best.id || null, name: best.name, rating: r1(Math.min(10, best.rat || 6)) },
     stats,
     players: Object.entries(run.tally).map(([id, t]) => ({ id, team: t.team, goals: t.goals, yellow: t.yellow, red: t.red, rating: r1(Math.min(10, t.rat)) })),
     booked: m.booked.map((x) => ({ team: x.team, name: x.name, kind: x.kind, min: x.min })),
+    goals: (m.goalLog || []).slice(),
   };
 }
 

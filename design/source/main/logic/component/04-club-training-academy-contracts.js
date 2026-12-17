@@ -14,11 +14,17 @@
     const perDay = rcl ? s.rClub.training.perDay : 3;
     const trMult = rcl ? (s.rClub.ground.tiers[s.rClub.ground.tier] || {}).train || '1.0' : '1.35';
     const pickP = PLAYERS.find((p) => p.id === s.sel) || PLAYERS[0];
+    const insLeft = (p) => { const ms = Math.max(0, Date.parse(p.insuredUntil) - Date.now()), h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000), sec = Math.floor((ms % 60000) / 1000); return h + 'h ' + String(m).padStart(2, '0') + 'm ' + String(sec).padStart(2, '0') + 's left'; };
+    const insPrice = rcl && s.rShop && s.rShop.items ? (s.rShop.items.find((x) => x.k === 'insurance') || {}).price || 200 : 200;
+    if (rcl && PLAYERS.some((p) => p.insured) && !this.insT) this.insT = setInterval(() => { if (this.state.tab === 'training') this.setState({ insTick: Date.now() }); }, 1000);
     const shopFor = (item, p, label) => this.realDo('/api/shop/buy', { item, playerId: p.id }, (r) => note2(label + ' for ' + p.short + ' · ' + fmt(r.price || 0) + ' MW.'), { idem: true });
     const trainUi = {
       trIntro: rcl ? 'Up to ' + perDay + ' sessions a player each day. Your ground makes each one count for more (×' + trMult + ' at ' + s.stadiumName + ').' : 'Three sessions a day. Your stadium makes each one count for more (×1.35 at City Arena).',
       trSessText: rcl ? PLAYERS.reduce((a, p) => a + (p.trainedToday || 0), 0) + ' sessions today · up to ' + perDay + ' a player' : sessionsLeftText,
       trWho: pickP.short, condPick: true,
+      trInsLbl: rcl && pickP.insured ? '🛡 ' + insLeft(pickP) : 'Insure ' + pickP.short + ' · ' + fmt(rcl ? insPrice : 200) + ' MW',
+      trInsSub: rcl && pickP.insured ? pickP.short + ' is insured: no injuries until the countdown ends.' : 'One player, no injuries for 24 hours',
+      trInsOn: !!(rcl && pickP.insured),
       medRows: rcl ? PLAYERS.filter((p) => p.injured).map((p) => ({ name: p.name, text: 'Injured · out for ' + p.injDays + (p.injDays === 1 ? ' day' : ' days'), go: () => shopFor('surgery', p, 'Surgery done') })) : [{ name: 'Leo Brandt', text: 'Hamstring · out for 2 days', go: () => wire.trSurgery() }],
     };
     trainUi.medNone = !trainUi.medRows.length;
@@ -32,7 +38,7 @@
         } });
       });
       condRows.length = 0;
-      PLAYERS.filter((p) => p.group !== 'reserve').forEach((p) => condRows.push({ name: (p.id === pickP.id ? '● ' : '') + p.name, fit: p.fit, form: p.form, pick: () => this.setState({ sel: p.id }) }));
+      PLAYERS.filter((p) => p.group !== 'reserve').forEach((p) => condRows.push({ name: (p.id === pickP.id ? '● ' : '') + p.name, fit: p.fit, form: p.form, pick: () => this.setState({ sel: p.id }), ins: p.insured ? '🛡 ' + Math.ceil((Date.parse(p.insuredUntil) - Date.now()) / 3600000) + 'h' : '' }));
       prospects.length = 0;
       const TAG = { Star: ['Wonderkid', '#F1E6CF'], High: ['High potential', '#A9C1E8'], Medium: ['Steady', '#A7B0C2'], Low: ['Raw', '#A7B0C2'] };
       (s.rClub.academy.prospects || []).forEach((y) => { const t = TAG[y.potential] || TAG.Medium; prospects.push({ name: y.name, pos: y.pos, age: y.age, ovr: y.ovr, pot: y.ceiling, grow: Math.round((y.ovr / Math.max(1, y.ceiling)) * 100), tag: t[0], tagColor: t[1],
@@ -55,7 +61,7 @@
     const rOffIn = REAL && s.rOffers ? s.rOffers.incoming.filter((o) => o.status === 'open') : null;
     const ctP = s.ctRenewId ? PLAYERS.find((p) => p.id === s.ctRenewId) : null;
     const ctUi = {
-      ctWages: fmt(rcl ? s.rClub.wages : 390) + ' MW', ctWagesSub: rcl ? 'in wages, ' + PLAYERS.length + ' players' : 'a week, 8 players',
+      ctWages: fmt(rcl ? s.rClub.wages : 390) + ' MW', ctWagesSub: rcl ? 'a week, ' + PLAYERS.length + ' players' + (s.rClub.wageWeek ? ' · you pay ' + fmt(s.rClub.wageWeek.due) + ' MW this week (never over 30% of what you earn)' : '') : 'a week, 8 players',
       ctFinalN: rcl ? PLAYERS.filter((p) => p.seasons <= 1).length : 2, ctFinalNames: rcl ? PLAYERS.filter((p) => p.seasons <= 1).map((p) => p.short).join(', ') || 'Nobody' : 'Kofi Mensah, Leo Brandt',
       ctOffer: rOffIn ? (rOffIn.length ? fmt(rOffIn[0].coins) + ' MW' : 'None') : '1,150 MW', ctOfferSub: rOffIn ? (rOffIn.length ? rOffIn[0].from + ' want ' + rOffIn[0].want.map((x) => x.name).join(', ') : 'No offers for your players right now') : 'Coastline FC want Ravi Kahn',
       ctOfferGo: () => this.setState({ page: 'lounge', lgTab: 'offers' }),

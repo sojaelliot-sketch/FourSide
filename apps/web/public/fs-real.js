@@ -1,3 +1,5 @@
+// the saved site theme, before the page draws (no flash of the classic look)
+try { const t = localStorage.getItem('fs.theme'); if (t && t !== 'classic') document.documentElement.dataset.theme = t; } catch (e) { /* private mode */ }
 // FS_REAL: what the Fourside page (built from design/source/main) uses on the real site.
 // The page's logic checks REAL: when it is set, data comes from the server instead of the samples.
 //   REAL.api(path[, body])   GET, or POST with a JSON body (a 401 sends you to the login page)
@@ -13,12 +15,22 @@
     const opt = body === undefined ? { credentials: 'same-origin' }
       : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...(idem ? { 'Idempotency-Key': key() } : {}) }, body: JSON.stringify(body || {}) };
     let r;
-    try { r = await fetch(path, opt); } catch { throw new Error('No connection. Check your internet and try again.'); }
+    // never wait forever: a request that hangs is given up after 30 s (a Study needs up to 15 s), so buttons free up again
+    const ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(() => ctl.abort(), 30_000) : null;
+    if (ctl) opt.signal = ctl.signal;
+    if (opt.body && opt.body.length < 60000) opt.keepalive = true;   // finishes even if the page is closed or refreshed
+    try { r = await fetch(path, opt); } catch (e) { throw new Error(e && e.name === 'AbortError' ? 'The server is taking too long. Try again in a moment.' : 'No connection. Check your internet and try again.'); } finally { if (tm) clearTimeout(tm); }
     if (r.status === 401) { location.replace('/login'); throw new Error('Signed out.'); }
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) { const e = new Error(data.error || 'Something went wrong. Try again.'); e.code = data.code; e.status = r.status; throw e; }
+    if (!r.ok) { const e = new Error(data.error || 'Something went wrong. Try again.'); e.code = data.code; e.status = r.status; if (data.code === 'not_enough_coins') { try { window.dispatchEvent(new CustomEvent('fs:nomw', { detail: e.message })); } catch (x) { /* old browser */ } } throw e; }
     return data;
   }
+
+  // any error a tap causes is caught here: the player gets a short note instead of a page that stops working
+  let lastNote = 0;
+  const oops = (e) => { try { console.error('[fourside]', e); if (Date.now() - lastNote > 4000 && window.VoltaUI) { lastNote = Date.now(); window.VoltaUI.toast('Something went wrong there. Try again.'); } } catch (x) { /* never throw from here */ } };
+  window.addEventListener('error', (ev) => { if (ev && ev.error) oops(ev.error); });
+  window.addEventListener('unhandledrejection', (ev) => { const r = ev && ev.reason; if (r && /Signed out/.test(r.message || '')) return; oops(r); });
 
   let connected = false;
   function live(map) {
@@ -74,7 +86,7 @@
     return P.tag;
   }
 
-  const toast = (t) => window.VoltaUI && window.VoltaUI.toast(t);
+  const toast = (t) => { if (window.FSfx) window.FSfx(/did not|not sent|failed|can't|cannot|need/i.test(String(t)) ? 'error' : 'notify'); return window.VoltaUI && window.VoltaUI.toast(t); };
 
   window.FS_REAL = {
     api, live, route, badgeIn, badgeOut, ago, icon, toast,

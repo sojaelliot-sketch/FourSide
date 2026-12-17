@@ -16,6 +16,7 @@ const app = createApp({
     roster: process.env.ROSTER !== 'off',             // load the 1,000 hand-made players into the free-agent pool
     cookieSecure: process.env.COOKIE_SECURE === '1',   // set to 1 once the site is on https
     trustProxy: process.env.TRUST_PROXY === '1',       // set to 1 behind Cloudflare or nginx
+    liveShow: true,                                    // server-worked matches play out live over 10 minutes; bets settle after
     seedSongs: true,                                   // add the songs in public/music/songs.json
     ownerEmail: process.env.OWNER_EMAIL || null,       // this account gets the owner area
     publicUrl: process.env.PUBLIC_URL || null,         // e.g. https://volta.ng (links in emails, Paystack return page)

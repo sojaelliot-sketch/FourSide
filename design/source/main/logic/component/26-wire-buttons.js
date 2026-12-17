@@ -23,6 +23,18 @@
         if (!s.lineup.includes(selP.id)) { note('Only a starter can be captain. Put ' + selP.short + ' in the starting four first.'); return; }
         this.setState({ rCaptain: selP.id }); note(selP.name + ' is your captain now.');
       },
+      // set-piece takers (phase 9): one of the three outfield starters; tap again to let the match pick
+      sqPk: () => {
+        if (!s.lineup.slice(1).includes(selP.id)) { note('Only an outfield starter can take penalties. Put ' + selP.short + ' in the starting four first.'); return; }
+        if (s.rPk === selP.id) { this.setState({ rPk: null }); note('No set penalty taker: your best shooter on the pitch takes them.'); return; }
+        this.setState({ rPk: selP.id }); note(selP.name + ' takes your penalties now.');
+      },
+      sqFk: () => {
+        if (!s.lineup.slice(1).includes(selP.id)) { note('Only an outfield starter can take free kicks. Put ' + selP.short + ' in the starting four first.'); return; }
+        if (s.rFk === selP.id) { this.setState({ rFk: null }); note('No set free-kick taker: your best dead-ball player takes them.'); return; }
+        this.setState({ rFk: selP.id }); note(selP.name + ' takes your free kicks now.');
+      },
+      sqPkText: s.rPk === selP.id ? 'Penalty taker ✓' : 'Penalty taker', sqFkText: s.rFk === selP.id ? 'Free-kick taker ✓' : 'Free-kick taker',
       sqTalkOpen: !!s.sqTalkOpen,
       sqTalkOpts: [['praise', 'Praise'], ['calm', 'Calm him'], ['demand', 'Demand more'], ['promise', 'Promise games']].map(([k, n]) => ({ name: n, pick: () => {
         if (!REAL) { this.setState({ sqTalkOpen: false }); note('Good talk. His mood is up.'); return; }
@@ -47,7 +59,7 @@
         note(selP.short + ' to the bench, ' + sub.short + ' starts.');
       },
       sqSell: () => this.setState({ page: 'transfers', tfTab: 'sell', sellSel: selP.id }),
-      trEnergy: () => (REAL ? shopFor('energy', pickP, 'Energy drink') : toShop('energy')), trForm: () => (REAL ? shopFor('form', pickP, 'Form boost') : toShop('form')), trSurgery: () => toShop('surgery'), trInsure: () => (REAL ? shopFor('insurance', pickP, 'Injury insurance (24 hours)') : toShop('insurance')),
+      trEnergy: () => (REAL ? shopFor('energy', pickP, 'Energy drink') : toShop('energy')), trForm: () => (REAL ? shopFor('form', pickP, 'Form boost') : toShop('form')), trSurgery: () => toShop('surgery'), trInsure: () => (REAL ? (pickP.insured ? note2(pickP.short + ' is already insured · ' + insLeft(pickP) + '.') : shopFor('insurance', pickP, '🛡 Insured: no injuries for 24 hours, countdown started')) : toShop('insurance')),
       trChoose: () => this.setState({ tab: 'squad' }),
       acScout: () => (REAL ? this.realDo('/api/club/academy/scout', {}, (r) => note((r.wonderkid ? 'A wonderkid! ' : '') + 'Your scout found ' + r.prospect.name + ' (' + r.prospect.pos + ', ' + r.prospect.age + '). He joins the academy.'), { idem: true }) : spend(200, 'Your scout found a new prospect. He joins the academy.')),
       acUpgrade: () => (REAL ? this.realDo('/api/club/academy/upgrade', {}, (r) => note('Academy upgraded to level ' + r.level + ': ' + r.slots + ' places and better prospects.'), { idem: true }) : spend(4000, 'Academy upgraded to level 3: one more slot and better prospects.')),

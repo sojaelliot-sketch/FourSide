@@ -30,6 +30,7 @@ module.exports = ({ club, music }) => {
     'POST /api/club/kits': post(club.saveKits),
     'POST /api/club/badge': post(club.saveBadge),
     'POST /api/club/rename': post(club.renameClub),
+    'POST /api/club/theme': post(club.setTheme),
     'POST /api/club/daily': post(club.claimDaily),
     'POST /api/club/spin': post(club.doSpin),
     'POST /api/club/hustle': post(club.hustle),

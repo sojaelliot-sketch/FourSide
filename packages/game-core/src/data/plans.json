@@ -11,24 +11,24 @@
     {
       "tier": 1,
       "name": "Club",
-      "monthNaira": 1500,
-      "yearNaira": 15000,
+      "monthNaira": 1700,
+      "yearNaira": 17000,
       "tag": "Make the club truly yours.",
       "mostPicked": false
     },
     {
       "tier": 2,
       "name": "Pro",
-      "monthNaira": 3500,
-      "yearNaira": 35000,
+      "monthNaira": 3900,
+      "yearNaira": 39000,
       "tag": "For managers who trade, scout and compete.",
       "mostPicked": true
     },
     {
       "tier": 3,
       "name": "Legend",
-      "monthNaira": 7500,
-      "yearNaira": 75000,
+      "monthNaira": 8500,
+      "yearNaira": 85000,
       "tag": "Everything, unlimited, first in line.",
       "mostPicked": false
     }
@@ -46,10 +46,10 @@
     {
       "perk": "Study opponent reports a day",
       "byTier": [
+        "1",
         "3",
         "5",
-        "8",
-        "Unlimited"
+        "7"
       ]
     },
     {
@@ -234,9 +234,9 @@
     }
   ],
   "studyPerDay": [
+    1,
     3,
     5,
-    8,
-    null
+    7
   ]
 }

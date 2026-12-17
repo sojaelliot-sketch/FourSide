@@ -30,17 +30,27 @@ function createBalanceService({ db, roster, rng = Math.random, now = () => Date.
       const plan = BR.plan(counts);
       const names = roster.namesTx(tx);
       const made = [];
+      // scarcity: what the free-agent pool is short of (positions, best stats, PlayStyles)
+      const pool = tx.find('players', (p) => p.clubId == null && !p.academy && !p.lock);
+      const psKeys = core.playstyles.PLAYSTYLES.map((x) => x.key);
+      let sc = BR.scarcity(pool, psKeys);
+      const before = { pos: { ...sc.pos }, size: sc.size };
       for (const [rarity, n] of Object.entries(plan.make)) {
         for (let i = 0; i < n; i++) {
-          const role = rng() < BR.BAL.KEEPERS ? 'goalkeeper' : 'outfield';
-          const p = roster.freeAgentTx(tx, { rarity, role }, names);
-          made.push({ id: p.id, name: p.name, rarity: p.rarity, pos: p.pos, playstyles: p.playstyles.length });
+          const d = BR.design(rng, sc);
+          const role = d.pos === 'GK' ? 'goalkeeper' : 'outfield';
+          const p = roster.freeAgentTx(tx, { rarity, role, pos: d.pos, focus: d.focus, favour: sc.psW }, names);
+          const rarePs = (p.playstyles || []).map((k) => String(k).replace(/\+$/, '')).filter((k) => (sc.psW[k] || 1) > 1.3);
+          const why = [...d.why, ...(rarePs.length ? [`PlayStyle${rarePs.length > 1 ? 's' : ''} the market lacks: ${rarePs.map((k) => core.playstyles.BY_KEY.get(k) ? core.playstyles.BY_KEY.get(k).name : k).join(', ')}`] : [])];
+          made.push({ id: p.id, name: p.name, rarity: p.rarity, pos: p.pos, ovr: core.players.ovr(p), focus: d.focus, playstyles: p.playstyles || [], why: why.length ? why.join('; ') : 'keeps the mix even' });
+          pool.push(p); sc = BR.scarcity(pool, psKeys);   // count him before designing the next one
         }
       }
       const rec = tx.insert('balanceRuns', newId(), {
         at: new Date(now()).toISOString(), managers: counts.managers, activeManagers: counts.activeManagers,
         poolSize: plan.poolSize, target: plan.target, low: plan.low, added: made.length, byRarity: plan.make, reason: plan.reason,
         names: made.slice(0, 20).map((m) => m.name),
+        made: made.slice(0, 100).map(({ id, ...m }) => m), poolBefore: before,
       });
       if (made.length) log.log(`[balance] ${plan.reason}`);
       return { ...rec, counts };

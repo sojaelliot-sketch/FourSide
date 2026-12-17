@@ -24,6 +24,10 @@ function bankLimit(squadValue) {
   const raw = Math.round((squadValue * BANK.VALUE_SHARE) / 100) * 100;
   return Math.max(BANK.MIN, Math.min(BANK.MAX, raw));
 }
+// Loans over 1,000 MW need collateral: players (counted at 80% of value) or your stadium (60% of what its tier cost).
+// Unpaid 3 days after the due date, ALL of it is sold (players at full value, a stadium tier at what it counts for)
+// and the lender keeps every coin, even past what was owed.
+const COLLATERAL = { OVER: 1000, PLAYER_SHARE: 0.8, STADIUM_SHARE: 0.6, GRACE_DAYS: 3 };
 const bankOwed = (amount) => amount + Math.ceil((amount * BANK.FEE_PCT) / 100);
 const friendOwed = (amount, pct) => amount + Math.ceil((amount * pct) / 100);
 function interestFor(savings) {
@@ -66,4 +70,4 @@ function achievements(facts, paid = {}) {
   return { list, fresh: list.filter((a) => a.done && !a.paidAt).map((a) => a.key) };
 }
 
-module.exports = { SAVINGS, BANK, FRIEND_LOAN, CHANT_MAX, ACHIEVEMENTS, bankLimit, bankOwed, friendOwed, interestFor, achievements };
+module.exports = { COLLATERAL, SAVINGS, BANK, FRIEND_LOAN, CHANT_MAX, ACHIEVEMENTS, bankLimit, bankOwed, friendOwed, interestFor, achievements };

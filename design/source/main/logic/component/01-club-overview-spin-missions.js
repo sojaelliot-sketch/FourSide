@@ -1,4 +1,4 @@
-  renderVals() {
+  renderValsInner() {
     const s = this.state;
     const sqIdx = s.sqActive > 0 && (s.sqActive >= s.sqSlots || s.subTier < 1) ? 0 : s.sqActive;
     // On the real site: your players from the server, grouped by the lineup you have now
@@ -18,11 +18,12 @@
       const x = c ? c.x : spot[1], y = c ? c.y : spot[2];
       return { p, x, y, role: i === 0 ? 'GK' : c ? roleAt(y) : spot[0] };
     });
-    const dots = placed.map((d) => ({ x: d.x, y: d.y, ovr: d.p.ovr, short: d.p.short + (d.p.captain ? ' (C)' : ''), role: d.role, fill: d.role === 'GK' ? '#A7B0C2' : '#F1E6CF', bg: kitBg(d.role === 'GK' ? s.kits.gk : s.kits.home), ink: (d.role === 'GK' ? s.kits.gk : s.kits.home).trim }));
+    const dots = placed.map((d) => ({ x: d.x, y: d.y, ovr: Math.round(d.p.ovr * posFitUi(d.p.pos, d.role)), short: d.p.short + setTags(d.p, s) + (posFitUi(d.p.pos, d.role) < 1 ? ' ↓' : ''), role: d.role, fill: d.role === 'GK' ? '#A7B0C2' : '#F1E6CF', bg: kitBg(d.role === 'GK' ? s.kits.gk : s.kits.home), ink: (d.role === 'GK' ? s.kits.gk : s.kits.home).trim }));
 
     const rDiv = REAL && s.rPlay ? s.rPlay.division : null, rCmp = REAL ? s.realComps : null;
     const divName = rDiv ? (rCmp && rCmp.league ? rCmp.league.name.split(' · ')[0] + ' · Matchday ' + rCmp.matchday : 'Division match') : 'Division 2 · Matchday 6';
-    const rFx = REAL && rCmp && rCmp.fixtures ? rCmp.fixtures.find((f) => f.mine && f.comp === 'league' && f.status !== 'done' && f.vsManager) : null;
+    // today's division fixture against a real manager, straight from the Play view (fixtureId, who, online)
+    const rFx = rDiv && rDiv.realManager && rDiv.fixtureId && !rDiv.played ? { id: rDiv.fixtureId, side: 0, away: rDiv.opponent, home: rDiv.opponent, waiting: !!rDiv.waiting, deadlineAt: null } : null;
     const divSetupR = REAL ? { setupOpen: true, suStarted: false, suPress: null, simRes: null, setup: { kind: divName, opp: rDiv ? rDiv.opponent : '', sub: rFx ? 'Against a real manager · you both press ready, or it is played for you' : 'Your one division match today', div: true, online: !!rFx, real: !!rFx, mgr: rFx ? (rFx.side === 0 ? rFx.away : rFx.home) : '', mgrStatus: rFx && rFx.waiting ? 'Online' : 'Not ready yet', fixtureId: rFx ? rFx.id : null, deadline: rFx ? rFx.deadlineAt : null } } : null;
     const divSetup0 = { setupOpen: true, suStarted: false, suPress: null, setup: { kind: divName, opp: rDiv ? rDiv.opponent : 'Northside Rovers', sub: 'Home · your one division match today · live online', div: true, online: true, real: true, mgr: 'Kunle', mgrStatus: 'Online' } };
     const divSetup = divSetupR || divSetup0;
@@ -64,14 +65,15 @@
     });
     const rimDots = Array.from({ length: 24 }, (_, i) => ({ cx: f1(Math.cos(rad(i * 15)) * 104), cy: f1(Math.sin(rad(i * 15)) * 104), o: i % 2 ? 0.35 : 0.9 }));
     const doSpin = async () => {
-      if (s.spinning || s.spinWon) return;
+      const left = REAL && s.rSpinsLeft != null ? s.rSpinsLeft : s.spinWon ? 0 : 1;
+      if (s.spinning || left <= 0) return;
       let r = Math.random() * 100, i = 0;
       for (; i < SPIN.length - 1; i++) { r -= SPIN[i].w; if (r < 0) break; }
       if (REAL) {
-        this.setState({ spinning: true });
+        this.setState({ spinning: true, spinWon: null });
         const res = await REAL.api('/api/club/spin', {}, { idem: true }).catch((e) => { REAL.toast(e.message); return null; });
-        if (!res) { this.setState({ spinning: false }); return; }
-        i = res.index;
+        if (!res) { this.setState({ spinning: false }); this.realLoad(); return; }
+        i = res.index; this.setState({ rSpinsLeft: res.spinsLeft });
       }
       const base = this.state.wheelRot + 360 * 6;
       const want = (360 - i * 45) % 360;
@@ -83,10 +85,11 @@
         if (REAL) this.realLoad();
       }, 4800);
     };
+    const spinLeft = REAL && s.rSpinsLeft != null ? s.rSpinsLeft : s.spinWon ? 0 : 1;
     const spinUi = {
       spinOpen: s.spinOpen, closeSpin: () => { if (!s.spinning) this.setState({ spinOpen: false }); }, doSpin, wheelSlices, rimDots,
       wheelTf: 'rotate(' + s.wheelRot.toFixed(1) + 'deg)',
-      spinBtn: s.spinning ? 'Spinning…' : s.spinWon ? 'Come back tomorrow' : 'Spin the wheel', spinBtnCls: s.spinWon || s.spinning ? 'btn' : 'btn solid',
+      spinBtn: s.spinning ? 'Spinning…' : spinLeft <= 0 ? 'Come back tomorrow' : (s.spinWon ? 'Spin again' : 'Spin the wheel') + (spinLeft > 1 || s.spinWon ? ' · ' + spinLeft + ' left' : ''), spinBtnCls: spinLeft <= 0 || s.spinning ? 'btn' : 'btn solid',
       spinHasWon: !!s.spinWon && !s.spinning, spinWonLabel: s.spinWon ? s.spinWon.label : '', spinWonNote: s.spinWon ? s.spinWon.note : '', spinWonColor: s.spinWon && s.spinWon.jackpot ? '#E2CB95' : '#F1E6CF',
       spinOdds: SPIN.map((z) => ({ name: z.big === 'Refill' ? 'Full squad refill' : z.small === 'pack' ? z.big + ' pack' : z.big + ' MW' + (z.jackpot ? ' jackpot' : ''), pct: z.w + '%', bar: Math.max(3, z.w * 2.6) + '%', col: z.jackpot ? '#C9A75A' : '#F1E6CF' })),
     };
@@ -100,13 +103,13 @@
     const trainPer = REAL && s.rClub ? s.rClub.training.perDay : 3;
     const todayRaw = [
       { id: 'daily', label: 'Daily streak', sub: (s.streak.last ? 'Day ' + s.streak.n + ' streak · ' : 'Start your streak · ') + 'up to 150 MW a day', cta: 'Open', amt: 0, open2: () => this.setState({ streakOpen: true, streakMsg: '' }), keep: true },
-      { id: 'spin', label: 'Daily spin', sub: s.spinWon ? 'Won ' + s.spinWon.label + ' · back tomorrow' : 'Coins, packs or the 5,000 MW jackpot', cta: 'Spin', amt: 0, open2: () => this.setState({ spinOpen: true }) },
+      { id: 'spin', label: 'Daily spin', sub: s.spinWon ? 'Won ' + s.spinWon.label + (spinLeft > 0 ? ' · ' + spinLeft + ' more today' : ' · back tomorrow') : 'Coins, packs or the 5,000 MW jackpot', cta: 'Spin', amt: 0, open2: () => this.setState({ spinOpen: true }) },
       { id: 'missions', label: 'Missions', sub: missionSub, cta: 'View', amt: 0, open2: () => this.setState({ missionsOpen: true }), keep: true },
       { id: 'hustle', label: 'Hustle', sub: REAL && s.done.hustle && s.rHustleNext ? 'Next hustle in ' + hrs(s.rHustleNext - s.now) : 'Quick cash, every 6 hours', cta: 'Hustle', amt: 90 },
       { id: 'train', label: 'Training', sub: REAL ? (trainUsed ? trainUsed + (trainUsed === 1 ? ' session' : ' sessions') + ' today · up to ' + trainPer + ' a player' : 'Up to ' + trainPer + ' sessions a player') : '2 of 3 sessions left', cta: 'Train', amt: 0, tab: 'training' },
       { id: 'agent', label: "Agent's scouting report", sub: 'One free player to sign or skip', cta: 'Open', amt: 0 },
     ];
-    const today = todayRaw.map((t) => { const d = t.id === 'spin' ? !!s.spinWon : t.id === 'missions' ? missionsAll : t.id === 'train' && REAL ? trainUsed > 0 : !!s.done[t.id]; return { ...t, done: d && !t.keep, open: !d || t.keep, dot: d ? '#F1E6CF' : 'transparent', go: t.open2 || (t.tab ? go(t.tab) : claim(t.id, t.amt)) }; });
+    const today = todayRaw.map((t) => { const d = t.id === 'spin' ? spinLeft <= 0 : t.id === 'missions' ? missionsAll : t.id === 'train' && REAL ? trainUsed > 0 : !!s.done[t.id]; return { ...t, done: d && !t.keep, open: !d || t.keep, dot: d ? '#F1E6CF' : 'transparent', go: t.open2 || (t.tab ? go(t.tab) : claim(t.id, t.amt)) }; });
     const todayDone = today.filter((t) => t.done).length;
 
     const alerts = [

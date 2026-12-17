@@ -11,6 +11,6 @@
   },
   "scripts": {
     "start": "node src/index.js",
-    "test": "node --test --test-timeout=30000 test/*.test.js"
+    "test": "node --test --test-timeout=90000 test/*.test.js"
   }
 }

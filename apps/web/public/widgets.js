@@ -136,7 +136,7 @@
     dialog({
       title: 'Send feedback', sub: 'Found a bug or have an idea? We read every message.', name: 'kind',
       options: [['bug', 'Bug'], ['idea', 'Idea'], ['other', 'Other']], placeholder: 'What happened, or what would make Fourside better?', required: true, submit: 'Send',
-      onSend: (kind, text) => api('/api/feedback', { kind, text, page: location.pathname }).then(() => toast('Thanks! Feedback sent.')),
+      onSend: (kind, text) => api('/api/feedback', { kind, text, page: (location.pathname + location.hash).slice(0, 120) }).then(() => toast('Thanks! Feedback sent.')),
     });
   }
 

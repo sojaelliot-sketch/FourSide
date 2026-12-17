@@ -7,6 +7,10 @@ const LEVERS = {
   luxuryPricePct: { min: 80, max: 150, step: 5, start: 100 },   // shop luxuries (decorations, styles), never essentials
   marketTaxPct: { min: 3, max: 10, step: 1, start: 5 },        // bot's 5% to start
   rewardPct: { min: 85, max: 115, step: 5, start: 100 },       // match and daily rewards
+  // total control (Dogara): every other price in the game follows one of these too
+  costPct: { min: 90, max: 120, step: 3, start: 100 },          // training, stadium, academy, entry fees, surgery
+  shopPricePct: { min: 90, max: 125, step: 3, start: 100 },     // every shop item, packs and XP included
+  marketPricePct: { min: 85, max: 130, step: 3, start: 100 },   // player values: market price bounds, pool, agent and quick-sell prices
 };
 const startLevers = () => Object.fromEntries(Object.entries(LEVERS).map(([k, v]) => [k, v.start]));
 
@@ -48,4 +52,9 @@ function analyse(snaps, levers = startLevers()) {
   return { status, weeklyPct: weeklyPct == null ? null : Math.round(weeklyPct * 10) / 10, target: TARGET_WEEKLY_PCT, sinkRatio: sinkRatio == null ? null : Math.round(sinkRatio * 100) / 100, made, spent, levers, suggested, applied: false, note: notes[status] };
 }
 
-module.exports = { TARGET_WEEKLY_PCT, LEVERS, startLevers, analyse };
+// The levers in force now (the server loads them at start and after every thermostat decision).
+let current = startLevers();
+const levers = () => current;
+const setLevers = (l) => { current = { ...startLevers(), ...(l || {}) }; return current; };
+
+module.exports = { TARGET_WEEKLY_PCT, LEVERS, startLevers, analyse, levers, setLevers };

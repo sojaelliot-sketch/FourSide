@@ -40,7 +40,7 @@
       return {
         kind: su.kind, online: !!su.online, pens: !!su.pens, tutorial: !!su.tutorial, mode: su.shootout ? 'shootout' : 'match', stake: su.stake || 0,
         approaches: s.ownA,
-        home: { name: s.clubName, short: s.shortName, kit: myKit, gkKit: kitPlain(s.kits.gk), players, bench, manager: 'You', sliders: { ...s.sliders }, tactic: s.tactic, style: s.style, formName: form.name },
+        home: { name: s.clubName, short: s.shortName, kit: myKit, gkKit: kitPlain(s.kits.gk), players, bench, manager: 'You', sliders: { ...s.sliders }, tactic: s.tactic, style: s.style, formName: s.ptitle || form.name, instr: (s.instr || []).slice(), marks: s.suMarksFor === s.setup ? { ...(s.suMarks || {}) } : {} },
         stadium: su.away ? null : { tier: s.stTier + 1, name: s.stadiumName, cap: CAPS[s.stTier], deco: s.ownDeco.map((d) => (d === 'banners' ? 'banner' : d)) },
         matchLook: { ...s.matchLook },
         away: { auto: true, name: oppName, short: oppName.split(' ').map((w) => w[0]).join('').slice(0, 3).toUpperCase(), level: su.level || 76, kit: ok, gkKit: { c1: '#C9A24A', c2: '#7A5E22', trim: '#141A26' }, manager: mgr },

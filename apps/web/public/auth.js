@@ -10,6 +10,7 @@
   const qs = new URLSearchParams(location.search);
   const ref = qs.get('ref');      // invite code from a friend's link
   const share = qs.get('s');      // came from a shared squad, score or goal
+  if (ref && form.elements.ref) form.elements.ref.value = ref.slice(0, 16);
 
   // Already signed in? Go straight to the game menu.
   fetch('/api/me', { credentials: 'same-origin' }).then((r) => { if (r.ok) location.replace('/game'); }).catch(() => {});
@@ -49,7 +50,7 @@
       const res = await fetch('/api/' + page, {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...Object.fromEntries(new FormData(form)), ...(page === 'signup' && ref ? { ref } : {}), ...(page === 'signup' && share ? { share } : {}) }),
+        body: JSON.stringify({ ...Object.fromEntries([...new FormData(form)].filter(([k, v]) => k !== 'ref' || String(v).trim())), ...(page === 'signup' && ref && !(form.elements.ref && form.elements.ref.value.trim()) ? { ref } : {}), ...(page === 'signup' && share ? { share } : {}) }),
       });
       let data = {};
       try { data = await res.json(); } catch { /* no body */ }

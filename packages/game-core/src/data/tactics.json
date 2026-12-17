@@ -767,5 +767,125 @@
     "width": 2,
     "line": 2,
     "passing": 2
-  }
+  },
+  "instructions": [
+    {
+      "key": "shootSight",
+      "name": "Shoot on sight",
+      "about": "Shoot from further out.",
+      "group": "att"
+    },
+    {
+      "key": "workBox",
+      "name": "Work it into the box",
+      "about": "Only shoot from good spots.",
+      "group": "att"
+    },
+    {
+      "key": "dribbleMore",
+      "name": "Run at them",
+      "about": "Take players on more.",
+      "group": "att"
+    },
+    {
+      "key": "stayWide",
+      "name": "Stay wide",
+      "about": "Hug the touchline and cross.",
+      "group": "att"
+    },
+    {
+      "key": "narrow",
+      "name": "Play through the middle",
+      "about": "Keep it tight and central.",
+      "group": "att"
+    },
+    {
+      "key": "crossEarly",
+      "name": "Cross early",
+      "about": "Get the ball into the box fast.",
+      "group": "att"
+    },
+    {
+      "key": "playOut",
+      "name": "Play out from the back",
+      "about": "Keeper rolls it short.",
+      "group": "build"
+    },
+    {
+      "key": "goLong",
+      "name": "Keeper goes long",
+      "about": "Skip the midfield from goal kicks.",
+      "group": "build"
+    },
+    {
+      "key": "killGame",
+      "name": "Kill the game when ahead",
+      "about": "After 70 minutes with a lead, slow it all down.",
+      "group": "build"
+    },
+    {
+      "key": "counterPress",
+      "name": "Counter-press",
+      "about": "Win it back the moment you lose it.",
+      "group": "def"
+    },
+    {
+      "key": "offsideTrap",
+      "name": "Offside trap",
+      "about": "Step up together. Risky against pace.",
+      "group": "def"
+    },
+    {
+      "key": "dropDeep",
+      "name": "Drop deep",
+      "about": "Sit back and keep the space small.",
+      "group": "def"
+    },
+    {
+      "key": "getStuckIn",
+      "name": "Get stuck in",
+      "about": "Harder tackles, more cards.",
+      "group": "def"
+    },
+    {
+      "key": "stayOnFeet",
+      "name": "Stay on your feet",
+      "about": "Fewer fouls, softer tackles.",
+      "group": "def"
+    },
+    {
+      "key": "sweeperKeeper",
+      "name": "Sweeper keeper",
+      "about": "Keeper rushes out to clear balls in behind.",
+      "group": "def"
+    }
+  ],
+  "instructionClash": [
+    [
+      "shootSight",
+      "workBox"
+    ],
+    [
+      "stayWide",
+      "narrow"
+    ],
+    [
+      "playOut",
+      "goLong"
+    ],
+    [
+      "offsideTrap",
+      "dropDeep"
+    ],
+    [
+      "getStuckIn",
+      "stayOnFeet"
+    ]
+  ],
+  "instructionsPerPlan": [
+    2,
+    3,
+    5,
+    8
+  ]
 }

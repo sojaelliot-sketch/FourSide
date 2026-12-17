@@ -37,6 +37,14 @@ function aiManager() {
     else if (M.min > 70 && diff > 0 && tm.tc.tactic !== 'bus') ch = ['bus', 'parks the bus to protect the lead'];
     else if (M.min > 30 && M.min < 60 && diff < 0 && (tm.tc.sliders.press || 2) < 3) { tm.tc.sliders.press = 3; feed(tm.short + ': ' + who + ' asks for a higher press.', 'opp'); }
     if (ch) { tm.tc.tactic = ch[0]; feed(tm.short + ': ' + who + ' ' + ch[1] + '.', 'opp'); }
+    /* losing the tactical battle: a sharp manager changes style to one that beats yours (twice a match at most) */
+    const sk = tm.aiSkill || 0.4;
+    if (M.min > 15 && M.aiSwitch && M.aiSwitch[t] < 2 && M.tac[t] && M.tac[t].edge < -0.4 && rnd(1) < sk) { M.aiSwitch[t]++; tm.tc.style = counterStyle(M.teams[1 - t].tc.style); refreshTac(t); refreshTac(1 - t); }
+    /* a booked defender on a foul streak comes off before he sees red */
+    const risky = M.min > 50 && M.subsLeft[t] > 0 && tm.bench.length ? M.players.find((p) => p.team === t && live(p) && p.role !== 'GK' && p.card === 1 && (p.fouls || 0) >= 2) : null;
+    if (risky && rnd(1) < sk) doSub(t, risky, 0);
+    /* their end starts the chant when they need it: behind after the hour, level late, or now and then to lift a tight game */
+    if (M.chants[t] > 0 && !liftOf(t) && ((diff < 0 && M.min > 55) || (diff === 0 && M.min > 78) || (M.min > 20 && M.min < 45 && rnd(1) < 0.12))) doChant(t);
   });
 }
 

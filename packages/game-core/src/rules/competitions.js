@@ -131,9 +131,15 @@ const CUP = {
   DRAW: { weekday: 4, hour: 18 },          // entries Monday to Thursday 6 PM, then the draw
   ROUND_HOURS: 12,                         // one round every 12 hours
   MIN_ENTRIES: 4,
+  FILL_TO: 8,                              // short of 8 at the draw: AI managers fill the bracket (Dogara)
+  FINAL: { day: 7, open: 12, deadline: 21 },   // the final has a fixed date: Sunday, open 12 noon to 9 PM Lagos (then it kicks off live)
   SPLIT: { winner: 0.5, runnerUp: 0.25, semi: 0.125 },
 };
 const cupDrawAt = (key) => seasonStart(key) + (CUP.DRAW.weekday - 1) * DAY + CUP.DRAW.hour * HOUR;
+const cupFinalAt = (key) => seasonStart(key) + (CUP.FINAL.day - 1) * DAY + CUP.FINAL.open * HOUR;
+const cupFinalDeadline = (key) => seasonStart(key) + (CUP.FINAL.day - 1) * DAY + CUP.FINAL.deadline * HOUR;
+/** Hours per round before the final, so every round fits between the draw and the fixed final (12 at most). */
+const cupRoundHours = (key, size) => { const pre = Math.max(1, Math.round(Math.log2(size)) - 1); return Math.min(CUP.ROUND_HOURS, Math.floor(((cupFinalAt(key) - cupDrawAt(key)) / HOUR / pre) * 10) / 10); };
 const bracketSize = (n) => { let s = 2; while (s < n) s *= 2; return s; };
 const roundName = (teamsLeft) => (teamsLeft === 2 ? 'Final' : teamsLeft === 4 ? 'Semi-finals' : teamsLeft === 8 ? 'Quarter-finals' : `Round of ${teamsLeft}`);
 /** First round pairs, byes for the top seeds when the field isn't a power of 2. seeds: best first. */
@@ -198,6 +204,30 @@ function odds(ratingH, ratingA) {
   const o = (p) => Math.max(1.05, Math.round((1 / (p * BETS.MARGIN)) * 100) / 100);
   return { H: o(pH), D: o(pD), A: o(pA) };
 }
+// ─── matches worked out by the server are shown "live" over SHOW_MINUTES: goals come out minute by minute, bets settle at the end ───
+const SHOW_MINUTES = 10, INPLAY_LAST_MINUTE = 80;
+function goalTimeline(score, rng = Math.random) {
+  const tl = [];
+  score.forEach((n, side) => { for (let i = 0; i < n; i++) tl.push({ m: 1 + Math.floor(rng() * 90), s: side }); });
+  return tl.sort((a, b) => a.m - b.m);
+}
+function liveState(show, t) {
+  const span = SHOW_MINUTES * 60000, from = Date.parse(show.from);
+  const minute = Math.max(0, Math.min(90, Math.floor(((t - from) / span) * 90)));
+  const score = [0, 0];
+  for (const g of show.tl) if (g.m <= minute) score[g.s]++;
+  return { minute, score, over: t >= from + span };
+}
+function liveOdds(ratingH, ratingA, score, minute) {
+  const diff = (ratingH + 2) - ratingA, share = 1 / (1 + Math.pow(10, -diff / 14));
+  const left = Math.max(0, 90 - minute) / 90, lh = 2.6 * share * left, la = 2.6 * (1 - share) * left;
+  const pois = (l) => { const out = []; let p = Math.exp(-l); for (let k = 0; k <= 9; k++) { out.push(p); p = (p * l) / (k + 1); } return out; };
+  const ph = pois(lh), pa = pois(la);
+  let H = 0, D = 0, A = 0;
+  for (let i = 0; i <= 9; i++) for (let j = 0; j <= 9; j++) { const fh = score[0] + i, fa = score[1] + j, p = ph[i] * pa[j]; if (fh > fa) H += p; else if (fh < fa) A += p; else D += p; }
+  const o = (p) => (p > 0.97 ? null : p < 0.02 ? null : Math.min(30, Math.max(1.03, Math.round((1 / (p * BETS.MARGIN)) * 100) / 100)));
+  return { H: o(H), D: o(D), A: o(A) };
+}
 function checkSlip(picks, stake) {
   if (!Array.isArray(picks) || !picks.length) return no('Add a pick to your slip.');
   if (picks.length > BETS.MAX_PICKS) return no(`Up to ${BETS.MAX_PICKS} picks in a combo.`);
@@ -211,11 +241,11 @@ function checkSlip(picks, stake) {
 const potmPoints = (line) => Math.round(line.ratingSum * 2 + line.goals * 5 + line.wins * 2 + line.motm * 4);
 const POTM = { PRIZE: 2000, VOTE_FROM_DAY: 20, VOTE_POINTS: 3 };
 
-module.exports = {
+module.exports = { SHOW_MINUTES, INPLAY_LAST_MINUTE, goalTimeline, liveState, liveOdds,
   LEAGUE_SIZE, MATCHDAYS, UP, DOWN, SIM_WEAKER, DIVISIONS, TIERS, AI_CLUBS, SEASON_ONE,
   weekday, seasonKey, seasonNumber, seasonStart, seasonEnd, matchdayOf, matchdayDeadline,
   roundRobin, table, movement, aiFill, aiResult, penalties, hash,
-  CUP, cupDrawAt, bracketSize, roundName, draw, cupPrizes,
+  CUP, cupDrawAt, cupFinalAt, cupFinalDeadline, cupRoundHours, bracketSize, roundName, draw, cupPrizes,
   TOURNAMENT, checkCustom, customPrizes,
   PREDICT, outcome, predictionPoints, BETS, odds, checkSlip, potmPoints, POTM,
 };
